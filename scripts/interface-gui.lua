@@ -42,7 +42,7 @@ function interface_gui.open(player, entity)
         name = "interface-gui-label",
         type = "label",
         style = "frame_title",
-        caption = {"nuclearcraft.interface-gui-label-output"}
+        caption = {"nuclearcraft.interface-gui-label"}
     }
     label.style.top_margin = -3
     label.style.bottom_padding = 3
@@ -250,27 +250,18 @@ function interface_gui.update(player)
     local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
     if interface.input then
         root.frame.switch_flow.interface_mode.switch_state = "left"
+        root["label-flow"]["interface-gui-label"].caption = {"nuclearcraft.interface-gui-label-input"}
         if waste_flow.tags.exists then
             interface_gui.destroy_waste_flow(root)
         end
-        if root.frame.switch_flow.is_group_controller then
-            root.frame.switch_flow.is_group_controller.destroy()
-            root.frame.switch_flow.group_controller_info.destroy()
-            root.frame.switch_flow.widget.destroy()
-            root.frame.switch_flow.label.destroy()
-        end
     elseif interface.output then
+        root["label-flow"]["interface-gui-label"].caption = {"nuclearcraft.interface-gui-label-output"}
         root.frame.switch_flow.interface_mode.switch_state = "right"
         if not waste_flow.tags.exists then
             interface_gui.create_waste_flow(root)
         end
-        if root.frame.switch_flow.is_group_controller then
-            root.frame.switch_flow.is_group_controller.destroy()
-            root.frame.switch_flow.group_controller_info.destroy()
-            root.frame.switch_flow.widget.destroy()
-            root.frame.switch_flow.label.destroy()
-        end
     else
+        root["label-flow"]["interface-gui-label"].caption = {"nuclearcraft.interface-gui-label"}
         root.frame.switch_flow.interface_mode.switch_state = "none"
         if waste_flow.tags.exists then
             interface_gui.destroy_waste_flow(root)
@@ -399,10 +390,15 @@ function interface_gui.player_clicked_gui(event, player)
         return
     end
     if event.element.name == "reactor-assemble" then
+        local had_reactor = storage.interfaces[root.tags.id]--[[@as Interface]].reactor and true or false
         local result = Rods.create_reactor(storage.interfaces[root.tags.id])
         interface_gui.update(player)
         if result then
-            player.create_local_flying_text{text={"nuclearcraft.reactor-assembly-succeded"}, create_at_cursor=true}
+            if had_reactor then
+                player.create_local_flying_text{text={"nuclearcraft.reactor-reassembly-succeded"}, create_at_cursor=true}
+            else
+                player.create_local_flying_text{text={"nuclearcraft.reactor-assembly-succeded"}, create_at_cursor=true}
+            end
         else
             player.create_local_flying_text{text={"nuclearcraft.reactor-assembly-failed"}, create_at_cursor=true}
             player.play_sound{path="utility/cannot_build"}
@@ -414,6 +410,7 @@ function interface_gui.player_clicked_gui(event, player)
             player.create_local_flying_text{text={"nuclearcraft.reactor-disassembly-succeded"}, create_at_cursor=true}
         else
             player.play_sound{path="utility/cannot_build"}
+            player.create_local_flying_text{text={"nuclearcraft.no-reactor"}, create_at_cursor=true}
         end
         interface_gui.update(player)
     elseif event.element.name == "is_group_controller" then

@@ -21,7 +21,12 @@ function cooling.on_built(entity)
 end
 
 function cooling.update()
-    local coolk, cooler = next(storage.coolers, storage.coolk)
+    local coolk, cooler
+    local function donext()
+        -- this is really hacky but whatever
+        coolk, cooler = next(storage.coolers, storage.coolk)
+    end
+    pcall(donext)
     if not coolk then
         storage.coolk = nil
         return

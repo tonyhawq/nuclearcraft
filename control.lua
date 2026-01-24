@@ -1,3 +1,4 @@
+TagUtil = require("__control-your-rods__.scripts.tagutil")
 Formula = require("__control-your-rods__.scripts.formula")
 Schedule = require("__control-your-rods__.scripts.schedule")
 Rods = require("__control-your-rods__.scripts.rods")
@@ -106,46 +107,25 @@ script.on_event(defines.events.on_tick, function(event)
             end
             reactor.score = score
         end
-        --[[
-        if not reactor.melting_down and next(reactor.control_rods) then
-            local score = reactor.cscore
-            score = score + reactor.add_cscore
-            if score > 0 then
-                for _, controller in pairs(reactor.controllers) do
-                    Rods.update_controller(controller)
-                end
-                local k = reactor.ck
-                local v
-                local control_rods = reactor.control_rods
-                while score > 0 do
-                    score = score - 1
-                    k, v = next(control_rods, k)
-                    if not v then k, v = next(control_rods, k) end
-                    Rods.update_control_rod(v)
-                end
-                reactor.ck = k
-            end
-            reactor.cscore = score
-        end]]
-        --[[
-        if not reactor.melting_down and reactor.group_controllers then
-            local score = reactor.iscore
-            score = score + reactor.add_iscore
-            if score > 0 then
-                local k = reactor.ik
-                local v
-                local controllers = reactor.controllers
-                while score > 0 do
-                    score = score - 1
-                    k, v = next(controllers, k)
-                    if not v then k, v = next(controllers, k) end
-                    Rods.update_controller(v)
-                end
-                reactor.ik = k
-            end
-            reactor.iscore = score
-        end]]
     end
+end)
+
+script.on_event(defines.events.on_player_setup_blueprint, function (event)
+    local record = event.record
+    if not event.record then
+        -- this is probably a very bad idea
+        record = event.stack --[[@as LuaRecord]]
+    end
+    ---@cast record LuaRecord
+    Rods.on_blueprint_made(record, event.mapping)
+end)
+
+script.on_event(defines.events.on_built_entity, function (event)
+    Rods.on_built(event.entity, event.tags)
+end)
+
+script.on_event(defines.events.on_robot_built_entity, function (event)
+    Rods.on_built(event.entity, event.tags)
 end)
 
 script.on_event(defines.events.on_script_trigger_effect, function(event)

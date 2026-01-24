@@ -276,3 +276,19 @@
 ---@field efficiency_penalty number
 ---@field slow_flux number
 ---@field fast_flux number
+
+---@class (exact) TagUtil.RRecord
+---@field entity LuaEntity
+---@field cached_tags table
+---@field get fun(self: TagUtil.RRecord, k: string|number): any
+
+---@class (exact) TagUtil.RWRecord : TagUtil.RRecord
+---@field commit fun(self: TagUtil.RWRecord): nil
+---@field set fun(self: TagUtil.RWRecord, k: any, v: any): nil
+---@field remove fun(self: TagUtil.RWRecord, k:string|number): nil
+
+---@class (exact) TagUtil.RWUnassociated
+---@field cached_tags table
+---@field get fun(self: TagUtil.RWUnassociated, k: string|number): any
+---@field set fun(self: TagUtil.RWUnassociated, k: any, v: any): nil
+---@field remove fun(self: TagUtil.RWUnassociated, k:string|number): nil

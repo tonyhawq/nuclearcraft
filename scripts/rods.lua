@@ -47,7 +47,6 @@ rods.restricted_signal = {
     ["signal-everything"] = "signal-everything",
     ["signal-any"] = "signal-any",
     ["signal-each"] = "signal-each",
-    
 }
 
 function rods.setup()
@@ -120,8 +119,67 @@ function rods.get_minable_results_from(rod)
     end
 end
 
+---@param rod FuelRod|ControlRod|Interface
+---@param tags Tags
+---@return Tags
+function rods.add_setting_tags(rod, tags)
+    local newtags = TagUtil.edit(tags)
+    local cfg = {}
+    if rod.type == "fuel" then
+        cfg = {
+            wants_min = rod.wants_min,
+            wants_max = rod.wants_max,
+            wants_fuel = rod.wants_fuel,
+            tsig = rod.tsig,
+            psig = rod.psig,
+            esig = rod.esig,
+            fsig = rod.fsig,
+            sfsig = rod.sfsig,
+            ffsig = rod.ffsig,
+            dfsig = rod.dfsig,
+            networked = rod.networked,
+        }
+    elseif rod.type == "control" then
+        cfg = {
+            group = rod.group,
+            useg = rod.useg,
+        }
+    elseif rod.type == "interface" then
+        cfg = {
+            input = rod.input,
+            output = rod.output,
+            output_item = rod.output_item,
+            group = rod.group,
+            controller = rod.controller,
+            gsig = rod.gsig,
+        }
+    end
+    newtags:set({cyrcfg = cfg})
+    return newtags.cached_tags
+end
+
+---@param rod FuelRod|ControlRod|Interface
+---@param tags Tags
+function rods.load_rod_settings(rod, tags)
+    local cfg = tags.cyrcfg or {}
+    if type(cfg) ~= "table" then
+        return
+    end
+    for k, v in pairs(cfg) do
+        rod[k] = v
+    end
+end
+
 ---@param entity LuaEntity
-function rods.on_fuel_rod_built(entity)
+---@param tags Tags?
+function rods.on_fuel_rod_built(entity, tags)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.rods[id] then
+        if tags then
+            rods.load_rod_settings(storage.rods[id], tags)
+        end
+        return
+    end
     local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
     if not connector then
         error("Could not construct connector for fuel rod "..tostring(entity.name))
@@ -132,7 +190,6 @@ function rods.on_fuel_rod_built(entity)
         behaviour.remove_section(1)
     end
     local section = behaviour.add_section()
-    local id = script.register_on_object_destroyed(entity)
     local spec = rods.fuel_rods[entity.name]
     local fuel_rod = {
         updated_at = game.tick,
@@ -187,6 +244,9 @@ function rods.on_fuel_rod_built(entity)
     storage.rods[id] = fuel_rod
     fuel_rod.interface.set_heat_setting{mode="add", temperature=0}
     rods.create_connector(connector, fuel_rod)
+    if tags then
+        rods.load_fuel_rod_settings(fuel_rod, tags)
+    end
 end
 
 ---@param interface Interface
@@ -224,13 +284,20 @@ function rods.group_id_exists(reactor, group)
 end
 
 ---@param entity LuaEntity
-function rods.on_control_rod_built(entity)
+---@param tags Tags?
+function rods.on_control_rod_built(entity, tags)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.rods[id] then
+        if tags then
+            rods.load_rod_settings(storage.rods[id], tags)
+        end
+        return
+    end
     local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
     local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
     if not connector then
         error("Could not construct connector for control rod "..tostring(entity.name))
     end
-    local id = script.register_on_object_destroyed(entity)
     local control_rod = {
         type = "control",
         insertion = 0,
@@ -244,15 +311,25 @@ function rods.on_control_rod_built(entity)
     } --[[@as ControlRod]]
     storage.rods[id] = control_rod
     rods.create_connector(connector, control_rod)
+    if tags then
+        rods.load_rod_settings(storage.rods[id], tags)
+    end
 end
 
 ---@param entity LuaEntity
-function rods.on_interface_built(entity)
+---@param tags Tags?
+function rods.on_interface_built(entity, tags)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.interfaces[id] then
+        if tags then
+            rods.load_rod_settings(storage.interfaces[id], tags)
+        end
+        return
+    end
     local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
     if not connector then
-        error("Could not construct connector for control rod "..tostring(entity.name))
+        error("Could not construct connector for interface "..tostring(entity.name))
     end
-    local id = script.register_on_object_destroyed(entity)
     local interface = {
         type = "interface",
         input = false,
@@ -267,15 +344,21 @@ function rods.on_interface_built(entity)
     } --[[@as Interface]]
     storage.interfaces[id] = interface
     rods.create_connector(connector, interface)
+    if tags then
+        rods.load_rod_settings(storage.interfaces[id], tags)
+    end
 end
 
 ---@param entity LuaEntity
 function rods.on_source_built(entity)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.rods[id] then
+        return
+    end
     local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
     if not connector then
-        error("Could not construct connector for control rod "..tostring(entity.name))
+        error("Could not construct connector for source rod "..tostring(entity.name))
     end
-    local id = script.register_on_object_destroyed(entity)
     local spec = rods.source_rods[entity.name]
     local source = {
         type = "source",
@@ -294,12 +377,15 @@ end
 
 ---@param entity LuaEntity
 function rods.on_reflector_built(entity)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.reflectors[id] then
+        return
+    end
     local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
     if not connector then
-        error("Could not construct connector for control rod "..tostring(entity.name))
+        error("Could not construct connector for reflector rod "..tostring(entity.name))
     end
     local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
-    local id = script.register_on_object_destroyed(entity)
     local spec = rods.reflector_rods[entity.name]
     local reflector = {
         type = "reflector",
@@ -316,12 +402,15 @@ end
 
 ---@param entity LuaEntity
 function rods.on_moderator_built(entity)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.moderators[id] then
+        return
+    end
     local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
     if not connector then
-        error("Could not construct connector for control rod "..tostring(entity.name))
+        error("Could not construct connector for moderator rod "..tostring(entity.name))
     end
     local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
-    local id = script.register_on_object_destroyed(entity)
     local spec = rods.moderator_rods[entity.name]
     local moderator = {
         type = "mod",
@@ -344,12 +433,13 @@ local void_mt = {__call = function() end}
 setmetatable(rods.void, void_mt)
 
 ---@param entity LuaEntity
-function rods.on_built_fallback(entity)
+---@param tags Tags?
+function rods.on_built_fallback(entity, tags)
     local name = entity.name
     if rods.fuel_rods[name] then
-        rods.on_fuel_rod_built(entity)
+        rods.on_fuel_rod_built(entity, tags)
     elseif rods.control_rods[name] then
-        rods.on_control_rod_built(entity)
+        rods.on_control_rod_built(entity, tags)
     elseif rods.moderator_rods[name] then
         rods.on_moderator_built(entity)
     elseif rods.reflector_rods[name] then
@@ -359,9 +449,33 @@ function rods.on_built_fallback(entity)
     end
 end
 
+---@param record LuaRecord
+---@param lmapping LuaLazyLoadedValue<table<uint32, LuaEntity>> 
+function rods.on_blueprint_made(record, lmapping)
+    local mapping = lmapping.get() --[[@as table<uint32, LuaEntity>]]
+    for bid, ent in pairs(mapping) do
+        if not rods.fuel_rods[ent.name] and not rods.control_rods[ent.name] and rods.interface_name ~= ent.name then
+            goto continue
+        end
+        local rid = script.register_on_object_destroyed(ent)
+        if not storage.rods[rid] and not storage.interfaces[rid] then
+            goto continue
+        end
+        record.set_blueprint_entity_tags(
+            bid,
+            rods.add_setting_tags(
+                storage.rods[rid] or storage.interfaces[rid],
+                record.get_blueprint_entity_tags(bid) or {}
+            )
+        )
+        ::continue::
+    end
+end
+
 ---@param entity LuaEntity
-function rods.on_built(entity)
-    (rods.on_built_by_name[entity.name] or rods.on_built_fallback)(entity)
+---@param tags Tags?
+function rods.on_built(entity, tags)
+    (rods.on_built_by_name[entity.name] or rods.on_built_fallback)(entity, tags)
 end
 
 ---@param player LuaPlayer
@@ -1816,11 +1930,11 @@ function rods.on_paste(from_ent, to_ent)
     if not from or not to then
         return
     end
-    if from.type == "interface" and to.type == "interface" then
+    if from.type == "rod" and to.type == "interface" then
         rods.on_paste_from_rod_to_interface(from, to)
     elseif from.type == "interface" and to.type == "control" then
         rods.on_paste_from_interface_to_control_rod(from, to)
-    elseif from.type == "fuel" and to.type == "interface" then
+    elseif from.type == "interface" and to.type == "interface" then
         rods.on_paste_interface(from, to)
     elseif from.type == "fuel" and to.type == "fuel" then
         rods.on_paste_rod(from, to)
