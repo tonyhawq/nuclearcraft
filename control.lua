@@ -34,6 +34,7 @@ script.on_nth_tick(15, function (_)
     for _, player in pairs(game.connected_players) do
         InterfaceGUI.update(player)
         ControlRodGUI.update(player)
+        Explorer.update(player)
     end
 end)
 

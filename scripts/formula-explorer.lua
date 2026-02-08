@@ -6,6 +6,20 @@ explorer.natural_height = 900
 explorer.camera_natural_height = 700
 explorer.camera_minimal_height = 150
 
+function table.add(a, b)
+    for _, v in pairs(b) do
+        table.insert(a, v)
+    end
+end
+
+function table.remap(tab, func)
+    local new = {}
+    for k, v in pairs(tab) do
+        func(k, v, new)
+    end
+    return new
+end
+
 explorer.reactor_structure = {
     {"moderator-rod", {-1, -3}},
     {"fuel-rod", {-2, -3}},
@@ -252,6 +266,8 @@ function explorer.player_clicked_gui(event, player)
     elseif elem_name == "flux_cursor_up" then
         local graph = storage.graphs[event.element.parent.parent.parent.parent.tags.flux]
         Cameras.next_selected_return(graph)
+    elseif elem_name == "explorer_fuel_rod_see_flux" then
+        explorer.toggle_fuel_rod_flux_vis(root)
     end
 end
 
@@ -697,6 +713,77 @@ function explorer.gui_text_changed(elem, text)
     end
 end
 
+local function get_rendering()
+    storage.explorer = storage.explorer or {}
+    storage.explorer.rendering = storage.explorer.rendering or {}
+    return storage.explorer.rendering --[[@as table<string, table<uint32, table<uint32, LuaRenderObject>>>]]
+end
+
+---@param head MapPosition
+---@param tail MapPosition
+---@param options table
+local function draw_arrow(head, tail, options)
+    local head_length = options.head_length or 1
+    local head_angle = options.head_angle or math.rad(30)
+    local nopt = table.deepcopy(options)
+    nopt.from = tail
+    nopt.to = head
+    local rendered = {}
+    table.insert(rendered, rendering.draw_line(nopt)) ---@diagnostic disable-line 
+    local dx = head.x - tail.x
+    local dy = head.y - tail.y
+    local angle = math.atan2(dy, dx)
+    nopt = table.deepcopy(options)
+    nopt.from = head
+    nopt.to = {}
+    nopt.to.x = head.x - head_length * math.cos(angle - head_angle)
+    nopt.to.y = head.y - head_length * math.sin(angle - head_angle)
+    table.insert(rendered, rendering.draw_line(nopt)) ---@diagnostic disable-line
+    nopt = table.deepcopy(options)
+    nopt.from = head
+    nopt.to = {}
+    nopt.to.x = head.x - head_length * math.cos(angle + head_angle)
+    nopt.to.y = head.y - head_length * math.sin(angle + head_angle)
+    table.insert(rendered, rendering.draw_line(nopt)) ---@diagnostic disable-line
+    return rendered
+end
+
+---@param root LuaGuiElement
+function explorer.toggle_fuel_rod_flux_vis(root)
+    local currently_rendering = get_rendering()
+    if (currently_rendering.fuel_rod_flux or {})[root.player_index] then
+        for id, obj in pairs(currently_rendering.fuel_rod_flux[root.player_index]) do
+            obj.destroy()
+        end
+        currently_rendering.fuel_rod_flux[root.player_index] = nil
+        return
+    end
+    local src = Cameras.get_or_create("fuel-rod").entity --[[@as LuaEntity]]
+    local collected = {}
+    table.add(collected, draw_arrow(
+        {x=src.position.x, y=src.position.y},
+        {x=src.position.x - 2, y=src.position.y},
+        {width=2, surface=src.surface, color={1,0,0}}
+    ))
+    table.add(collected, draw_arrow(
+        {x=src.position.x - 2, y=src.position.y - 2},
+        {x=src.position.x - 2, y=src.position.y},
+        {width=2, surface=src.surface, color={1,0,0}}
+    ))
+    currently_rendering.fuel_rod_flux = currently_rendering.fuel_rod_flux or {}
+    currently_rendering.fuel_rod_flux[root.player_index] = table.remap(collected, function (k, v, new)
+        new[v.id] = v
+    end)
+end
+
+---@param player LuaPlayer
+function explorer.update(player)
+    -- This is really bad
+    -- Rendering should really be player independent
+    local gui = player.gui.screen[explorer.root]
+    if not gui then return end
+end
+
 ---@param root LuaGuiElement
 function explorer.fuel_rod_tab(root)
     local inside_frame = root.flow.inside_frame
@@ -714,13 +801,32 @@ function explorer.fuel_rod_tab(root)
         direction = "vertical",
         style = "inside_deep_frame"
     }
-    local camera = fix_camera(camera_frame.add{
+    local camera_flow = camera_frame.add{
+        type = "flow",
+        name = "camera_flow",
+        direction = "vertical",
+    }
+    local camera = fix_camera(camera_flow.add{
         type = "camera",
         name = "fuel_rod_camera",
         surface_index = storage.camera_surface_index,
         position = Cameras.get_or_create("fuel-rod").position,
         zoom = Cameras.get_or_create("fuel-rod").zoom,
     })
+    local camera_button_flow = camera_flow.add{
+        type = "flow",
+        name = "camera_button_flow",
+        direction = "horizontal",
+    }
+    camera_button_flow.add{
+        type = "empty-widget",
+    }.style.horizontally_stretchable = true
+    local flux_visualization_button = camera_button_flow.add{
+        type="button", name="explorer_fuel_rod_see_flux", caption={"nuclearcraft.toggle-flux-visualization"}
+    }
+    flux_visualization_button.style.horizontal_align = "right"
+    flux_visualization_button.tooltip = {"nuclearcraft.toggle-flux-visualization-tooltip"}
+    camera_flow.style.vertical_spacing = -25
     local footer_flow = explorer.create_footer_flow(root)
 
     footer_flow.add{
