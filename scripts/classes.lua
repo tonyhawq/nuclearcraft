@@ -3,6 +3,10 @@
 ---@alias EfficiencyFormula fun(slow_flux: number, fast_flux: number, temperature: number): number
 ---@alias GenericFormula fun(slow_flux: number, fast_flux: number, temperature: number): number
 
+---@class (exact) IdentifiedObject
+---@field id int
+---@field position Vec2
+
 ---@class (exact) FuelCharacteristic
 ---@field flux NeutronOutputFormula
 ---@field flux_str string
@@ -10,10 +14,10 @@
 ---@field power_str string
 ---@field efficiency EfficiencyFormula
 ---@field efficiency_str string
----@field target_slow_flux GenericFormula
----@field target_slow_flux_str string
----@field target_fast_flux GenericFormula
----@field target_fast_flux_str string
+---@field target_slow_flux GenericFormula?
+---@field target_slow_flux_str string?
+---@field target_fast_flux GenericFormula?
+---@field target_fast_flux_str string?
 ---@field max_slow_flux number
 ---@field max_fast_flux number
 ---@field max_efficiency number
@@ -26,7 +30,7 @@
 
 ---@class (exact) Connector
 ---@field entity LuaEntity
----@field owner ControlRod|FuelRod|Interface|Source|Reflector|Moderator|Controller
+---@field owner ControlRod|FuelRod|Interface|Source|Reflector|Moderator
 
 ---@class (exact) Affector
 ---@field control_rods table<int, ControlRod>
@@ -72,14 +76,13 @@
 ---@field cache_time integer
 ---@field cache_val number
 
----@class (exact) FuelRod
+---@class (exact) FuelRod: IdentifiedObject
 ---@field updated_at integer
 ---@field interpolated table<string, Interpolation>
 ---@field fuel_icon FuelIcon?
 ---@field has_minable boolean
 ---@field smoke_source LuaEntity?
 ---@field force LuaForce
----@field position MapPosition
 ---@field surface LuaSurface
 ---@field melted_down boolean?
 ---@field wants_fuel string?
@@ -102,7 +105,6 @@
 ---@field entity LuaEntity
 ---@field connector LuaEntity
 ---@field reactor Reactor?
----@field id integer
 ---@field temperature number
 ---@field base_efficiency number
 ---@field efficiency number
@@ -121,48 +123,36 @@
 ---@field dfsig SignalID
 ---@field networked boolean
 
----@class (exact) Controller
----@field type "controller"
----@field connector LuaEntity?
----@field reactor Reactor?
----@field id number
----@field entity LuaEntity
----@field group number?
-
----@class (exact) ControlRod
+---@class (exact) ControlRod: IdentifiedObject
 ---@field type "control"
 ---@field insertion number
 ---@field heat_pipe LuaEntity?
 ---@field entity LuaEntity
 ---@field connector LuaEntity
 ---@field reactor Reactor?
----@field id integer
 ---@field useg boolean
 ---@field group int?
 
----@class (exact) Moderator
+---@class (exact) Moderator: IdentifiedObject
 ---@field type "mod"
 ---@field conversion number
 ---@field heat_pipe LuaEntity?
 ---@field connector LuaEntity?
 ---@field entity LuaEntity
 ---@field reactor Reactor?
----@field id integer
 
----@class (exact) Source
+---@class (exact) Source: IdentifiedObject
 ---@field type "source"
 ---@field connector LuaEntity?
 ---@field entity LuaEntity
 ---@field reactor Reactor?
----@field id integer
 ---@field slow_flux number
 ---@field fast_flux number
 ---@field penalty number
 ---@field range number
 
----@class (exact) Reflector
+---@class (exact) Reflector: IdentifiedObject
 ---@field type "reflector"
----@field id integer
 ---@field entity LuaEntity
 ---@field connector LuaEntity?
 ---@field reactor Reactor?
@@ -170,7 +160,7 @@
 ---@field reflection_distance number
 ---@field bounce_limit number
 
----@class (exact) Interface
+---@class (exact) Interface: IdentifiedObject
 ---@field type "interface"
 ---@field input boolean
 ---@field output boolean
@@ -183,7 +173,6 @@
 ---@field controller boolean
 ---@field gsig SignalID
 ---@field insertion number
----@field id integer
 
 ---@class (exact) GroupInsertion
 ---@field owners table<integer, bool>
@@ -235,6 +224,7 @@
 ---@field queued_spawns table[]
 ---@field meltdown_source_pos Vec2?
 ---@field valid boolean
+---@field force LuaForce
 
 ---@class Debris
 ---@field sprite SpritePath

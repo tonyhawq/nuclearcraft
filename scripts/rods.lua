@@ -245,7 +245,7 @@ function rods.on_fuel_rod_built(entity, tags)
         dfsig = Rods.default_signal.dfsig,
         networked = false,
         force = entity.force --[[@as LuaForce]],
-        position = entity.position,
+        position = TOVEC2(entity.position),
         surface = entity.surface,
         fast_window = {},
         slow_window = {},
@@ -319,6 +319,7 @@ function rods.on_control_rod_built(entity, tags)
         id = id,
         group = nil,
         useg = false,
+        position = TOVEC2(entity.position),
     } --[[@as ControlRod]]
     storage.rods[id] = control_rod
     rods.create_connector(connector, control_rod)
@@ -352,6 +353,7 @@ function rods.on_interface_built(entity, tags)
         controller = false,
         gsig = Rods.default_signal.gsig,
         insertion = 0,
+        position = TOVEC2(entity.position),
     } --[[@as Interface]]
     storage.interfaces[id] = interface
     rods.create_connector(connector, interface)
@@ -384,6 +386,7 @@ function rods.on_source_built(entity)
         fast_flux = spec.fast_flux,
         range = 3,
         penalty = spec.efficiency_penalty,
+        position = TOVEC2(entity.position),
     } --[[@as Source]]
     storage.rods[id] = source
     rods.create_connector(connector, source)
@@ -412,6 +415,7 @@ function rods.on_reflector_built(entity)
         id = id,
         reflection_distance = spec.reflection_distance,
         bounce_limit = spec.bounce_limit,
+        position = TOVEC2(entity.position),
     } --[[@as Reflector]]
     storage.reflectors[id] = reflector
     rods.create_connector(connector, reflector)
@@ -439,6 +443,7 @@ function rods.on_moderator_built(entity)
         heat_pipe = pipe,
         id = id,
         conversion = spec.conversion,
+        position = TOVEC2(entity.position),
     } --[[@as Moderator]]
     storage.moderators[id] = moderator
     rods.create_connector(connector, moderator)
@@ -559,6 +564,13 @@ end
 
 ---@param event EventData.on_object_destroyed
 function rods.on_destroyed(event)
+    ---@param reactor Reactor
+    ---@param pos Vec2
+    local function make_text(reactor, pos)
+        for _, player in pairs(reactor.force.players) do
+            player.create_local_flying_text{position=TOMP(pos), text={"nuclearcraft.destruction-caused-reactor-destroyed"}}
+        end
+    end
     local id = event.registration_number
     if storage.rods[id] then
         local rod = storage.rods[id] --[[@as FuelRod|ControlRod|Source]]
@@ -566,6 +578,7 @@ function rods.on_destroyed(event)
             rods.unset_fuel_icon(rod --[[@as FuelRod]])
         end
         if rod.reactor then
+            make_text(rod.reactor, rod.position)
             rods.destroy_reactor(rod.reactor)
         end
         if rod.interface and rod.interface.valid then
@@ -580,7 +593,7 @@ function rods.on_destroyed(event)
         if rod.melted_down then
             local open_rod = rod.surface.create_entity{
                 name = "open-fuel-rod",
-                position = rod.position,
+                position = TOMP(rod.position),
                 force = rod.force,
             }
             if open_rod then
@@ -601,6 +614,7 @@ function rods.on_destroyed(event)
     elseif storage.reflectors[id] then
         local reflector = storage.reflectors[id] --[[@as Reflector]]
         if reflector.reactor then
+            make_text(reflector.reactor, reflector.position)
             rods.destroy_reactor(reflector.reactor)
         end
         if reflector.connector and reflector.connector.valid  then
@@ -613,6 +627,7 @@ function rods.on_destroyed(event)
     elseif storage.moderators[id] then
         local moderator = storage.moderators[id] --[[@as Moderator]]
         if moderator.reactor then
+            make_text(moderator.reactor, moderator.position)
             rods.destroy_reactor(moderator.reactor)
         end
         if moderator.connector and moderator.connector.valid  then
@@ -625,6 +640,7 @@ function rods.on_destroyed(event)
     elseif storage.interfaces[id] then
         local interface = storage.interfaces[id] --[[@as Interface]]
         if interface.reactor then
+            make_text(interface.reactor, interface.position)
             rods.destroy_reactor(interface.reactor)
         end
         if interface.connector and interface.connector.valid then
@@ -1397,6 +1413,7 @@ function rods.create_reactor(source, iteration)
         connectors = {},
         position = TOVEC2(source.entity.position),
         valid = true,
+        force = source.entity.force --[[@as LuaForce]]
     } --[[@as Reactor]]
     rods.add_connector_to_reactor[source.type](storage.connectors[source.connector.unit_number --[[@as int]]], reactor)
     local is_valid_reactor = true
@@ -1949,6 +1966,13 @@ function rods.on_paste_rod(from, to)
     to.networked = from.networked
 end
 
+---@param from ControlRod
+---@param to ControlRod
+function rods.on_paste_control_rod(from, to)
+    to.useg = from.useg
+    to.group = from.group
+end
+
 ---@param from_ent LuaEntity
 ---@param to_ent LuaEntity
 function rods.on_paste(from_ent, to_ent)
@@ -1966,6 +1990,8 @@ function rods.on_paste(from_ent, to_ent)
         rods.on_paste_from_interface_to_control_rod(from --[[@as Interface]], to --[[@as ControlRod]])
     elseif from.type == "interface" and to.type == "interface" then
         rods.on_paste_interface(from --[[@as Interface]], to --[[@as Interface]])
+    elseif from.type == "control" and to.type == "control" then
+        rods.on_paste_control_rod(from --[[@as ControlRod]], to --[[@as ControlRod]])
     elseif from.type == "fuel" and to.type == "fuel" then
         rods.on_paste_rod(from --[[@as FuelRod]], to --[[@as FuelRod]])
     end

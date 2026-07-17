@@ -29,17 +29,9 @@ formula.characteristics = {
         efficiency_str = [[return function (slow_flux, fast_flux, temperature)
             return math.min(math.max(fast_flux + temperature / 200, 1), 15)
         end]],
-        target_fast_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 8008135
-        end]],
-        target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 8008135
-        end]],
         flux = voidf,
         efficiency = voidf,
         power = voidf,
-        target_fast_flux = voidf,
-        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -64,17 +56,9 @@ formula.characteristics = {
         efficiency_str = [[return function (slow_flux, fast_flux, temperature)
             return math.max(1000/math.max(temperature - 200, 41.65) + 1, 1)
         end]],
-        target_fast_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 8008135
-        end]],
-        target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 8008135
-        end]],
         flux = voidf,
         efficiency = voidf,
         power = voidf,
-        target_fast_flux = voidf,
-        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -99,17 +83,9 @@ formula.characteristics = {
         efficiency_str = [[return function (slow_flux, fast_flux, temperature)
             return math.max(2000/math.max(temperature - 200, 41.65) + 1, 1)
         end]],
-        target_fast_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 8008135
-        end]],
-        target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 8008135
-        end]],
         flux = voidf,
         efficiency = voidf,
         power = voidf,
-        target_fast_flux = voidf,
-        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -130,17 +106,9 @@ formula.characteristics = {
         efficiency_str = [[return function (slow_flux, fast_flux, temperature)
             return 1
         end]],
-        target_fast_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 0
-        end]],
-        target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return temperature * 0.025
-        end]],
         flux = voidf,
         efficiency = voidf,
         power = voidf,
-        target_fast_flux = voidf,
-        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -161,17 +129,9 @@ formula.characteristics = {
         efficiency_str = [[return function (s, f, t)
             return math.max(-f/(s+0.1) + 15, 0.5)
         end]],
-        target_fast_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 0
-        end]],
-        target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return temperature * 0.025
-        end]],
         flux = voidf,
         efficiency = voidf,
         power = voidf,
-        target_fast_flux = voidf,
-        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "f",
@@ -193,17 +153,9 @@ formula.characteristics = {
         efficiency_str = [[return function (s, f, t)
             return math.max(-s/(f+0.1) + 15, 0.5)
         end]],
-        target_fast_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return 0
-        end]],
-        target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
-            return temperature * 0.025
-        end]],
         flux = voidf,
         efficiency = voidf,
         power = voidf,
-        target_fast_flux = voidf,
-        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "s",
@@ -249,12 +201,57 @@ local function _safeload(chunk)
     return got
 end
 
+---@param chunk string?
+---@return function?
+local function _safeload_nil(chunk)
+    if not chunk then
+        return nil
+    end
+    return _safeload(chunk)
+end
+
+---@param val any
+---@param want_type string|string[]
+---@param message string
+local function assert_type(val, want_type, message)
+    if type(want_type) == "table" then
+        for _, possible in pairs(want_type) do
+            if type(val) == possible then
+                return
+            end
+        end
+        error(message.." (value was of type "..type(val)..")")
+    else
+        if type(val) ~= want_type then
+            error(message.." (value was of type "..type(val)..")")
+        end
+    end
+end
+
+---@param cfg FuelCharacteristic
+function formula.assert_character_well_formed(cfg)
+    assert_type(cfg.name, "string","must specify name.")
+    assert_type(cfg.power, "function", "power must be a function.")
+    assert_type(cfg.efficiency, "function", "efficiency must be a function.")
+    assert_type(cfg.flux, "function", "flux must be a function.")
+    assert_type(cfg.max_efficiency, "number", "must specify max_efficiency.")
+    assert_type(cfg.max_fast_flux, "number", "must specify max_fast_flux.")
+    assert_type(cfg.max_slow_flux, "number", "must specify max_slow_flux.")
+    assert_type(cfg.max_power, "number", "must specify max_power.")
+    assert_type(cfg.target_fast_flux, {"function", "nil"}, "must specify target_fast_flux as a function.")
+    assert_type(cfg.target_slow_flux, {"function", "nil"}, "must specify target_slow_flux as a function.")
+    if type(cfg.target_fast_flux) ~= type(cfg.target_slow_flux) then
+        error("Define neither target_fast_flux and target_slow_flux or define both.") 
+    end
+end
+
 for _, characteristic in pairs(formula.characteristics) do
     characteristic.power = _safeload(characteristic.power_str)
     characteristic.flux = _safeload(characteristic.flux_str)
     characteristic.efficiency = _safeload(characteristic.efficiency_str)
-    characteristic.target_fast_flux = _safeload(characteristic.target_fast_flux_str)
-    characteristic.target_slow_flux = _safeload(characteristic.target_slow_flux_str)
+    characteristic.target_fast_flux = _safeload_nil(characteristic.target_fast_flux_str)
+    characteristic.target_slow_flux = _safeload_nil(characteristic.target_slow_flux_str)
+    formula.assert_character_well_formed(characteristic)
 end
 
 ---@type table<string, Fuel>

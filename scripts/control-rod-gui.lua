@@ -133,34 +133,35 @@ function rod_gui.open(player, entity)
     rod_gui.update(player)
 end
 
+---@param root LuaGuiElement
 function rod_gui.create_group_flow(root)
     if root.frame.group_flow.tags.exists then
         return
     end
-    local rod = storage.rods[root.tags.id]--[[@as ControlRod]]
+    local rod = storage.rods[root.tags.id --[[@as int]]]--[[@as ControlRod]]
     root.frame.group_flow.tags = {exists = true}
     local group_flow = root.frame.group_flow
     local settings_flow = group_flow.add{
         type = "flow",
         direction = "horizontal",
         name = "settings_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local filler_group_widget = settings_flow.add{
         type = "empty-widget",
         style = "draggable_space",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local group_label = settings_flow.add{
         type = "label",
         style = "semibold_label",
         caption = {"nuclearcraft.specify-group"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     filler_group_widget.style.horizontally_stretchable = true
     local textbox = settings_flow.add{
         type = "textfield",
         name = "control_group_selector_textbox",
         style = "slider_value_textfield",
         lose_focus_on_confirm = true,
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     textbox.text = tostring(rod.group)
     textbox.style.horizontal_align = "right"
     local confirm = settings_flow.add{
@@ -168,13 +169,13 @@ function rod_gui.create_group_flow(root)
         name = "control_group_confirm",
         style = "item_and_count_select_confirm",
         sprite = "utility.check_mark_dark_green"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     confirm.style.horizontal_align = "right"
     local no_group_flow = group_flow.add{
         type = "flow",
         direction = "horizontal",
         name = "no_group_flow"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
 end
 
 function rod_gui.destroy_group_flow(root)
@@ -201,6 +202,9 @@ function rod_gui.update(player)
     local rod = storage.rods[root_tags_id(root)] --[[@as ControlRod]]
     local status = root.frame.status_flow
     if not rod.reactor then
+        if rod.useg then
+            rod_gui.create_group_flow(root)
+        end
         status.status_led.sprite = "utility.status_not_working"
         status.status_label.caption = {"nuclearcraft.no-reactor"}
         root.frame.insertion.value = 0

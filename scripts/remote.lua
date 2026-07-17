@@ -41,16 +41,7 @@ if not remote.interfaces["g2_nuclear"] then
         end,
         ---@param cfg FuelCharacteristic
         add_character = function (cfg)
-            assert_arg(cfg.name, "must specify name.")
-            assert_arg(cfg.power, "func".."tion", "power must be a func".."tion.")
-            assert_arg(cfg.efficiency, "func".."tion", "efficiency must be a func".."tion.")
-            assert_arg(cfg.flux, "func".."tion", "flux must be a func".."tion.")
-            assert_arg(cfg.max_efficiency, "number", "must specify max_efficiency.")
-            assert_arg(cfg.max_fast_flux, "number", "must specify max_fast_flux.")
-            assert_arg(cfg.max_slow_flux, "number", "must specify max_slow_flux.")
-            assert_arg(cfg.max_power, "number", "must specify max_power.")
-            assert_arg(cfg.target_fast_flux, "func".."tion", "must specify target_fast_flux as a func".."tion.")
-            assert_arg(cfg.target_slow_flux, "func".."tion", "must specify target_slow_flux as a func".."tion.")
+            Formula.assert_character_well_formed(cfg)
             Formula.characteristics[cfg.name] = table.deepcopy(cfg)
         end
     })

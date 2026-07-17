@@ -936,12 +936,14 @@ function rod_gui.update(player)
     local slow_flux = fake_value_for(rod, "osf", rod.slow_flux)
     local fast_flux = fake_value_for(rod, "off", rod.fast_flux)
     if character then
-        local target_fast = character.target_fast_flux(in_slow_flux, in_fast_flux, temperature)
-        local target_slow = character.target_slow_flux(in_slow_flux, in_fast_flux, temperature)
-        flux_percentage_in = ((in_slow_flux + in_fast_flux) / math.max(
-        target_fast +
-        target_slow, 1))
-        root.flow.frame.flux_input.total_flux.tooltip = {"nuclearcraft.number-unit-fraction", string.format("%.3f", in_slow_flux + in_fast_flux), "η", string.format("%.3f", target_fast + target_slow), "η"}
+        if character.target_fast_flux and character.target_slow_flux then
+            local target_fast = character.target_fast_flux(in_slow_flux, in_fast_flux, temperature)
+            local target_slow = character.target_slow_flux(in_slow_flux, in_fast_flux, temperature)
+            flux_percentage_in = ((in_slow_flux + in_fast_flux) / math.max(target_fast + target_slow, 1))
+            root.flow.frame.flux_input.total_flux.tooltip = {"nuclearcraft.number-unit-fraction", string.format("%.3f", in_slow_flux + in_fast_flux), "η", string.format("%.3f", target_fast + target_slow), "η"}
+        else
+            root.flow.frame.flux_input.total_flux.tooltip = {"nuclearcraft.number-unit", string.format("%.3f", in_slow_flux + in_fast_flux), "η"}
+        end
         flux_percentage_out = (slow_flux + fast_flux) / (character.max_slow_flux + character.max_fast_flux)
     end
     rod_gui.update_flux_bars(root, rod, "in", flux_percentage_in)
@@ -1013,8 +1015,14 @@ function rod_gui.update_flux_bars(root, rod, mode, flux_percentage)
         fast_style.color = {0, (math.min(fast_percent, 1) + 0.5) / 1.5, 0}
         in_flux.fast.caption = string.format("%.2f%%",fast_percent * 100)
         in_flux.slow.caption = string.format("%.2f%%",slow_percent * 100)
-        in_flux.fast.tooltip = {"nuclearcraft.number-unit", string.format("%.2f%%",fast_percent * 100), {"nuclearcraft.fast-flux"}}
-        in_flux.slow.tooltip = {"nuclearcraft.number-unit", string.format("%.2f%%",slow_percent * 100), {"nuclearcraft.slow-flux"}}
+        in_flux.fast.tooltip = {"nuclearcraft.twothings-parenthesis",
+            {"nuclearcraft.number-unit", string.format("%.2f%%",fast_percent * 100), {"nuclearcraft.fast-flux"}},
+            {"nuclearcraft.number-unit", string.format("%.3f", fast_flux), "η"}
+        }
+        in_flux.slow.tooltip = {"nuclearcraft.twothings-parenthesis",
+            {"nuclearcraft.number-unit", string.format("%.2f%%",slow_percent * 100), {"nuclearcraft.slow-flux"}},
+            {"nuclearcraft.number-unit", string.format("%.3f", slow_flux), "η"}
+        }
         if minibar_width > min_width * 2 then
             if slow_style.minimal_width --[[@as number]] + fast_style.minimal_width --[[@as number]] > minibar_width then
                 if fast_style.minimal_width == min_width then
