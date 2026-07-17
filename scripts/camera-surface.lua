@@ -281,7 +281,7 @@ function csurf.get_or_create_graph(cfg)
             zoom = px_width / (width * 32)
         end
         local loaded = safeload(func)
-        local return_count = table_size({loaded()(table.unpack(args))})
+        local return_count = table_size({loaded(table.unpack(args))})
         local x_axis_line = rendering.draw_line{surface=surf, from={origin.x-0.1,origin.y}, to={x=base.x+width, y=origin.y}, color={255, 255, 255}, width=line_width}
         local y_axis_line = rendering.draw_line{surface=surf, from={origin.x,origin.y+0.1}, to={x=origin.x, y=base.y-height}, color={255, 255, 255}, width=line_width}
         storage.graphs[name] = {

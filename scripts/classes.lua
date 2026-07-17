@@ -339,6 +339,8 @@
 ---@field px_width number
 ---@field px_height number
 ---@field tags Tags
+---@field position Vec2
+---@field zoom number
 
 ---@alias ArrPos [number, number]
 ---@alias SimplePos MapPosition|Vec2|ArrPos
