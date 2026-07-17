@@ -123,6 +123,27 @@ function interface_gui.open(player, entity)
         style = "green_button",
         caption = {"nuclearcraft.reactor-assemble"},
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    switch_flow.add{
+        type = "empty-widget",
+        style = "draggable_space",
+        name = "widget",
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
+    switch_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.group-controller"}
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    switch_flow.add{
+        type = "checkbox",
+        name = "is_group_controller",
+        state = false,
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    switch_flow.add{
+        type = "sprite",
+        sprite = "info",
+        name = "group_controller_info",
+        tooltip = {"nuclearcraft.group-controller-tooltip"}
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
     if storage.debug then
         button_flow.add{
             type = "button",
@@ -214,7 +235,7 @@ function interface_gui.create_circuit_flow(root)
     } --[[@as LuaGuiElement.add_param.base]]
     confirm.style.horizontal_align = "right"
     local interface = storage.interfaces[root_tags_id(root)]
-    textbox.text = tostring(interface.group)
+    textbox.text = interface_gui.group_as_str(interface)
     circuit_filter.elem_value = interface.gsig
     local collision_flow = flow.add{
         type = "flow",
@@ -272,31 +293,9 @@ function interface_gui.update(player)
         if waste_flow.tags.exists then
             interface_gui.destroy_waste_flow(root)
         end
-        if not root.frame.switch_flow.is_group_controller then
-            root.frame.switch_flow.add{
-                type = "empty-widget",
-                style = "draggable_space",
-                name = "widget",
-            } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
-            root.frame.switch_flow.add{
-                type = "label",
-                name = "label",
-                caption = {"nuclearcraft.group-controller"}
-            } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
-            root.frame.switch_flow.add{
-                type = "checkbox",
-                name = "is_group_controller",
-                state = interface.group and true or false,
-            } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
-            root.frame.switch_flow.add{
-                type = "sprite",
-                sprite = "info",
-                name = "group_controller_info",
-                tooltip = {"nuclearcraft.group-controller-tooltip"}
-            } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
-        end
     end
     local status = root.frame.status_flow
+    root.frame.switch_flow.is_group_controller.state = interface.controller
     local reactor = interface.reactor
     if reactor then
         if interface.input then
@@ -323,6 +322,11 @@ function interface_gui.update(player)
         status.status_led.sprite = "utility.status_inactive"
         status.status_label.caption = {"nuclearcraft.no-reactor"}
     end
+    if not root.frame.circuit_flow.tags.exists then
+        if root.frame.switch_flow.is_group_controller.state then
+            interface_gui.create_circuit_flow(root)
+        end
+    end
     if root.frame.circuit_flow.tags.exists then
         root.frame.circuit_flow.buttons.circuit_filter_button.elem_value = interface.gsig
         if interface.controller then
@@ -346,8 +350,6 @@ function interface_gui.update(player)
                 end
             end
         end
-    elseif root.frame.switch_flow.is_group_controller and root.frame.switch_flow.is_group_controller.state then
-        interface_gui.create_circuit_flow(root)
     end
 end
 
