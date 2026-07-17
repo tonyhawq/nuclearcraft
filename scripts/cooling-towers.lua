@@ -47,8 +47,15 @@ function cooling.update()
             cooler.smoke = nil
         end
     else
+        if not entity.position.x or not entity.position.y then
+            game.print("Unexpected nil position in entity "..serpent.block(entity))
+            return
+        end
         if entity.is_crafting() then
-            cooler.smoke = entity.surface.create_entity{name=cooling.smoke, position={entity.position.x, entity.position.y - 2}}
+            cooler.smoke = entity.surface.create_entity{
+                name=cooling.smoke,
+                position={entity.position.x, entity.position.y - 2}
+            }
         end
     end
 end

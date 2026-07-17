@@ -19,6 +19,11 @@ rods.meltdown_temperature = 2500
 local heat_interface_capacity = rods.heat_interface_capacity
 local meltdown_temperature = rods.meltdown_temperature
 
+---@param v any
+local function isnil(v)
+    return type(v) == "nil"
+end
+
 local function first(tabl)
     local _, v = next(tabl)
     return v
@@ -51,7 +56,7 @@ rods.restricted_signal = {
 
 function rods.setup()
     storage.interpolation_tick = storage.interpolation_tick or 0
-    storage.rods = storage.rods or {} --[[@as table<FuelRod>]]
+    storage.rods = storage.rods or {}
     storage.reflectors = storage.reflectors or {} --[[@as table<Reflector>]]
     storage.interfaces = storage.interfaces or {} --[[@as table<Interface>]]
     storage.connectors = storage.connectors or {} --[[@as table<Connector>]]
@@ -61,7 +66,7 @@ function rods.setup()
     storage.last_reactor_id = storage.last_reactor_id or 0
 end
 
----@param rod FuelRod
+---@param rod any
 local function safe_is_fuel_rod(rod)
     if type(rod) ~= "table" then
         return false
@@ -78,7 +83,7 @@ end
 ---@param connector LuaEntity
 ---@param owner FuelRod|ControlRod|Interface|Source|Reflector|Moderator
 function rods.create_connector(connector, owner)
-    storage.connectors[connector.unit_number] = {
+    storage.connectors[connector.unit_number --[[@as int]]] = {
         entity = connector,
         owner = owner
     } --[[@as Connector]]
@@ -119,7 +124,7 @@ function rods.get_minable_results_from(rod)
     end
 end
 
----@param rod FuelRod|ControlRod|Interface
+---@param rod LumpStoredRod|Interface
 ---@param tags Tags
 ---@return Tags
 function rods.add_setting_tags(rod, tags)
@@ -158,7 +163,7 @@ function rods.add_setting_tags(rod, tags)
     return newtags.cached_tags
 end
 
----@param rod FuelRod|ControlRod|Interface
+---@param rod LumpStoredRod|Interface
 ---@param tags Tags
 function rods.load_rod_settings(rod, tags)
     local cfg = tags.cyrcfg or {}
@@ -185,12 +190,18 @@ function rods.on_fuel_rod_built(entity, tags)
         error("Could not construct connector for fuel rod "..tostring(entity.name))
     end
     local interface = entity.surface.create_entity{name=rods.heat_interface_name, position=entity.position, force=entity.force}
+    if not interface then
+        error("Couldn't create heat interface ("..tostring(rods.connector_name)..") for reactor rod \""..tostring(entity.name).."\"") 
+    end
     local behaviour = (entity--[[@as LuaEntity]]).get_control_behavior() --[[@as LuaConstantCombinatorControlBehavior]]
     while behaviour.sections_count > 0 do
         behaviour.remove_section(1)
     end
     local section = behaviour.add_section()
     local spec = rods.fuel_rods[entity.name]
+    if not spec then
+        error("rods.on_fuel_rod_built has the precondition \"rods.fuel_rods[entity.name]\" is non-nil")
+    end
     local fuel_rod = {
         updated_at = game.tick,
         interpolated = {},
@@ -245,12 +256,12 @@ function rods.on_fuel_rod_built(entity, tags)
     fuel_rod.interface.set_heat_setting{mode="add", temperature=0}
     rods.create_connector(connector, fuel_rod)
     if tags then
-        rods.load_fuel_rod_settings(fuel_rod, tags)
+        rods.load_rod_settings(fuel_rod, tags)
     end
 end
 
 ---@param interface Interface
----@param group number
+---@param group int
 ---@return boolean
 function rods.group_id_in_use(interface, group)
     local reactor = interface.reactor
@@ -360,6 +371,9 @@ function rods.on_source_built(entity)
         error("Could not construct connector for source rod "..tostring(entity.name))
     end
     local spec = rods.source_rods[entity.name]
+    if not spec then
+        error("rods.on_source_built has the precondition \"rods.source_rods[entity.name]\" is non-nil")
+    end
     local source = {
         type = "source",
         entity = entity,
@@ -387,6 +401,9 @@ function rods.on_reflector_built(entity)
     end
     local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
     local spec = rods.reflector_rods[entity.name]
+    if not spec then
+        error("rods.on_reflector_built has the precondition \"rods.reflector_rods[entity.name]\" is non-nil")
+    end
     local reflector = {
         type = "reflector",
         entity = entity,
@@ -412,6 +429,9 @@ function rods.on_moderator_built(entity)
     end
     local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
     local spec = rods.moderator_rods[entity.name]
+    if not spec then
+        error("rods.on_moderator_built has the precondition \"rods.moderator_rods[entity.name]\" is non-nil")
+    end
     local moderator = {
         type = "mod",
         entity = entity,
@@ -500,9 +520,12 @@ function rods.on_player_mined(player, entity)
         for _, item in pairs(results) do
             if inv and inv.can_insert(item) then
                 local count = inv.insert(item)
+                if item.count == nil then
+                    error("Expected item.count to be non-nil") --[[emmylua silence]]
+                end
                 if count < item.count then
                     count = item.count - count
-                    surf.spill_item_stack{position=pos, stack={name=item.name, count=count}, force=entity.force}
+                    surf.spill_item_stack{position=pos, stack={name=item.name, count=count} --[[@as ItemStackDefinition]], force=entity.force}
                 end
             else
                 surf.spill_item_stack{position=pos, stack=item, force=entity.force}
@@ -614,14 +637,15 @@ end
 ---@param entity LuaEntity
 ---@return LuaEntity[]
 function rods.get_neighbors(entity)
-    local north = entity.surface.find_entities_filtered{position = {entity.position.x, entity.position.y - 1}, name=rods.connector_name}[1]
-    local south = entity.surface.find_entities_filtered{position = {entity.position.x, entity.position.y + 1}, name=rods.connector_name}[1]
-    local east = entity.surface.find_entities_filtered{position = {entity.position.x + 1, entity.position.y}, name=rods.connector_name}[1]
-    local west = entity.surface.find_entities_filtered{position = {entity.position.x - 1, entity.position.y}, name=rods.connector_name}[1]
+    local pos = TOVEC2(entity.position)
+    local north = entity.surface.find_entities_filtered{position = TOMP{pos.x, pos.y - 1}, name=rods.connector_name}[1]
+    local south = entity.surface.find_entities_filtered{position =TOMP {pos.x, pos.y + 1}, name=rods.connector_name}[1]
+    local east = entity.surface.find_entities_filtered{position = TOMP{pos.x + 1, pos.y}, name=rods.connector_name}[1]
+    local west = entity.surface.find_entities_filtered{position = TOMP{pos.x - 1, pos.y}, name=rods.connector_name}[1]
     return {north, south, east, west}
 end
 
----@return number
+---@return int
 function rods.new_reactor_id()
     storage.last_reactor_id = storage.last_reactor_id + 1
     return storage.last_reactor_id
@@ -629,6 +653,9 @@ end
 
 ---@param rod ControlRod
 function rods.update_control_rod(rod)
+    if not rod.reactor then
+        error("rod.update_control_rod has a precondition: \"rod.reactor\" is non-nil")
+    end
     if rod.useg and rod.group then
         local group = rod.reactor.insertions[rod.group]
         if not group then
@@ -693,35 +720,41 @@ function rods.on_fuel_changed(rod)
     end
 end
 
+    -- rod.reactor should always have a value when this family of functions is called, they should not be called outside of rods.update_fuel_rod.
+
 ---@param rod FuelRod
 local function request_waste(rod)
+    local reactor = rod.reactor --[[@as Reactor]]
     if not rod.requested_waste then
         rod.requested_waste = true
-        rod.reactor.need_waste = rod.reactor.need_waste + 1
+        reactor.need_waste = reactor.need_waste + 1
     end
 end
 
 ---@param rod FuelRod
 local function unrequest_waste(rod)
+    local reactor = rod.reactor --[[@as Reactor]]
     if rod.requested_waste then
         rod.requested_waste = false
-        rod.reactor.need_waste = rod.reactor.need_waste - 1
+        reactor.need_waste = reactor.need_waste - 1
     end
 end
 
 ---@param rod FuelRod
 local function request_fuel(rod)
+    local reactor = rod.reactor --[[@as Reactor]]
     if not rod.requested then
         rod.requested = true
-        rod.reactor.need_fuel = rod.reactor.need_fuel + 1
+        reactor.need_fuel = reactor.need_fuel + 1
     end
 end
 
 ---@param rod FuelRod
 local function unrequest_fuel(rod)
+    local reactor = rod.reactor --[[@as Reactor]]
     if rod.requested then
         rod.requested = false
-        rod.reactor.need_fuel = rod.reactor.need_fuel - 1
+        reactor.need_fuel = reactor.need_fuel - 1
     end
 end
 
@@ -741,8 +774,8 @@ function rods.create_fuel_from_memo(rod, memo_name, buffered_in, buffered_out)
         character_name = memo.character_name,
         fuel_remaining = memo.fuel_remaining,
         total_fuel = memo.total_fuel,
-        buffered = buffered_in,
-        buffered_out = buffered_out,
+        buffered = math.floor(buffered_in),
+        buffered_out = math.floor(buffered_out)
     }
     rods.on_fuel_changed(rod)
     unrequest_fuel(rod)
@@ -751,30 +784,34 @@ end
 ---@param rod FuelRod
 ---@param reactor Reactor
 function rods.update_fuel_rod_fuel(rod, reactor)
-    local want_fuel = reactor.fuels[rod.wants_fuel --[[@as string]]]
+    local swants_fuel = rod.wants_fuel
+    if not swants_fuel then
+        error("rods.update_fuel_rod_fuel is preconditioned on rods.wants_fuel being non-nil, however rod.wants_fuel was nil.")
+    end
+    local want_fuel = reactor.fuels[swants_fuel]
     if not want_fuel or want_fuel.count <= 0 then
         return
     end
     if rod.fuel then
         local fuel = rod.fuel
         ---@cast fuel Fuel
-        local count = math.min(want_fuel.count, rod.wants_max - rod.fuel.buffered)
-        want_fuel.inventory.remove{name=rod.wants_fuel, count=count}
+        local count = math.floor(math.min(want_fuel.count, rod.wants_max - fuel.buffered))
+        want_fuel.inventory.remove{name=swants_fuel, count=count} --[[@as ItemStackDefinition]]
         want_fuel.count = want_fuel.count - count
-        fuel.buffered = fuel.buffered + count
+        fuel.buffered = fuel.buffered + count --[[@as integer]]
         fuel.spent_fuel = true
     else
-        local count = math.min(want_fuel.count, rod.wants_max + 1)
-        want_fuel.inventory.remove{name=rod.wants_fuel, count=count}
+        local count = math.floor(math.min(want_fuel.count, rod.wants_max + 1))
+        want_fuel.inventory.remove{name=swants_fuel, count=count} --[[@as ItemStackDefinition]]
         want_fuel.count = want_fuel.count - count
-        local memo = Formula.fuels[rod.wants_fuel]
+        local memo = Formula.fuels[swants_fuel]
         rod.fuel = {
             item = memo.item,
             burnt_item = memo.burnt_item,
             character_name = memo.character_name,
             fuel_remaining = memo.fuel_remaining,
             total_fuel = memo.total_fuel,
-            buffered = count - 1,
+            buffered = (count - 1) --[[@as integer]],
             buffered_out = 0,
             spent_fuel = true,
         }
@@ -784,7 +821,7 @@ function rods.update_fuel_rod_fuel(rod, reactor)
 end
 
 ---@param rod FuelRod
----@param val string
+---@param val string?
 ---@param min number?
 ---@param max number?
 function rods.set_fuel_request(rod, val, min, max)
@@ -802,7 +839,7 @@ function rods.set_fuel_request(rod, val, min, max)
             end
         end
     end
-    if rod.wants_min <= 0 then
+    if rod.wants_min <= 0 or not val then
         if rod.requested then
             rod.requested = false
             if rod.reactor then
@@ -814,7 +851,7 @@ end
 
 ---@param rod FuelRod
 function rods.clear_circuits(rod)
-    if not rod.csection.valid then
+    if not rod.csection or not rod.csection.valid then
         if not rod.entity.valid then
             return
         end
@@ -864,12 +901,12 @@ function rods.meltdown(rod)
         position = rod.entity.position
         force = rod.entity.force
     end
-    if rod.reactor then
-        if not rod.reactor.melting_down then
+    if reactor then
+        if not reactor.melting_down then
             is_source = true
-            local fuel_rods = rod.reactor.fuel_rods
-            rod.reactor.meltdown_source_pos = position
-            rod.reactor.melting_down = true
+            local fuel_rods = reactor.fuel_rods
+            reactor.meltdown_source_pos = TOVEC2(position)
+            reactor.melting_down = true
             for _, fuel_rod in pairs(fuel_rods) do
                 if fuel_rod.id ~= rod.id then
                     rods.meltdown(fuel_rod)
@@ -878,7 +915,7 @@ function rods.meltdown(rod)
         end
     end
     if surface then
-        ---@cast position MapPosition
+        ---@cast position Vec2
         local xvel = (math.random(-100, 100)) / 600
         local sign = ((xvel > 0) and 1) or -1
         if reactor and reactor.meltdown_source_pos then
@@ -899,52 +936,56 @@ function rods.meltdown(rod)
         "cap-landed-explosion",
         force --[[@as LuaForce]]
     )
-    for i = 1, math.random(1, 5) do
-        Remnants.spawn(
-        surface,
-        "entity.small-remnants",
-        position.x,
-        position.y,
-        (math.random(-100, 100)) / 600,
-        (math.random() - 0.5) / 20,
-        math.random() / 10 + 0.5,
-        0,
-        math.random() / 20,
-        "cap-landed-explosion",
-        force --[[@as LuaForce]],
-        {x_scale = math.random(2, 4) / 8, y_scale = math.random(2, 4) / 8}
-    )
-end
-if is_source then
-    table.insert(rod.reactor.queued_spawns, {
-        name="atomic-rocket",
-        position = position,
-        force = game.forces.enemy,
-        target = position
-    })
-    rod.smoke_source = surface.create_entity{
-        name="nuclear-long-lasting-smoke-source",
-        position = position,
-    }
-elseif math.random(0, 5) == 0 then
-    rod.smoke_source = surface.create_entity{
-        name="nuclear-long-lasting-smoke-source",
-        position = position,
-    }
-end
-table.insert(rod.reactor.queued_spawns, {
-    name="rod-meltdown-explosion",
-    position = position,
-    force = game.forces.enemy,
-})
-end
-if is_source then
-    for _, queued_spawn in pairs(rod.reactor.queued_spawns) do
-        rod.reactor.surface.create_entity(queued_spawn)
+        for i = 1, math.random(1, 5) do
+            Remnants.spawn(
+                surface,
+                "entity.small-remnants",
+                position.x,
+                position.y,
+                (math.random(-100, 100)) / 600,
+                (math.random() - 0.5) / 20,
+                math.random() / 10 + 0.5,
+                0,
+                math.random() / 20,
+                "cap-landed-explosion",
+                force --[[@as LuaForce]],
+                {x_scale = math.random(2, 4) / 8, y_scale = math.random(2, 4) / 8}
+            )
+        end
     end
-    rods.destroy_reactor(rod.reactor)
-end
-rod.entity.destroy()
+    if reactor and surface then
+        if is_source then
+            table.insert(reactor.queued_spawns, {
+                name="atomic-rocket",
+                position = position,
+                force = game.forces.enemy,
+                target = position
+            })
+            rod.smoke_source = surface.create_entity{
+                name="nuclear-long-lasting-smoke-source",
+                position = position,
+            } --[[@as LuaSurface.create_entity_param.base]]
+        elseif math.random(0, 5) == 0 then
+            rod.smoke_source = surface.create_entity{
+                name="nuclear-long-lasting-smoke-source",
+                position = position,
+            } --[[@as LuaSurface.create_entity_param.base]]
+        end
+        table.insert(reactor.queued_spawns, {
+            name="rod-meltdown-explosion",
+            position = position,
+            force = game.forces.enemy,
+        })
+        if is_source then
+            for _, queued_spawn in pairs(reactor.queued_spawns) do
+                reactor.surface.create_entity(queued_spawn)
+            end
+            rods.destroy_reactor(reactor)
+        end
+    else
+        WARN("\"reactor\" or \"surface\" was nil inside rods.meltdown: (reactor) "..tostring(reactor).." (surface) "..tostring(surface))
+    end
+    rod.entity.destroy()
 end
 
 ---@param rod FuelRod
@@ -1017,6 +1058,11 @@ function rods.update_fuel_rod(rod)
             request_waste(rod)
             rods.on_fuel_changed(rod)
         end
+        fuel = rod.fuel
+    end
+    if not fuel then
+        WARN("Fuel was nil while updating fuel rod "..tostring(rod.id).." after fuel pass")
+        return
     end
     if rod.requested_waste then
         local buffered_out = fuel.buffered_out
@@ -1024,8 +1070,8 @@ function rods.update_fuel_rod(rod)
         local output = reactor.dumps[waste_product]
         if buffered_out > 0 and output and output.count > 0 then
             local insertable = math.min(output.count, buffered_out)
-            fuel.buffered_out = buffered_out - insertable
-            output.inventory.insert{name=waste_product, count=insertable}
+            fuel.buffered_out = math.floor(buffered_out - insertable)
+            output.inventory.insert{name=waste_product, count=insertable} --[[@as ItemStackDefinition]]
             output.count = output.count - insertable
         end
         if fuel.buffered_out <= 0 then
@@ -1036,32 +1082,9 @@ function rods.update_fuel_rod(rod)
         pause_rod(rod)
         return
     end
-    --[[
-    local sws = rod.sws
-    local fws = rod.fws
-    local fw = rod.fast_window
-    local sw = rod.slow_window
-    local sw_average = 0
-    local fw_average = 0
-    for i = 2, sws do
-        local val = sw[i - 1] or 0
-        sw[i] = val
-        sw_average = sw_average + val
-    end
-    sw[1] = in_slow
-    sw_average = (sw_average + in_slow) / sws
-    
-    for i = 2, fws do
-        local val = fw[i - 1] or 0
-        fw[i] = val
-        fw_average = fw_average + val
-    end
-    fw[1] = in_fast
-    fw_average = (fw_average + in_fast) / fws
-    ]]
     rod.in_slow_flux = (rod.in_slow_flux + in_slow) / 2
     rod.in_fast_flux = (rod.in_fast_flux + in_fast) / 2
-    local character = Formula.characteristics[rod.fuel.character_name]
+    local character = Formula.characteristics[fuel.character_name]
     local out_slow, out_fast = character.flux(in_slow, in_fast, temperature)
     local power = character.power(out_slow, out_fast, temperature)
     local efficiency = character.efficiency(out_slow, out_fast, temperature)
@@ -1078,9 +1101,9 @@ function rods.update_fuel_rod(rod)
         local sf = out_slow / 4
         local ff = out_fast / 4
         for _, affects in pairs(dir) do
-            local factor = 1
+            local factor = 1.0
             for _, crod in pairs(affects.control_rods) do
-                factor = factor * (1-crod.insertion)
+                factor = factor * (1 - crod.insertion)
                 if factor == 0 then
                     goto fullbreak
                 end
@@ -1116,26 +1139,30 @@ function rods.update_fuel_rod(rod)
     end
 end
 
+    -- The get_available_X functions should only be called with a valid reactor
+
 ---@param interface Interface
 function rods.get_available_fuels_from(interface)
+    local reactor = interface.reactor --[[@as Reactor]]
     local inventory = interface.entity.get_inventory(defines.inventory.chest) --[[@as LuaInventory]]
     local contents = inventory.get_contents()
     for _, item in pairs(contents) do
         if Formula.fuels[item.name] then
-            interface.reactor.fuels[item.name] = {from=interface, count=item.count, inventory=inventory}
+            reactor.fuels[item.name] = {from=interface, count=item.count, inventory=inventory}
         end
     end
 end
 
 ---@param interface Interface
 function rods.get_available_dumps_from(interface)
+    local reactor = interface.reactor --[[@as Reactor]]
     if not interface.output_item then
         return
     end
     local inventory = interface.entity.get_inventory(defines.inventory.chest) --[[@as LuaInventory]]
     local slots = inventory.get_insertable_count(interface.output_item --[[@as string]])
     if slots > 0 then
-        interface.reactor.dumps[interface.output_item] = {from=interface, count=slots, inventory=inventory}
+        reactor.dumps[interface.output_item] = {from=interface, count=slots, inventory=inventory}
     end
 end
 
@@ -1157,7 +1184,11 @@ end
 ---@param reactor Reactor
 function rods.update_controller(interface, reactor)
     interface.insertion = interface.entity.get_signal(interface.gsig, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red)
-    reactor--[[@as Reactor]].insertions[interface.group].val = math.min(math.max(interface.insertion / 1000, 0), 1)
+    local group_insertion = reactor.insertions[interface.group]
+    if not group_insertion then
+        WARN("Expected a GroupInsertion to already have been created for group \""..tostring(interface.group).."\" before an update_controller call.")
+    end
+    group_insertion.val = math.min(math.max(interface.insertion / 1000, 0), 1)
 end
 
 ---@param reactor Reactor
@@ -1199,7 +1230,7 @@ end
 ---@type AddConnectorToReactorParam
 rods.add_connector_to_reactor = {
     interface = function (connector, reactor)
-        reactor.connectors[connector.entity.unit_number] = connector
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         connector.owner.reactor = reactor
         local interface = connector.owner
         ---@cast interface Interface
@@ -1216,34 +1247,34 @@ rods.add_connector_to_reactor = {
         reactor.interfaces[interface.id] = interface
     end,
     control = function (connector, reactor)
-        reactor.connectors[connector.entity.unit_number] = connector
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         connector.owner.reactor = reactor
         reactor.control_rods[connector.owner--[[@as ControlRod]].id] = connector.owner --[[@as ControlRod]]
     end,
     fuel = function (connector, reactor)
-        reactor.connectors[connector.entity.unit_number] = connector
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         connector.owner.reactor = reactor
         reactor.fuel_rods[connector.owner--[[@as FuelRod]].id] = connector.owner --[[@as FuelRod]]
     end,
     source = function (connector, reactor)
-        reactor.connectors[connector.entity.unit_number] = connector
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         connector.owner.reactor = reactor
         reactor.sources[connector.owner--[[@as Source]].id] = connector.owner --[[@as Source]]
     end,
     reflector = function (connector, reactor)
-        reactor.connectors[connector.entity.unit_number] = connector
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         connector.owner.reactor = reactor
         reactor.reflectors[connector.owner--[[@as Reflector]].id] = connector.owner --[[@as Reflector]]
     end,
     mod = function (connector, reactor)
-        reactor.connectors[connector.entity.unit_number] = connector
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         connector.owner.reactor = reactor
         reactor.moderators[connector.owner --[[@as Moderator]].id] = connector.owner --[[@as Moderator]]
     end,
 }
 
 ---@param interface Interface
----@param group number?
+---@param group integer?
 function rods.set_interface_group(interface, group)
     local last_group_id = interface.group
     interface.group = group
@@ -1259,7 +1290,7 @@ function rods.set_interface_group(interface, group)
                     reactor.insertions[last_group_id] = nil
                 end
             end
-            reactor.insertions[group] = interface.reactor.insertions[group] or {owners={}, val=0}
+            reactor.insertions[group] = reactor.insertions[group] or {owners={}, val=0}
             reactor.insertions[group].owners[interface.id] = true
             reactor.add_iscore = math.max(table_size(reactor.controllers), 1) / 60
             reactor.ik = nil
@@ -1318,12 +1349,13 @@ function rods.create_reactor(source, iteration)
         error("Removing reactor from source failed.")
     end
     local neighbors = {[source.entity.unit_number] = source.connector}
+    ---@type table<int, LuaEntity>
     local working = {source.entity}
     local as = 0
     while first(working) do
         as = as + 1
         local k, v = next(working)
-        ---@cast k number
+        ---@cast k int
         ---@cast v LuaEntity
         working[k] = nil
         local found_neighbors = rods.get_neighbors(v)
@@ -1363,14 +1395,14 @@ function rods.create_reactor(source, iteration)
         queued_spawns = {},
         surface = source.entity.surface,
         connectors = {},
-        position = source.entity.position,
+        position = TOVEC2(source.entity.position),
         valid = true,
     } --[[@as Reactor]]
-    rods.add_connector_to_reactor[source.type](storage.connectors[source.connector.unit_number], reactor)
+    rods.add_connector_to_reactor[source.type](storage.connectors[source.connector.unit_number --[[@as int]]], reactor)
     local is_valid_reactor = true
     for _, neighbor in pairs(neighbors) do
         ---@type Connector
-        local connector = storage.connectors[neighbor.unit_number]
+        local connector = storage.connectors[neighbor.unit_number --[[@as int]]]
         if not connector then
             is_valid_reactor = false
             neighbor.destroy()
@@ -1403,7 +1435,7 @@ end
 ---@param entity LuaEntity
 ---@return Reflector?
 function rods.owns_reflector(entity)
-    local con = storage.connectors[entity.unit_number]
+    local con = storage.connectors[entity.unit_number --[[@as int]]]
     if con and con.owner and con.owner.type == "reflector" then
         return con.owner
     end
@@ -1414,7 +1446,7 @@ end
 function rods.find_in_line(config)
     local source = config.source --[[@as LuaEntity]]
     local surface = source.surface
-    local pos = source.position
+    local pos = TOVEC2(source.position)
     local angle = config.angle --[[@as number]]
     local dx = math.sin(angle)
     local dy = math.cos(angle)
@@ -1443,7 +1475,7 @@ function rods.find_in_line(config)
             config.length = math.min(config.length, reflector.reflection_distance + i)
             bounces = bounces + 1
         else
-            found[i] = storage.connectors[entities[1].unit_number]
+            found[i] = storage.connectors[entity.unit_number --[[@as int]]]
         end
     else
         break
@@ -1463,22 +1495,22 @@ end
 ---@param moderators Moderator[]
 ---@return number
 function rods.get_moderation_from_moderators(moderators)
-    local value = 1
+    local value = 1.0
     for _, mod in pairs(moderators) do
         value = value * (1-mod.conversion)
     end
     return (1 - value)
 end
 
----@param p1 MapPosition
----@param p2 MapPosition
+---@param p1 Vec2
+---@param p2 Vec2
 ---@return number
 local function distance_sqr(p1, p2)
     return (p1.x - p2.x)^2+(p1.y - p2.y)^2
 end
 
----@param p1 MapPosition
----@param p2 MapPosition
+---@param p1 Vec2
+---@param p2 Vec2
 ---@return number
 local function distance(p1,p2)
     return math.sqrt((p1.x - p2.x)^2+(p1.y - p2.y)^2)
@@ -1513,7 +1545,7 @@ function rods.create_affectors(reactor)
                 end
                 if owner.type == "fuel" then
                     ---@cast owner FuelRod
-                    if distance(owner.entity.position, rod.entity.position) <= owner.affectable_distance then
+                    if distance(owner.entity.position --[[@as Vec2]], rod.entity.position --[[@as Vec2]]) <= owner.affectable_distance then
                         table.insert(affects, {affects=owner, control_rods=visited_control_rods, conversion=rods.get_moderation_from_moderators(visited_moderators)}--[[@as Affects]])
                         visited_control_rods = {}
                     end
@@ -1525,7 +1557,7 @@ function rods.create_affectors(reactor)
                     table.insert(visited_moderators, owner)
                 elseif owner.type == "source" then
                     ---@cast owner Source
-                    if distance_sqr(owner.entity.position, rod.entity.position) <= 1 then
+                    if distance_sqr(owner.entity.position --[[@as Vec2]], rod.entity.position --[[@as Vec2]]) <= 1 then
                         rod.base_slow_flux = rod.base_slow_flux + owner.slow_flux
                         rod.base_fast_flux = rod.base_fast_flux + owner.fast_flux
                     end
@@ -1611,11 +1643,6 @@ function rods.destroy_reactor(reactor)
     reactor.group_controllers = false
 end
 
----@param v boolean|number|string|table
-local function isnil(v)
-    return type(v) == "nil"
-end
-
 ---@param rod FuelRod
 ---@return boolean
 function rods.has_required_fields_and_fix(rod)
@@ -1624,6 +1651,7 @@ function rods.has_required_fields_and_fix(rod)
         if rod.fuel.item then
             if not prototypes.item[rod.fuel.item] then
                 rod.fuel = nil
+                return rods.has_required_fields_and_fix(rod)
             end
         end
         if rod.fuel.burnt_item then
@@ -1684,26 +1712,26 @@ function rods.has_required_fields_and_fix(rod)
                     local inv = entity.get_inventory(defines.inventory.chest)
                     local to_spill = rod.fuel.buffered
                     if inv then
-                        to_spill = to_spill - inv.insert({name=rod.fuel.item, count=to_spill})
+                        to_spill = (to_spill - inv.insert({name=rod.fuel.item, count=to_spill} --[[@as ItemStackDefinition]]))
                     end
                     if to_spill > 0 then
                         rod.entity.surface.spill_item_stack{position=rod.entity.position, stack={
                             name=rod.fuel.item,
                             count=to_spill,
-                        }, allow_belts=false}
+                        } --[[@as ItemStackDefinition]], allow_belts=false}
                     end
                 end
                 if rod.fuel.buffered_out and rod.fuel.buffered_out > 0 and rod.fuel.burnt_item then
                     local inv = entity.get_inventory(defines.inventory.chest)
                     local to_spill = rod.fuel.buffered_out
                     if inv then
-                        to_spill = to_spill - inv.insert({name=rod.fuel.burnt_item, count=to_spill})
+                        to_spill = to_spill - inv.insert({name=rod.fuel.burnt_item, count=to_spill} --[[@as ItemStackDefinition]])
                     end
                     if to_spill > 0 then
                         rod.entity.surface.spill_item_stack{position=rod.entity.position, stack={
                             name=rod.fuel.burnt_item,
                             count=to_spill,
-                        }, allow_belts=false}
+                        } --[[@as ItemStackDefinition]], allow_belts=false}
                     end
                 end
             else
@@ -1724,7 +1752,7 @@ function rods.has_required_fields_and_fix(rod)
     return valid
 end
 
----@param version string
+---@param version string?
 function rods.on_configuration_changed(version)
     version = tostring(version)
     local text = "migration"
@@ -1735,6 +1763,7 @@ function rods.on_configuration_changed(version)
     local scanned_rods = {}
     for _, rod in pairs(storage.rods) do
         if safe_is_fuel_rod(rod) then
+            ---@cast rod FuelRod
             scanned_rods[rod] = rods.has_required_fields_and_fix(rod)
         end
     end
@@ -1787,7 +1816,7 @@ function rods.on_configuration_changed(version)
             ---@cast rod FuelRod|ControlRod|Interface|Moderator|Reflector
             if rod.entity.valid then
                 if not position then
-                    position = rod.entity.position
+                    position = TOVEC2(rod.entity.position)
                 end
                 if rod.type == "interface" then
                     valid_reactor_source = rod --[[@as Interface]]
@@ -1812,7 +1841,8 @@ function rods.on_configuration_changed(version)
         if had_invalid_entity then
             rods.destroy_reactor(reactor)
             if valid_reactor_source and rods.create_reactor(valid_reactor_source) then
-                game.print({"nuclearcraft."..text.."-recreated-reactor", valid_reactor_source.reactor.position.x, valid_reactor_source.reactor.position.y, surface}, {skip=defines.print_skip.never, game_state=true})
+                local recreated = valid_reactor_source.reactor --[[@as Reactor]]
+                game.print({"nuclearcraft."..text.."-recreated-reactor", recreated.position.x, recreated.position.y, surface}, {skip=defines.print_skip.never, game_state=true})
             else
                 if position then
                     game.print({"nuclearcraft."..text.."-destroyed-reactor-with-position", position.x, position.y, surface}, {skip=defines.print_skip.never, game_state=true})
@@ -1931,13 +1961,13 @@ function rods.on_paste(from_ent, to_ent)
         return
     end
     if from.type == "rod" and to.type == "interface" then
-        rods.on_paste_from_rod_to_interface(from, to)
+        rods.on_paste_from_rod_to_interface(from --[[@as FuelRod]], to --[[@as Interface]])
     elseif from.type == "interface" and to.type == "control" then
-        rods.on_paste_from_interface_to_control_rod(from, to)
+        rods.on_paste_from_interface_to_control_rod(from --[[@as Interface]], to --[[@as ControlRod]])
     elseif from.type == "interface" and to.type == "interface" then
-        rods.on_paste_interface(from, to)
+        rods.on_paste_interface(from --[[@as Interface]], to --[[@as Interface]])
     elseif from.type == "fuel" and to.type == "fuel" then
-        rods.on_paste_rod(from, to)
+        rods.on_paste_rod(from --[[@as FuelRod]], to --[[@as FuelRod]])
     end
 end
 

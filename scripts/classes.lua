@@ -4,15 +4,15 @@
 ---@alias GenericFormula fun(slow_flux: number, fast_flux: number, temperature: number): number
 
 ---@class (exact) FuelCharacteristic
----@field flux NeutronOutputFormula?
+---@field flux NeutronOutputFormula
 ---@field flux_str string
----@field power PowerOutputFormula?
+---@field power PowerOutputFormula
 ---@field power_str string
----@field efficiency EfficiencyFormula?
+---@field efficiency EfficiencyFormula
 ---@field efficiency_str string
----@field target_slow_flux GenericFormula?
+---@field target_slow_flux GenericFormula
 ---@field target_slow_flux_str string
----@field target_fast_flux GenericFormula?
+---@field target_fast_flux GenericFormula
 ---@field target_fast_flux_str string
 ---@field max_slow_flux number
 ---@field max_fast_flux number
@@ -29,12 +29,12 @@
 ---@field owner ControlRod|FuelRod|Interface|Source|Reflector|Moderator|Controller
 
 ---@class (exact) Affector
----@field control_rods ControlRod[]
+---@field control_rods table<int, ControlRod>
 ---@field affector FuelRod|Source
 ---@field moderation number
 
 ---@class (exact) Affects
----@field control_rods ControlRod
+---@field control_rods table<int, ControlRod>
 ---@field affects FuelRod
 ---@field conversion number
 
@@ -44,8 +44,8 @@
 ---@field character_name string
 ---@field fuel_remaining number
 ---@field total_fuel number
----@field buffered number
----@field buffered_out number
+---@field buffered int
+---@field buffered_out int
 ---@field spent_fuel boolean?
 
 ---@class (exact) BurntFuel
@@ -73,7 +73,7 @@
 ---@field cache_val number
 
 ---@class (exact) FuelRod
----@field updated_at number
+---@field updated_at integer
 ---@field interpolated table<string, Interpolation>
 ---@field fuel_icon FuelIcon?
 ---@field has_minable boolean
@@ -107,7 +107,7 @@
 ---@field base_efficiency number
 ---@field efficiency number
 ---@field affectable_distance number
----@field interface LuaEntity?
+---@field interface LuaEntity
 ---@field csection LuaLogisticSection?
 ---@field delta_flux number
 ---@field requested boolean
@@ -138,7 +138,7 @@
 ---@field reactor Reactor?
 ---@field id integer
 ---@field useg boolean
----@field group number?
+---@field group int?
 
 ---@class (exact) Moderator
 ---@field type "mod"
@@ -178,7 +178,7 @@
 ---@field connector LuaEntity
 ---@field reactor Reactor?
 ---@field output_item string?
----@field group number?
+---@field group integer?
 ---@field csection LuaLogisticSection?
 ---@field controller boolean
 ---@field gsig SignalID
@@ -186,7 +186,7 @@
 ---@field id integer
 
 ---@class (exact) GroupInsertion
----@field owners table<integer>
+---@field owners table<integer, bool>
 ---@field val number
 
 ---@class (exact) ProviderFuel
@@ -200,14 +200,14 @@
 ---@field inventory LuaInventory
 
 ---@class (exact) Reactor
----@field connectors Connector[]
+---@field connectors table<int, Connector>
 ---@field fuel_rods FuelRod[]
 ---@field control_rods ControlRod[]
 ---@field moderators Moderator[]
 ---@field sources Source[]
 ---@field reflectors Reflector[]
 ---@field enabled boolean
----@field id number
+---@field id int
 ---@field outputs Interface[]
 ---@field inputs Interface[]
 ---@field visualize boolean?
@@ -216,7 +216,7 @@
 ---@field need_fuel number
 ---@field need_waste number
 ---@field dumps table<string, DumpFuel>
----@field insertions GroupInsertion[]
+---@field insertions table<int, GroupInsertion>
 ---@field interfaces Interface[]
 ---@field controllers Interface[]
 ---@field group_controllers boolean
@@ -227,13 +227,13 @@
 ---@field add_score number
 ---@field add_cscore number
 ---@field add_iscore number
----@field k number?
----@field ck number?
----@field ik number?
+---@field k int?
+---@field ck int?
+---@field ik int?
 ---@field surface LuaSurface
----@field position MapPosition
+---@field position Vec2
 ---@field queued_spawns table[]
----@field meltdown_source_pos MapPosition?
+---@field meltdown_source_pos Vec2?
 ---@field valid boolean
 
 ---@class Debris
@@ -292,3 +292,115 @@
 ---@field get fun(self: TagUtil.RWUnassociated, k: string|number): any
 ---@field set fun(self: TagUtil.RWUnassociated, k: any, v: any): nil
 ---@field remove fun(self: TagUtil.RWUnassociated, k:string|number): nil
+
+---@alias Argname "t"|"f"|"s"
+---@alias Argnumber 1|2|3
+
+---@class (exact) Vec2
+---@field x number
+---@field y number
+
+---@class (exact) GraphCreationConfig
+---@field name string
+---@field argc int
+---@field func string
+---@field force_regenerate boolean?
+---@field width int
+---@field height int
+---@field x_min int
+---@field x_max int
+---@field return_labels table<any, LocalisedString>
+---@field x_axis LocalisedString?
+---@field y_axis LocalisedString?
+---@field y_min number?
+---@field y_max number?
+---@field xscale number?
+---@field yscale number?
+---@field scale number?
+---@field integration_arg Argnumber?
+
+---@class (exact) Graph
+---@field name string
+---@field args table<any, number>
+---@field func string
+---@field return_count int
+---@field selected_return int
+---@field x_scale number
+---@field y_scale number
+---@field x_axis_name LocalisedString
+---@field y_axis_name LocalisedString
+---@field integration_arg Argnumber
+---@field cursor number?
+---@field rendered table<string, LuaRenderObject>
+---@field x_min number
+---@field x_max number
+---@field y_min number?
+---@field y_max number?
+---@field graph table<any, LuaRenderObject>
+---@field line_width number
+---@field last_calculated_y_min number?
+---@field last_calculated_y_max number?
+---@field origin Vec2
+---@field base Vec2
+---@field height number
+---@field width number
+---@field surface LuaSurface
+---@field return_labels table<any, LocalisedString>
+---@field px_width number
+---@field px_height number
+---@field tags Tags
+
+---@alias ArrPos [number, number]
+---@alias SimplePos MapPosition|Vec2|ArrPos
+
+---@class (exact) Structure.NamedFieldsEntity
+---@field name string
+---@field position SimplePos
+
+---@alias Structure.ArrEntity [string, SimplePos]
+
+---@alias Structure.Entity Structure.NamedFieldsEntity|Structure.ArrEntity
+
+---@class (exact) Structure
+---@field prefab_name string
+---@field entities table<any, Structure.Entity>
+
+---@class (exact) Camera
+---@field entities table<any, LuaEntity>?
+---@field entity LuaEntity?
+---@field zoom number
+---@field position ArrPos
+
+---@class (exact) Graph.rename_graph_axis_cfg
+---@field x LocalisedString?
+---@field y LocalisedString?
+---@field x_axis LocalisedString?
+---@field y_axis LocalisedString?
+
+---@alias LumpStoredRod FuelRod|ControlRod|Source
+
+---@namespace CYR
+---@class (exact) Storage 
+---@field debug boolean?
+---@field reactors table<int, Reactor>
+---@field camera_surface LuaSurface?
+---@field camera_surface_index int?
+---@field connectors table<int, Connector>
+---@field interpolation_tick int
+---@field cameras_by_entity table<string, Camera>
+---@field cameras_by_structure table<string, Camera>
+---@field graphs table<string, Graph>
+---@field current_camera_x number
+---@field current_graph_camera_x number
+---@field rods table<int, LumpStoredRod>
+---@field interfaces table<int, Interface>
+---@field moderators table<int, Moderator>
+---@field open_rods table<int, OpenFuelRod>
+---@field last_reactor_id integer
+---@field coolers table<int, CoolingTower>
+---@field coolk int
+---@field debris table<int, Debris>
+---@field for_next_tick table<int, function>
+---@field reflectors table<int, Reflector>
+---@field WARN_DOES_ERROR boolean?
+---@field shown_warnings_count number?

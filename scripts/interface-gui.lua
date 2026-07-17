@@ -13,6 +13,12 @@ function interface_gui.close(player)
     if gui then gui.destroy() end
 end
 
+---@param root LuaGuiElement
+---@return int
+local function root_tags_id(root)
+    return root.tags.id --[[@as int]]
+end
+
 ---@param player LuaPlayer
 ---@param entity LuaEntity
 function interface_gui.open(player, entity)
@@ -29,12 +35,12 @@ function interface_gui.open(player, entity)
         direction = "vertical",
         tags = {id = script.register_on_object_destroyed(entity)},
         style = "inset_frame_container_frame"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local label_flow = container.add{
         name = "label-flow",
         type = "flow",
         direction = "horizontal",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     label_flow.style.bottom_padding = 4
     label_flow.style.horizontally_stretchable = true
     label_flow.style.horizontal_spacing = 8
@@ -43,7 +49,7 @@ function interface_gui.open(player, entity)
         type = "label",
         style = "frame_title",
         caption = {"nuclearcraft.interface-gui-label"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     label.style.top_margin = -3
     label.style.bottom_padding = 3
     local inside_frame = container.add{
@@ -51,79 +57,79 @@ function interface_gui.open(player, entity)
         name = "frame",
         style = "entity_frame",
         direction = "vertical"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local status_flow = inside_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "status_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     status_flow.add{
         type = "sprite",
         name = "status_led",
         sprite = "utility.status_inactive"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     status_flow.add{
         type = "label",
         name = "status_label",
         style = "label",
         caption = {"nuclearcraft.no-reactor"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "label",
         name = "mode-switch-label",
         caption = {"nuclearcraft.interface-switch-label"},
         style = "semibold_label"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local switch_flow = inside_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "switch_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     switch_flow.add{
         type = "switch",
         name = "interface_mode",
         allow_none_state = true,
         left_label_caption = {"nuclearcraft.input-switch-state"},
         right_label_caption = {"nuclearcraft.output-switch-state"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "line",
         style = "line",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local waste_flow = inside_frame.add{
         type = "flow",
         direction = "vertical",
         name = "waste_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local circuit_flow = inside_frame.add{
         type = "flow",
         direction = "vertical",
         name = "circuit_flow"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local button_flow = inside_frame.add{
         type = "flow",
         name = "button_flow",
         direction = "horizontal",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     button_flow.add{
         type = "button",
         name = "reactor-disassemble",
         style = "red_button",
         caption = {"nuclearcraft.reactor-disassemble"},
-    }.style.horizontal_align = "left"
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "left"
     button_flow.add{
         type = "button",
         name = "reactor-assemble",
         style = "green_button",
         caption = {"nuclearcraft.reactor-assemble"},
-    }.style.horizontal_align = "right"
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
     if storage.debug then
         button_flow.add{
             type = "button",
             name = "cyr-debug-reactor-explode",
             style = "red_button",
             caption = "Explode"
-        }
+        } --[[@as LuaGuiElement.add_param.base]]
     end
     interface_gui.update(player)
 end
@@ -142,14 +148,14 @@ function interface_gui.create_waste_flow(root)
         type = "label",
         style = "semibold_label",
         caption = {"nuclearcraft.waste-filter"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local waste_filter = flow.add{
         type = "choose-elem-button",
         name = "waste_filter_button",
         style = "slot_button",
         elem_type = "item",
-    }
-    local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+    } --[[@as LuaGuiElement.add_param.base]]
+    local interface = storage.interfaces[root_tags_id(root)]
     if interface.output_item then
         waste_filter.elem_value = interface.output_item
     end
@@ -166,70 +172,70 @@ function interface_gui.create_circuit_flow(root)
         type = "label",
         style = "semibold_label",
         caption = {"nuclearcraft.insertion-circuit"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local button_flow = flow.add{
         type = "flow",
         direction = "horizontal",
         name = "buttons",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local circuit_filter = button_flow.add{
         type = "choose-elem-button",
         name = "circuit_filter_button",
         style = "slot_button",
         elem_type = "signal",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     button_flow.add{
         type = "sprite",
         sprite = "info",
         tooltip = {"nuclearcraft.insertion-circuit-tooltip"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local filler_group_widget = button_flow.add{
         type = "empty-widget",
         style = "draggable_space",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local group_label = button_flow.add{
         type = "label",
         style = "semibold_label",
         caption = {"nuclearcraft.specify-group"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     filler_group_widget.style.horizontally_stretchable = true
     local textbox = button_flow.add{
         type = "textfield",
         name = "group_selector_textbox",
         style = "slider_value_textfield",
         lose_focus_on_confirm = true,
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     textbox.style.horizontal_align = "right"
     local confirm = button_flow.add{
         type = "sprite-button",
         name = "group_confirm",
         style = "item_and_count_select_confirm",
         sprite = "utility.check_mark_dark_green"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     confirm.style.horizontal_align = "right"
-    local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+    local interface = storage.interfaces[root_tags_id(root)]
     textbox.text = tostring(interface.group)
     circuit_filter.elem_value = interface.gsig
     local collision_flow = flow.add{
         type = "flow",
         direction = "horizontal",
         name = "collision_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local insertion_flow = flow.add{
         type = "flow",
         direction = "horizontal",
         name = "insertion_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     insertion_flow.add{
         type = "label",
         style = "semibold_label",
         caption = {"nuclearcraft.group-insertion"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local insertion = insertion_flow.add{
         type = "progressbar",
         style = "production_progressbar",
         name = "group_insertion_progressbar"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     insertion.style.horizontally_squashable = true
     insertion.style.horizontally_stretchable = true
 end
@@ -247,7 +253,7 @@ function interface_gui.update(player)
         return
     end
     local waste_flow = root.frame.waste_flow
-    local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+    local interface = storage.interfaces[root_tags_id(root)] --[[@as Interface]]
     if interface.input then
         root.frame.switch_flow.interface_mode.switch_state = "left"
         root["label-flow"]["interface-gui-label"].caption = {"nuclearcraft.interface-gui-label-input"}
@@ -271,23 +277,23 @@ function interface_gui.update(player)
                 type = "empty-widget",
                 style = "draggable_space",
                 name = "widget",
-            }.style.horizontally_stretchable = true
+            } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
             root.frame.switch_flow.add{
                 type = "label",
                 name = "label",
                 caption = {"nuclearcraft.group-controller"}
-            }.style.horizontal_align = "right"
+            } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
             root.frame.switch_flow.add{
                 type = "checkbox",
                 name = "is_group_controller",
                 state = interface.group and true or false,
-            }.style.horizontal_align = "right"
+            } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
             root.frame.switch_flow.add{
                 type = "sprite",
                 sprite = "info",
                 name = "group_controller_info",
                 tooltip = {"nuclearcraft.group-controller-tooltip"}
-            }.style.horizontal_align = "right"
+            } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
         end
     end
     local status = root.frame.status_flow
@@ -332,7 +338,7 @@ function interface_gui.update(player)
                         style = "bold_red_label",
                         name = "label",
                         caption = {"nuclearcraft.groupid-in-use"}
-                    }
+                    } --[[@as LuaGuiElement.add_param.base]]
                 end
             else
                 if not Rods.group_id_in_use(interface, interface.group) then
@@ -353,7 +359,7 @@ function interface_gui.on_gui_switch_state_changed(event, player)
         return
     end
     if event.element.name == "interface_mode" then
-        local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+        local interface = storage.interfaces[root_tags_id(root)]
         if event.element.switch_state == "left" then
             interface.input = true
             interface.output = false
@@ -390,8 +396,8 @@ function interface_gui.player_clicked_gui(event, player)
         return
     end
     if event.element.name == "reactor-assemble" then
-        local had_reactor = storage.interfaces[root.tags.id]--[[@as Interface]].reactor and true or false
-        local result = Rods.create_reactor(storage.interfaces[root.tags.id])
+        local had_reactor = storage.interfaces[root_tags_id(root)].reactor and true or false
+        local result = Rods.create_reactor(storage.interfaces[root_tags_id(root)])
         interface_gui.update(player)
         if result then
             if had_reactor then
@@ -404,7 +410,7 @@ function interface_gui.player_clicked_gui(event, player)
             player.play_sound{path="utility/cannot_build"}
         end
     elseif event.element.name == "reactor-disassemble" then
-        local reactor = storage.interfaces[root.tags.id]--[[@as Interface]].reactor
+        local reactor = storage.interfaces[root_tags_id(root)].reactor
         if reactor then
             Rods.destroy_reactor(reactor)
             player.create_local_flying_text{text={"nuclearcraft.reactor-disassembly-succeded"}, create_at_cursor=true}
@@ -414,7 +420,7 @@ function interface_gui.player_clicked_gui(event, player)
         end
         interface_gui.update(player)
     elseif event.element.name == "is_group_controller" then
-        local interface = storage.interfaces[root.tags.id]--[[@as Interface]]
+        local interface = storage.interfaces[root_tags_id(root)]
         if event.element.state then
             interface.controller = true
             interface_gui.create_circuit_flow(root)
@@ -426,19 +432,20 @@ function interface_gui.player_clicked_gui(event, player)
             Rods.unset_interface_group(interface)
         end
     elseif event.element.name == "group_confirm" then
-        local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+        local interface = storage.interfaces[root_tags_id(root)]
         local worked = interface_gui.confirm_text(root, root.frame.circuit_flow.buttons.group_selector_textbox, player)
         if not worked then
             return
         end
-        if Rods.group_id_in_use(interface, root.frame.circuit_flow.tags.cached_groupid) then
+        if Rods.group_id_in_use(interface, root.frame.circuit_flow.tags.cached_groupid --[[@as integer]]) then
             player.create_local_flying_text{text={"nuclearcraft.groupid-in-use-ignored"}, create_at_cursor=true}
         end
-        Rods.set_interface_group(interface, root.frame.circuit_flow.tags.cached_groupid)
+        Rods.set_interface_group(interface, root.frame.circuit_flow.tags.cached_groupid --[[@as integer]])
     elseif event.element.name == "cyr-debug-reactor-explode" then
-        local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+        local interface = storage.interfaces[root_tags_id(root)]
         if not interface.reactor then
             game.print("Not assembled.")
+            return
         end
         Rods.meltdown(first(interface.reactor.fuel_rods))
     end
@@ -453,7 +460,7 @@ function interface_gui.player_changed_elem(event, player)
     end
     if event.element.name == "waste_filter_button" then
         if not event.element.elem_value then
-            storage.interfaces[root.tags.id]--[[@as Interface]].output_item = nil
+            storage.interfaces[root_tags_id(root)].output_item = nil
             interface_gui.update(player)
             return
         end
@@ -465,11 +472,11 @@ function interface_gui.player_changed_elem(event, player)
             interface_gui.update(player)
             return
         end
-        local interface = storage.interfaces[root.tags.id]--[[@as Interface]]
+        local interface = storage.interfaces[root_tags_id(root)]
         interface.output_item = event.element.elem_value --[[@as string]]
         interface_gui.update(player)
     elseif event.element.name == "circuit_filter_button" then
-        local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+        local interface = storage.interfaces[root_tags_id(root)]
         if not event.element.elem_value then
             interface.gsig = Rods.default_signal.gsig
             interface_gui.update(player)
@@ -480,23 +487,33 @@ function interface_gui.player_changed_elem(event, player)
     end
 end
 
+---@param interface Interface
+---@return string
+function interface_gui.group_as_str(interface)
+    if interface.group then
+        return tostring(interface.group)
+    else
+        return ""
+    end
+end
+
 ---@param root LuaGuiElement
 ---@param element LuaGuiElement
 ---@param player LuaPlayer
 ---@return boolean
 function interface_gui.confirm_text(root, element, player)
-    local interface = storage.interfaces[root.tags.id] --[[@as Interface]]
+    local interface = storage.interfaces[root_tags_id(root)]
     local num = tonumber(element.text)
     if not num then
         player.play_sound{path="utility/cannot_build"}
         player.create_local_flying_text{text={"nuclearcraft.not-a-number"}, create_at_cursor=true}
-        root.frame.circuit_flow.buttons.group_selector_textbox.text = tostring(interface.group)
+        root.frame.circuit_flow.buttons.group_selector_textbox.text = interface_gui.group_as_str(interface)
         return false
     end
     if math.floor(num) ~= math.ceil(num) then
         player.play_sound{path="utility/cannot_build"}
         player.create_local_flying_text{text={"nuclearcraft.no-decimals"}, create_at_cursor=true}
-        root.frame.circuit_flow.buttons.group_selector_textbox.text = tostring(interface.group)
+        root.frame.circuit_flow.buttons.group_selector_textbox.text = interface_gui.group_as_str(interface)
         return false
     end
     root.frame.circuit_flow.tags = {cached_groupid = num, exists = root.frame.circuit_flow.tags.exists}

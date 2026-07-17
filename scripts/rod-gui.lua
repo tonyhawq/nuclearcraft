@@ -5,6 +5,7 @@ rod_gui.bar_width = 300
 rod_gui.bar_min_legible_width = 50
 rod_gui.bar_min_width = 20
 
+---@type table<int, [string, LocalisedString, string]>
 rod_gui.choose_signal_buttons = {
     {"choose_signal_temperature", {"nuclearcraft.tooltip-temperature"}, "tsig"},
     {"choose_signal_power", {"nuclearcraft.tooltip-power"}, "psig"},
@@ -14,6 +15,12 @@ rod_gui.choose_signal_buttons = {
     {"choose_signal_fast_flux", {"nuclearcraft.tooltip-fast"}, "ffsig"},
     {"choose_signal_delta_flux", {"nuclearcraft.tooltip-delta"}, "dfsig"},
 }
+
+---@param root LuaGuiElement
+---@return int
+local function root_tags_id(root)
+    return root.tags.id --[[@as int]]
+end
 
 rod_gui.signal_button_count = #rod_gui.choose_signal_buttons
 
@@ -33,7 +40,7 @@ local function fake_value_for(rod, name, val)
     local now = game.tick
     local interp = rod.interpolated[name]
     if not interp then
-        interp = {old_val=val,new_val=val,old_tick=now,new_tick=now,cache_val=0,cache_time=cache_time-1} --[[@as Interpolation]]
+        interp = {old_val=val,new_val=val,old_tick=now,new_tick=now,cache_val=0,cache_time=cache_time-1 --[[@as int]]} --[[@as Interpolation]]
         rod.interpolated[name] = interp
     end
     if interp.cache_time == cache_time then
@@ -87,13 +94,13 @@ function rod_gui.open(player, entity)
         direction = "vertical",
         tags = {id = rod.id},
         style = "inset_frame_container_frame",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     container.auto_center = true
     local label_flow = container.add{
         name = "label-flow",
         type = "flow",
         direction = "horizontal",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     label_flow.style.bottom_padding = 1
     label_flow.style.horizontally_stretchable = true
     label_flow.style.horizontal_spacing = 8
@@ -102,13 +109,13 @@ function rod_gui.open(player, entity)
         type = "label",
         style = "frame_title",
         caption = {"nuclearcraft.fuel-rod-gui-label"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     label.style.top_margin = -3
     label.style.bottom_padding = 3
     local widget = label_flow.add{
         type = "empty-widget",
         style = "draggable_space",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     widget.drag_target = container
     widget.style.height = 24
     widget.style.horizontally_stretchable = true
@@ -116,80 +123,80 @@ function rod_gui.open(player, entity)
         name = "fuel_rod_gui_close",
         type = "sprite-button",
         style = "close_button",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     close_button.style.horizontal_align = "right"
     close_button.sprite = "utility.close"
     local inside_flow = container.add{
         type = "flow",
         direction = "horizontal",
         name = "flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local inside_frame = inside_flow.add{
         type = "frame",
         name = "frame",
         style = "entity_frame",
         direction = "vertical"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local circuit_frame = inside_flow.add{
         type = "frame",
         name = "circuit_frame",
         style = "entity_frame",
         direction = "vertical",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local circuit_status_flow = circuit_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "status_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     circuit_status_flow.add{
         type = "sprite",
         name = "status_led",
         sprite = "utility.status_inactive"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     circuit_status_flow.add{
         type = "label",
         name = "status_label",
         style = "label",
         caption = {"nuclearcraft.circuit-network-disabled"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     circuit_frame.add{
         type = "label",
         name = "circuit_network_label",
         style = "semibold_label",
         caption = {"nuclearcraft.enable-circuit-network"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     circuit_frame.add{
         type = "switch",
         name = "rod_gui_circuit_network_switch",
         switch_state = "left",
         left_label_caption = {"gui.off"},
         right_label_caption = {"gui.on"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     circuit_frame.add{
         type = "line",
         style = "line",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     circuit_frame.add{
         type = "label",
         style = "semibold_label",
         caption = {"nuclearcraft.select-circuits"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local slot_frame = circuit_frame.add{
         type = "frame",
         name = "slot_frame",
         style = "subheader_frame",
         direction = "vertical"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     slot_frame.style.height = 90
     local slot_flow = slot_frame.add{
         type = "flow",
         name = "slot_flow",
         direction = "horizontal",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     slot_flow.style.horizontal_spacing = 1
     local spacer = slot_flow.add{
         type = "empty-widget",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     spacer.style.horizontally_stretchable = true
     spacer.style.natural_width = 0
     for i = 1, rod_gui.signal_button_count do
@@ -200,65 +207,65 @@ function rod_gui.open(player, entity)
             name = rod_gui.choose_signal_buttons[i][1],
             tooltip = rod_gui.choose_signal_buttons[i][2],
             
-        }
+        } --[[@as LuaGuiElement.add_param.base]]
         button.elem_value = rod[rod_gui.choose_signal_buttons[i][3]] --[[@as SignalID]]
         local info = slot_flow.add{
             type = "sprite",
             sprite = "info",
             name = rod_gui.choose_signal_buttons[i][1].."-info",
             tooltip = rod_gui.choose_signal_buttons[i][2]
-        }
+        } --[[@as LuaGuiElement.add_param.base]]
     end
     local spacer2 = slot_flow.add{
         type = "empty-widget",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     spacer2.style.horizontally_stretchable = true
     spacer2.style.natural_width = 0
     slot_frame.add{
         type = "line",
         style = "line"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local circuit_confirm = slot_frame.add{
         type = "button",
         name = "reset_circuit_filters",
         style = "red_button",
         caption = {"nuclearcraft.reset-circuits"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     circuit_confirm.style.horizontally_stretchable = true
     local status_flow = inside_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "status_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     status_flow.style.horizontally_stretchable = true
     status_flow.add{
         type = "sprite",
         name = "status_led",
         sprite = "utility.status_inactive"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     status_flow.add{
         type = "label",
         name = "status_label",
         style = "label",
         caption = {"nuclearcraft.no-reactor"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local fuel_flow = inside_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "fuel",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local choose_button = fuel_flow.add{
         name = "fuel_selection",
         type = "choose-elem-button",
         style = "slot_button",
         elem_type = "item"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local burning_fuel = fuel_flow.add{
         name = "burning_fuel",
         type = "sprite-button",
         sprite = "item.uranium-fuel-cell",
         style = "inventory_slot",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     burning_fuel.enabled = true
     burning_fuel.number = 0
     local fuel_remaining = fuel_flow.add{
@@ -266,7 +273,7 @@ function rod_gui.open(player, entity)
         style = "production_progressbar",
         name = "fuel_remaining",
         caption = {"nuclearcraft.fuel-remaining"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     fuel_remaining.style.horizontally_stretchable = true
     fuel_remaining.style.color = {1, 0.1, 0.1}
     local burnt_fuel = fuel_flow.add{
@@ -274,79 +281,79 @@ function rod_gui.open(player, entity)
         type = "sprite-button",
         sprite = "item.depleted-uranium-fuel-cell",
         style = "inventory_slot"
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     burnt_fuel.number = 0
     burnt_fuel.enabled = true
     local min_slider_flow = inside_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "minimum_slider_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local max_slider_flow = inside_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "maximum_slider_flow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "line",
         style = "line",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local power = inside_frame.add{
         type = "progressbar",
         name = "power",
         style = "production_progressbar",
         caption = {"nuclearcraft.power-production"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local fuel_burnup = inside_frame.add{
         type = "progressbar",
         name = "burnup",
         style = "production_progressbar",
         caption = {"nuclearcraft.burnup-rate"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local temp = inside_frame.add{
         type = "progressbar",
         name = "temperature",
         style = "production_progressbar",
         caption = {"nuclearcraft.temperature"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     temp.style.horizontally_stretchable = true
     power.style.horizontally_stretchable = true
     fuel_burnup.style.horizontally_stretchable = true
     inside_frame.add{
         type = "line",
         style = "line",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "label",
         name = "flux-output-label",
         style = "bold_label",
         caption = {"nuclearcraft.flux-output"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local out_frame = inside_frame.add{
         type = "flow",
         direction = "vertical",
         name = "flux_output",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     out_frame.style.vertical_spacing = 0
     local out_total = out_frame.add{
         type = "progressbar",
         name = "total_flux",
         style = "production_progressbar",
         caption = {"nuclearcraft.number-unit", 0, "η"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     out_total.style.width = rod_gui.bar_width
     local out_fast_slow_frame = out_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "fast_slow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     out_fast_slow_frame.style.horizontal_spacing = 0
     local fast_out = out_fast_slow_frame.add{
         name = "fast",
         type = "progressbar",
         style = "production_progressbar",
         caption = "0%",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     fast_out.style.font = "default-bold"
     fast_out.tooltip = {"nuclearcraft.fast-flux"}
     local slow_out = out_fast_slow_frame.add{
@@ -354,44 +361,44 @@ function rod_gui.open(player, entity)
         type = "progressbar",
         style = "production_progressbar",
         caption = "0%",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     slow_out.style.font = "default-bold"
     slow_out.tooltip = {"nuclearcraft.slow-flux"}
     inside_frame.add{
         type = "line",
         style = "line",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "label",
         name = "flux-input-label",
         style = "bold_label",
         caption = {"nuclearcraft.flux-input"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local in_frame = inside_frame.add{
         type = "flow",
         direction = "vertical",
         name = "flux_input",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     in_frame.style.vertical_spacing = 0
     local in_total = in_frame.add{
         type = "progressbar",
         name = "total_flux",
         style = "production_progressbar",
         caption = {"nuclearcraft.number-unit", 0, "η"}
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     in_total.style.width = rod_gui.bar_width
     local in_fast_slow_frame = in_frame.add{
         type = "flow",
         direction = "horizontal",
         name = "fast_slow",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     in_fast_slow_frame.style.horizontal_spacing = 0
     local fast_in = in_fast_slow_frame.add{
         name = "fast",
         type = "progressbar",
         style = "production_progressbar",
         caption = "0%",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     fast_in.style.font = "default-bold"
     fast_in.tooltip = {"nuclearcraft.fast-flux"}
     local slow_in = in_fast_slow_frame.add{
@@ -399,41 +406,41 @@ function rod_gui.open(player, entity)
         type = "progressbar",
         style = "production_progressbar",
         caption = "0%",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     slow_in.style.font = "default-bold"
     slow_in.tooltip = {"nuclearcraft.slow-flux"}
     inside_frame.add{
         type = "line",
         style = "line",
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "label",
         name = "efficiency-label",
         style = "bold_label",
         caption = {"nuclearcraft.efficiency"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local efficiency = inside_frame.add{
         name = "efficiency",
         type = "progressbar",
         style = "production_progressbar",
         caption = {"nuclearcraft.efficiency"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "label",
         name = "penalty-label",
         style = "bold_label",
         caption = {"nuclearcraft.efficiency-penalty"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     local penalty = inside_frame.add{
         name = "efficiency_penalty",
         type = "progressbar",
         style = "production_progressbar",
         caption = {"nuclearcraft.efficiency-penalty"},
-    }
+    } --[[@as LuaGuiElement.add_param.base]]
     efficiency.style.horizontally_stretchable = true
     penalty.style.horizontally_stretchable = true
-    container.flow.frame["minimum_slider_flow"].tags = {value = storage.rods[container.tags.id].wants_min or 0}
-    container.flow.frame["maximum_slider_flow"].tags = {value = storage.rods[container.tags.id].wants_max or 0}
+    container.flow.frame["minimum_slider_flow"].tags = {value = storage.rods[container.tags.id --[[@as int]]].wants_min or 0}
+    container.flow.frame["maximum_slider_flow"].tags = {value = storage.rods[container.tags.id --[[@as int]]].wants_max or 0}
     rod_gui.create_slider_flow("min", container, 0, 5, container.flow.frame.maximum_slider_flow.tags.value --[[@as number]])
     rod_gui.create_slider_flow("max", container, container.flow.frame.minimum_slider_flow.tags.value --[[@as number]], math.max(container.flow.frame.minimum_slider_flow.tags.value + 2 --[[@as number]], 5), container.flow.frame.minimum_slider_flow.tags.value --[[@as number]])
     rod_gui.update_slider_textboxes(container)
@@ -459,7 +466,7 @@ function rod_gui.player_changed_elem(event, player)
     }
     if event.element.name == "fuel_selection" then
         if not event.element.elem_value then
-            storage.rods[root.tags.id]--[[@as FuelRod]].wants_fuel = nil
+            storage.rods[root_tags_id(root)]--[[@as FuelRod]].wants_fuel = nil
             return
         end
         local item_name = event.element.elem_value --[[@as string]]
@@ -470,11 +477,11 @@ function rod_gui.player_changed_elem(event, player)
             rod_gui.update(player)
             return
         end
-        local rod = storage.rods[root.tags.id]--[[@as FuelRod]]
+        local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
         Rods.set_fuel_request(rod, item_name)
         rod_gui.update(player)
     elseif names_to_values[event.element.name] then
-        local rod = storage.rods[root.tags.id]--[[@as FuelRod]]
+        local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
         if event.element.elem_value == nil then
             if rod_gui.signal_present(rod, Rods.default_signal[names_to_values[event.element.name]]) then
                 event.element.elem_value = rod[names_to_values[event.element.name]]
@@ -495,46 +502,46 @@ function rod_gui.player_changed_elem(event, player)
 end
 end
 
----@param as "min"|"max"
+---@param As "min"|"max"
 ---@param root LuaGuiElement
 ---@param minimum number
 ---@param maximum number
 ---@param value number?
 ---@param step_size number?
-function rod_gui.create_slider_flow(as, root, minimum, maximum, value, step_size)
-    root.flow.frame[as.."imum_slider_flow"].add{
+function rod_gui.create_slider_flow(As, root, minimum, maximum, value, step_size)
+    root.flow.frame[As.."imum_slider_flow"].add{
         type = "label",
-        name = "slider-"..as.."-label",
+        name = "slider-"..As.."-label",
         style = "semibold_label",
-        caption = {"nuclearcraft."..as},
-    }
-    root.flow.frame[as.."imum_slider_flow"].add{
+        caption = {"nuclearcraft."..As},
+    } --[[@as LuaGuiElement.add_param.base]]
+    root.flow.frame[As.."imum_slider_flow"].add{
         type = "slider",
-        name = as.."imum_fuel_request_slider",
+        name = As.."imum_fuel_request_slider",
         minimum_value = minimum,
         maximum_value = maximum,
         value = value,
         value_step = step_size,
-    }
-    root.flow.frame[as.."imum_slider_flow"].add{
+    } --[[@as LuaGuiElement.add_param.base]]
+    root.flow.frame[As.."imum_slider_flow"].add{
         type = "textfield",
-        name = as.."imum_fuel_request_slider_textbox",
+        name = As.."imum_fuel_request_slider_textbox",
         style = "slider_value_textfield",
         lose_focus_on_confirm = true,
-    }
-    if as == "max" then
-        root.flow.frame[as.."imum_slider_flow"].add{            
+    } --[[@as LuaGuiElement.add_param.base]]
+    if As == "max" then
+        root.flow.frame[As.."imum_slider_flow"].add{            
             type = "button",
             name = "set_fuel_sliders_button",
             style = "green_button",
             caption = {"nuclearcraft.confirm"},
-        }
+        } --[[@as LuaGuiElement.add_param.base]]
     else
-        root.flow.frame[as.."imum_slider_flow"].add{
+        root.flow.frame[As.."imum_slider_flow"].add{
             type = "button",
             name = "reset_sliders_button",
             caption = {"nuclearcraft.reset-sliders"},
-        }
+        } --[[@as LuaGuiElement.add_param.base]]
     end
 end
 
@@ -547,7 +554,7 @@ function rod_gui.update_minimum_slider(root)
     local value = root.flow.frame.minimum_slider_flow.tags.value
     local max_slider = root.flow.frame.maximum_slider_flow.maximum_fuel_request_slider --[[@as LuaGuiElement]]
     if value >= max_slider.get_slider_minimum() then
-        local max_value = max_slider.get_slider_maximum()
+        local max_value = max_slider.get_slider_maximum() --[[@as number]]
         if value >= (max_value - 1) then
             max_value = value + 2
         end
@@ -722,16 +729,21 @@ function rod_gui.player_clicked_gui(event, player)
         return
     end
     if event.element.name == "reset_circuit_filters" then
-        local rod = storage.rods[root.tags.id] --[[@as FuelRod]]
+        local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
         local slot_flow = root.flow.circuit_frame.slot_frame.slot_flow
         for i = 1, rod_gui.signal_button_count do
             local name = rod_gui.choose_signal_buttons[i][1]
             slot_flow[name].elem_value = Rods.default_signal[rod_gui.choose_signal_buttons[i][3]]
-            Rods.set_signal(rod, rod_gui.choose_signal_buttons[i][3], slot_flow[name].elem_value)
+            Rods.set_signal(rod, rod_gui.choose_signal_buttons[i][3], slot_flow[name].elem_value --[[@as SignalID]])
         end
     elseif event.element.name == "set_fuel_sliders_button" then
-        local rod = storage.rods[root.tags.id] --[[@as FuelRod]]
-        Rods.set_fuel_request(rod, rod.wants_fuel, root.flow.frame.minimum_slider_flow.tags.value, root.flow.frame.maximum_slider_flow.tags.value)
+        local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
+        Rods.set_fuel_request(
+            rod,
+            rod.wants_fuel,
+            root.flow.frame.minimum_slider_flow.tags.value --[[@as number?]],
+            root.flow.frame.maximum_slider_flow.tags.value --[[@as number?]]
+        )
         rod_gui.update(player)
     elseif event.element.name == "reset_sliders_button" then
         root.flow.frame.minimum_slider_flow.clear()
@@ -741,17 +753,21 @@ function rod_gui.player_clicked_gui(event, player)
         rod_gui.create_slider_flow("min", root, 0, 5, 0)
         rod_gui.create_slider_flow("max", root, 0, 5, 0)
         rod_gui.update_slider_textboxes(root)
-        local rod = storage.rods[root.tags.id] --[[@as FuelRod]]
+        local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
         Rods.set_fuel_request(rod, rod.wants_fuel, 0, 0)
         rod_gui.update(player)
     elseif event.element.name == "burning_fuel" then
-        local rod = storage.rods[root.tags.id] --[[@as FuelRod]]
+        local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
         local fuel = rod.fuel
         if not fuel then
             if not player.is_cursor_empty() then
                 local cursor_stack = player.cursor_stack
                 if cursor_stack and cursor_stack.name and cursor_stack.name == rod.wants_fuel then
+                    ---@cast rod.wants_fuel string
                     local memo = Formula.fuels[rod.wants_fuel]
+                    if not memo then
+                        return
+                    end
                     rod.fuel = {
                         item = rod.wants_fuel,
                         burnt_item = memo.burnt_item,
@@ -772,7 +788,7 @@ function rod_gui.player_clicked_gui(event, player)
             local cursor_stack = player.cursor_stack
             if cursor_stack and cursor_stack.name and cursor_stack.name == fuel.item then
                 fuel.buffered = fuel.buffered + cursor_stack.count
-                player.cursor_stack.clear()
+                cursor_stack.clear()
                 rod_gui.update(player)
             end
             return
@@ -785,7 +801,9 @@ function rod_gui.player_clicked_gui(event, player)
         if to_remove == 0 then
             return
         end
-        player.cursor_stack.set_stack{name=fuel.item, count=to_remove}
+        if player.cursor_stack then    
+            player.cursor_stack.set_stack{name=fuel.item, count=to_remove} --[[@as ItemStackDefinition]]
+        end
         fuel.buffered = fuel.buffered - to_remove
         rod_gui.update(player)
     elseif event.element.name == "fuel_rod_gui_close" then
@@ -820,9 +838,9 @@ function rod_gui.update(player)
         rod_gui.close(player)
         return
     end
-    local rod = storage.rods[root.tags.id] --[[@as FuelRod]]
+    local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
     local efficiency = fake_value_for(rod, "eff", rod.efficiency)
-    local temperature = fake_value_for(rod, "temp", rod.interface.temperature)
+    local temperature = fake_value_for(rod, "temp", rod.interface.temperature or 0.0)
     local power = fake_value_for(rod, "pow", rod.power)
     local status = root.flow.frame.status_flow
     local fuel = rod.fuel
@@ -858,7 +876,7 @@ function rod_gui.update(player)
     local inside_frame = root.flow.frame
     local temperature_bar = root.flow.frame.temperature
     temperature_bar.value = temperature / Rods.meltdown_temperature
-    temperature_bar.tooltip = {"nuclearcraft.number-unit", tostring(math.ceil(rod.interface.temperature)), "c"}
+    temperature_bar.tooltip = {"nuclearcraft.number-unit", tostring(math.ceil(rod.interface.temperature or 0.0)), "c"}
     temperature_bar.caption = {"nuclearcraft.number-unit", tostring(math.ceil(temperature)),"c"}
     if fuel then
         status.status_led.sprite = "utility.status_working"
@@ -911,8 +929,8 @@ function rod_gui.update(player)
     end
     inside_frame.efficiency.caption = string.format("%.0f%%", efficiency * 100)
     inside_frame.efficiency_penalty.caption = string.format("%.0f%%", inside_frame.efficiency_penalty.value * 100)
-    local flux_percentage_in = 1
-    local flux_percentage_out = 1
+    local flux_percentage_in = 1.0
+    local flux_percentage_out = 1.0
     local in_slow_flux = fake_value_for(rod, "isf", rod.in_slow_flux)
     local in_fast_flux = fake_value_for(rod, "iff", rod.in_fast_flux)
     local slow_flux = fake_value_for(rod, "osf", rod.slow_flux)
@@ -959,16 +977,16 @@ end
 ---@param mode "in"|"out"
 ---@param flux_percentage number
 function rod_gui.update_flux_bars(root, rod, mode, flux_percentage)
-    local minibar_width = rod_gui.bar_width
+    local minibar_width = rod_gui.bar_width --[[@as number]]
     local min_width = rod_gui.bar_min_width
     local flux_root = root.flow.frame["flux_"..mode.."put"]
     local in_flux = flux_root.fast_slow
-    local real_flux_percentage = 1
+    local real_flux_percentage = 1.0
     local slow_flux
     local fast_flux
     if mode == "in" then
-        slow_flux = rod[mode.."_slow_flux"]
-        fast_flux = rod[mode.."_fast_flux"]
+        slow_flux = rod[mode.."_slow_flux"] --[[@as number]]
+        fast_flux = rod[mode.."_fast_flux"] --[[@as number]]
     else
         slow_flux = fake_value_for(rod, "osf", rod.slow_flux)
         fast_flux = fake_value_for(rod, "off", rod.fast_flux)
@@ -976,7 +994,6 @@ function rod_gui.update_flux_bars(root, rod, mode, flux_percentage)
     flux_root.total_flux.value = 0
     flux_root.total_flux.caption = {"nuclearcraft.number-unit", string.format("%.3f", fast_flux + slow_flux), "η"}
     if fast_flux + slow_flux > 0 then
-        local total_flux = fast_flux + slow_flux
         if flux_percentage then
             real_flux_percentage = flux_percentage
             minibar_width = math.max(math.min(rod_gui.bar_width * real_flux_percentage, rod_gui.bar_width), min_width)
@@ -988,8 +1005,8 @@ function rod_gui.update_flux_bars(root, rod, mode, flux_percentage)
         in_flux.slow.value = 1
         local fast_percent = (fast_flux / total)
         local slow_percent = (slow_flux / total)
-        in_flux.fast.style.width = math.max(minibar_width * fast_percent, min_width)
-        in_flux.slow.style.width = math.max(minibar_width * slow_percent, min_width)
+        in_flux.fast.style.width = math.ceil(math.max(minibar_width * fast_percent, min_width))
+        in_flux.slow.style.width = math.ceil(math.max(minibar_width * slow_percent, min_width))
         local slow_style = in_flux.slow.style
         local fast_style = in_flux.fast.style
         slow_style.color = {0, (math.min(slow_percent, 1) + 0.5) / 1.5, 0}
@@ -999,12 +1016,12 @@ function rod_gui.update_flux_bars(root, rod, mode, flux_percentage)
         in_flux.fast.tooltip = {"nuclearcraft.number-unit", string.format("%.2f%%",fast_percent * 100), {"nuclearcraft.fast-flux"}}
         in_flux.slow.tooltip = {"nuclearcraft.number-unit", string.format("%.2f%%",slow_percent * 100), {"nuclearcraft.slow-flux"}}
         if minibar_width > min_width * 2 then
-            if slow_style.minimal_width + fast_style.minimal_width > minibar_width then
+            if slow_style.minimal_width --[[@as number]] + fast_style.minimal_width --[[@as number]] > minibar_width then
                 if fast_style.minimal_width == min_width then
-                    slow_style.width = minibar_width - min_width
+                    slow_style.width = math.ceil(minibar_width - min_width)
                     in_flux.fast.caption = ""
                 elseif slow_style.minimal_width == min_width then
-                    fast_style.width = minibar_width - min_width
+                    fast_style.width = math.ceil(minibar_width - min_width)
                     in_flux.slow.caption = ""
                 end
             end
@@ -1027,8 +1044,8 @@ function rod_gui.update_flux_bars(root, rod, mode, flux_percentage)
         in_flux.slow.value = 0
         in_flux.fast.caption = "0%"
         in_flux.slow.caption = "0%"
-        in_flux.fast.style.width = minibar_width / 2
-        in_flux.slow.style.width = minibar_width / 2
+        in_flux.fast.style.width = math.ceil(minibar_width / 2)
+        in_flux.slow.style.width = math.ceil(minibar_width / 2)
     end
 end
 
@@ -1046,7 +1063,7 @@ function rod_gui.on_gui_switch_state_changed(event, player)
                 local button = slot_flow[rod_gui.choose_signal_buttons[i][1]]
                 button.enabled = false
             end
-            storage.rods[root.tags.id]--[[@as FuelRod]].networked = false
+            storage.rods[root_tags_id(root)].networked = false
             rod_gui.update(player)
         else
             local slot_flow = root.flow.circuit_frame.slot_frame.slot_flow
@@ -1054,7 +1071,7 @@ function rod_gui.on_gui_switch_state_changed(event, player)
                 local button = slot_flow[rod_gui.choose_signal_buttons[i][1]]
                 button.enabled = true
             end
-            storage.rods[root.tags.id]--[[@as FuelRod]].networked = true
+            storage.rods[root_tags_id(root)].networked = true
             rod_gui.update(player)
         end
     end

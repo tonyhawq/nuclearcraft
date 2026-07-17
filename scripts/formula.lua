@@ -14,6 +14,8 @@ formula.return_labels = {
     flux = {{"nuclearcraft.slow-flux"}, {"nuclearcraft.fast-flux"}},
 }
 
+local function voidf() end
+
 ---@type table<string, FuelCharacteristic>
 formula.characteristics = {
     ["uranium"] = {
@@ -33,6 +35,11 @@ formula.characteristics = {
         target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
             return 8008135
         end]],
+        flux = voidf,
+        efficiency = voidf,
+        power = voidf,
+        target_fast_flux = voidf,
+        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -63,6 +70,11 @@ formula.characteristics = {
         target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
             return 8008135
         end]],
+        flux = voidf,
+        efficiency = voidf,
+        power = voidf,
+        target_fast_flux = voidf,
+        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -93,6 +105,11 @@ formula.characteristics = {
         target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
             return 8008135
         end]],
+        flux = voidf,
+        efficiency = voidf,
+        power = voidf,
+        target_fast_flux = voidf,
+        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -119,6 +136,11 @@ formula.characteristics = {
         target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
             return temperature * 0.025
         end]],
+        flux = voidf,
+        efficiency = voidf,
+        power = voidf,
+        target_fast_flux = voidf,
+        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "t",
@@ -145,6 +167,11 @@ formula.characteristics = {
         target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
             return temperature * 0.025
         end]],
+        flux = voidf,
+        efficiency = voidf,
+        power = voidf,
+        target_fast_flux = voidf,
+        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "f",
@@ -172,6 +199,11 @@ formula.characteristics = {
         target_slow_flux_str = [[return function (slow_flux, fast_flux, temperature)
             return temperature * 0.025
         end]],
+        flux = voidf,
+        efficiency = voidf,
+        power = voidf,
+        target_fast_flux = voidf,
+        target_slow_flux = voidf,
         flux_significant_variable = "s",
         power_significant_variable = "s",
         efficiency_significant_variable = "s",
@@ -184,9 +216,14 @@ formula.characteristics = {
     },
 }
 
+---@param val Argname|Argnumber
+---@return Argnumber
 function formula.argname_to_argnum(val)
     if type(val) == "number" then
-        return val
+        if val ~= 1 and val ~= 2 and val ~= 3 then
+            error("Expected value in formula.argname_to_argnum (that was a number) to be an IntegrationNumber (1, 2, or 3), instead was "..tostring(val))
+        end
+        return val --[[@as Argnumber]]
     end
     if val == "s" then
         return 1
@@ -198,12 +235,26 @@ function formula.argname_to_argnum(val)
     return 1
 end
 
+---@param chunk string
+---@return function
+local function _safeload(chunk)
+    local func = load(chunk)
+    if not func then
+        error("loader was nil")
+    end
+    local got = func()
+    if type(got) ~= "function" then
+        error("Couldn't load \""..chunk.."\", wrong load type: "..type(got))
+    end
+    return got
+end
+
 for _, characteristic in pairs(formula.characteristics) do
-    characteristic.power = load(characteristic.power_str)()
-    characteristic.flux = load(characteristic.flux_str)()
-    characteristic.efficiency = load(characteristic.efficiency_str)()
-    characteristic.target_fast_flux = load(characteristic.target_fast_flux_str)()
-    characteristic.target_slow_flux = load(characteristic.target_slow_flux_str)()
+    characteristic.power = _safeload(characteristic.power_str)
+    characteristic.flux = _safeload(characteristic.flux_str)
+    characteristic.efficiency = _safeload(characteristic.efficiency_str)
+    characteristic.target_fast_flux = _safeload(characteristic.target_fast_flux_str)
+    characteristic.target_slow_flux = _safeload(characteristic.target_slow_flux_str)
 end
 
 ---@type table<string, Fuel>

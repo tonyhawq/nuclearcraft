@@ -1,3 +1,53 @@
+function WARN(message)
+    local db = debug.getinfo(2)
+    if not db then
+        error("debug.getinfo returned nil") 
+    end
+    local text = "Warning (line "..tostring(db.currentline).." in "..tostring(db.source).."): "..message
+    if storage.WARN_DOES_ERROR then
+        error(text.."\nTo disable warnings-as-errors, run \"/cyrerr\" in the console (tidle ~)")
+    else
+        game.print(text)
+    end
+end
+
+---@param pos SimplePos?
+---@return Vec2
+function TOVEC2(pos)
+    if not pos then
+        return {x=0, y=0}
+    end
+    ---@type number
+    local x = pos.x or pos[1] or 0.0 ---@diagnostic disable-line
+    ---@type number
+    local y = pos.y or pos[2] or 0.0 ---@diagnostic disable-line
+    return {x=x, y=y}
+end
+
+---@return MapPosition
+function TOMP(...)
+    local args = {...}
+    local argc = #args
+    if argc == 0 then
+        error("TOMP called with no args")
+    end
+    if argc == 1 then
+        local arg = args[1]
+        if type(arg) ~= "table" then
+            error("TOMP called with only one arg that wasn't a table, instead was "..type(arg)..": "..tostring(arg))
+        end
+        return {x=arg.x or arg[1] or 0.0, y=arg.y or arg[2] or 0.0}
+    elseif argc == 2 then
+        local x = args[1]
+        local y = args[2]
+        if type(x) ~= "number" or type(y) ~= "number" then
+            error("TOMP called with two arguments where one/both were non-numbers: (x: "..type(x).." = "..tostring(x)..", y: "..type(y).." = "..tostring(y)..")") 
+        end
+        return {x=x, y=y}
+    end
+    error("TOMP called with an unexpected number of arguments: "..tostring(argc)..", expected 1 or 2 arguments.")
+end
+
 TagUtil = require("__control-your-rods__.scripts.tagutil")
 Formula = require("__control-your-rods__.scripts.formula")
 Schedule = require("__control-your-rods__.scripts.schedule")
@@ -11,11 +61,19 @@ Cameras = require("__control-your-rods__.scripts.camera-surface")
 Explorer = require("__control-your-rods__.scripts.formula-explorer")
 require("__control-your-rods__.scripts.remote")
 
+---@type CYR.Storage
+storage = storage --[[@as CYR.Storage]]
+
 --TODO: allow ctrl-c ctrl-v to save fuel request config.
 
 commands.add_command("dbgcyr", "Debug mode", function ()
     storage.debug = not (storage.debug or false)
     game.print((storage.debug and "Enabling" or "Disabling").." debug mode.")
+end)
+
+commands.add_command("cyrerr", "Enable/disable warnings being errors", function ()
+    storage.WARN_DOES_ERROR = not (storage.WARN_DOES_ERROR or false)
+    game.print((storage.WARN_DOES_ERROR and "Warnings will be treated as errors." or "Warnings will be ignored."))
 end)
 
 script.on_init(function()
@@ -34,7 +92,6 @@ script.on_nth_tick(15, function (_)
     for _, player in pairs(game.connected_players) do
         InterfaceGUI.update(player)
         ControlRodGUI.update(player)
-        Explorer.update(player)
     end
 end)
 
@@ -131,9 +188,17 @@ end)
 
 script.on_event(defines.events.on_script_trigger_effect, function(event)
     if event.effect_id == "built" then
+        if not event.source_entity then
+            WARN("Expected event on_script_trigger_effect to have a source_entity since effect_id was type built")
+            return
+        end
         Rods.on_built(event.source_entity)
         Cooling.on_built(event.source_entity)
     elseif event.effect_id == "cap-land" then
+        if not event.source_entity then
+            WARN("Expected event on_script_trigger_effect to have a source_entity since effect_id was type cap-land")
+            return
+        end
         Remnants.on_cap_land(event.source_entity)
     end
 end)

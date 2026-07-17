@@ -172,7 +172,7 @@ data:extend({
 local long_lasting_smoke_source = table.deepcopy(data.raw["particle-source"]["nuclear-smouldering-smoke-source"])
 long_lasting_smoke_source.name = "nuclear-long-lasting-smoke-source"
 long_lasting_smoke_source.time_to_live = 60 * 60 * 20
-long_lasting_smoke_source.smoke[1].name = "long-nuclear-fire-smoke"
+long_lasting_smoke_source.smoke[1].name = "long-nuclear-fire-smoke" ---@diagnostic disable-line
 local long_nuclear_fire_smoke = table.deepcopy(data.raw["trivial-smoke"]["fire-smoke"])
 long_nuclear_fire_smoke.name = "long-nuclear-fire-smoke"
 long_nuclear_fire_smoke.duration = 60 * 45

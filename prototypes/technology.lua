@@ -1,4 +1,5 @@
 local nuclear_power = data.raw.technology["nuclear-power"]
+nuclear_power.effects = nuclear_power.effects or {}
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="reactor-interface"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="fuel-rod"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="control-rod"})

@@ -76,6 +76,7 @@ function remnants.spawn(surface, sprite, x, y, xv, yv, zv, rot, rotv, landed_ent
     return render_object.id
 end
 
+---@type table<int, string>
 remnants.cap_remnants = {
     "rail-chain-signal-remnants",
     "wall-remnants",
@@ -91,7 +92,7 @@ function remnants.on_cap_land(entity)
     surface.create_entity{
         name = remnants.cap_remnants[math.random(1, remnants.cap_remnants_count)],
         position = position,
-    }
+    } --[[@as LuaSurface.create_entity_param.base]]
     surface.create_entity{
         name = "nuclear-smouldering-smoke-source",
         position = position,

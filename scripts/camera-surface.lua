@@ -42,14 +42,30 @@ function csurf.setup()
     storage.current_graph_camera_x = storage.current_graph_camera_x or 0
 end
 
+---@type table<string, function>
 csurf.functions_by_graph_name = {}
+
+---@param chunk string
+---@return function
+local function safeload(chunk)
+    local loader = load(chunk)
+    if not loader or type(loader) ~= "function" then
+        error("Couldn't load chunk \""..tostring(chunk).."\", expected loader to be a func, was "..type(loader))
+    end
+    local loaded = loader()
+    if not loaded or type(loaded) ~= "function" then
+        error("Couldn't load chunk \""..tostring(chunk).."\", expected loaded value to be a func, was "..type(loader))
+    end
+    return loaded
+end
 
 function csurf.on_load()
     for name, graph in pairs(storage.graphs) do
-        csurf.functions_by_graph_name[name] = load(graph.func)()
+        csurf.functions_by_graph_name[name] = safeload(graph.func)
     end
 end
 
+---@param graph Graph
 function csurf.render_graph_axis_numbers(graph)
     local ghosts = {
         "x_axis_min",
@@ -107,6 +123,9 @@ function csurf.render_graph_axis_numbers(graph)
     }
 end
 
+---@param graph Graph
+---@param min number
+---@param max number
 function csurf.set_graph_x_range(graph, min, max)
     graph.x_min = min
     graph.x_max = max
@@ -117,6 +136,7 @@ function csurf.set_graph_x_range(graph, min, max)
     csurf.render_graph_axis_numbers(graph)
 end
 
+---@param graph Graph
 function csurf.generate_graph(graph)
     for _, obj in pairs(graph.graph) do
         obj.destroy()
@@ -158,11 +178,14 @@ function csurf.generate_graph(graph)
             end
         end
     end
-    y_max = graph.y_max or y_max
-    y_min = graph.y_min or y_min
+    if not y_max or not y_min then
+        WARN("Expected y_max and y_min to be non-nil after a scan pass, instead y_max was "..tostring(y_max).." and y_min was "..tostring(y_min))
+    end
+    y_max = graph.y_max or y_max or 0
+    y_min = graph.y_min or y_min or 0
     graph.last_calculated_y_max = y_max
     graph.last_calculated_y_min = y_min
-    y_range = y_max - y_min
+    y_range = (y_max - y_min) --[[@as int]]
     if y_range == 0 then
         y_range = 1
         y_min = y_min - 0.5
@@ -180,26 +203,27 @@ function csurf.generate_graph(graph)
                 to=to_pos,
                 color = csurf.graph_colors[k],
                 width = graph.line_width,
-            })
+            } --[[@as LuaRendering.draw_line_param]])
             table.insert(graph.graph, rendering.draw_circle{
                 surface = graph.surface,
                 target=from_pos,
                 color=csurf.graph_colors[k],
                 radius = graph.line_width / (64),
                 filled = true,
-            })
+            } --[[@as LuaRendering.draw_circle_param]])
             table.insert(graph.graph, rendering.draw_circle{
                 surface = graph.surface,
                 target=to_pos,
                 color=csurf.graph_colors[k],
                 radius = graph.line_width / (64),
                 filled = true,
-            })
+            } --[[@as LuaRendering.draw_circle_param]])
         end
     end
     csurf.render_graph_axis_numbers(graph)
 end
 
+---@param graph Graph
 function csurf.destroy_graph(graph)
     for _, obj in pairs(graph.graph) do
         obj.destroy()
@@ -212,6 +236,7 @@ function csurf.destroy_graph(graph)
     storage.graphs[graph.name] = nil
 end
 
+---@param cfg GraphCreationConfig
 function csurf.get_or_create_graph(cfg)
     local name = cfg.name
     if not storage.graphs[name] or cfg.force_regenerate then
@@ -228,7 +253,7 @@ function csurf.get_or_create_graph(cfg)
         local x_max = cfg.x_max or 1
         local func = cfg.func
         local argc = cfg.argc or 1
-        local integration_arg = cfg.integration_arg
+        local integration_arg = cfg.integration_arg or 1
         local args = {}
         local width = cfg.width or 900
         local height = cfg.height or 500
@@ -236,7 +261,7 @@ function csurf.get_or_create_graph(cfg)
         local px_height = height
         local aspect_ratio = width / height
         width = 50
-        height = 50 / aspect_ratio
+        height = math.ceil(50 / aspect_ratio)
         local line_width = 16
         for i = 1, argc do
             table.insert(args, 0)
@@ -245,14 +270,18 @@ function csurf.get_or_create_graph(cfg)
         local origin_offset = {x=width / 10, y=width / 10}
         local origin = {x=base.x + origin_offset.x, y=base.y - origin_offset.y}
         local surf = storage.camera_surface
-        storage.camera_surface.request_to_generate_chunks(base, 5)
+        if not surf then
+            error("Expected camera surface to be a non-nil value")
+        end
+        surf.request_to_generate_chunks(base, 5)
         local zoom
         if height > width then
             zoom = px_height / (height * 32)
         else
             zoom = px_width / (width * 32)
         end
-        local return_count = table_size({load(func)()(table.unpack(args))})
+        local loaded = safeload(func)
+        local return_count = table_size({loaded()(table.unpack(args))})
         local x_axis_line = rendering.draw_line{surface=surf, from={origin.x-0.1,origin.y}, to={x=base.x+width, y=origin.y}, color={255, 255, 255}, width=line_width}
         local y_axis_line = rendering.draw_line{surface=surf, from={origin.x,origin.y+0.1}, to={x=origin.x, y=base.y-height}, color={255, 255, 255}, width=line_width}
         storage.graphs[name] = {
@@ -266,11 +295,14 @@ function csurf.get_or_create_graph(cfg)
             integration_arg = integration_arg,
             x_min = x_min,
             x_max = x_max,
+            x_axis_name = x_axis_name,
+            y_axis_name = y_axis_name,
             y_min = cfg.y_min,
             y_max = cfg.y_max,
             width = width,
             height = height,
             origin = origin,
+            tags = {},
             return_labels = cfg.return_labels,
             base = base,
             surface = surf,
@@ -285,14 +317,16 @@ function csurf.get_or_create_graph(cfg)
             px_width = px_width,
             px_height = px_height,
         }
-        csurf.rename_graph_axis(storage.graphs[name], {x=x_axis_name, y=y_axis_name})
-        csurf.functions_by_graph_name[name] = load(func)()
+        csurf.rename_graph_axis(storage.graphs[name], {x=x_axis_name, y=y_axis_name} --[[@as Graph.rename_graph_axis_cfg]])
+        csurf.functions_by_graph_name[name] = loaded
         csurf.generate_graph(storage.graphs[name])
         storage.current_graph_camera_x = storage.current_graph_camera_x + 100
     end
     return storage.graphs[name]
 end
 
+---@param graph Graph
+---@param cfg Graph.rename_graph_axis_cfg
 function csurf.rename_graph_axis(graph, cfg)
     local new_x = cfg.x_axis or cfg.x
     local new_y = cfg.y_axis or cfg.y
@@ -335,6 +369,7 @@ function csurf.rename_graph_axis(graph, cfg)
     end
 end
 
+---@param graph Graph
 function csurf.destroy_cursor(graph)
     graph.cursor = nil
     local to_destroy = {
@@ -354,6 +389,8 @@ function csurf.destroy_cursor(graph)
     end
 end
 
+---@param graph Graph
+---@param index int
 function csurf.set_graph_integration_arg(graph, index)
     if not index then
         graph.integration_arg = nil
@@ -376,6 +413,7 @@ function csurf.set_graph_integration_arg(graph, index)
     end
 end
 
+---@param graph Graph
 function csurf.next_selected_return(graph)
     if graph.return_count <= 1 then
         return
@@ -386,6 +424,8 @@ function csurf.next_selected_return(graph)
     end
 end
 
+---@param graph Graph
+---@param by number
 function csurf.move_graph_cursor(graph, by)
     if not graph.cursor then
         graph.cursor = 0
@@ -404,8 +444,8 @@ function csurf.move_graph_cursor(graph, by)
     args[graph.integration_arg] = x_value
     local y_value = {csurf.functions_by_graph_name[graph.name](table.unpack(args))}
     y_value = y_value[graph.selected_return + 1]
-    local y_min = graph.last_calculated_y_min or graph.y_min or 0
-    local y_max = graph.last_calculated_y_max or graph.y_max or 0
+    local y_min = graph.last_calculated_y_min or graph.y_min or 0 --[[@as number]]
+    local y_max = graph.last_calculated_y_max or graph.y_max or 0 --[[@as number]]
     local y_range = y_max - y_min
     local is_flat = false
     if y_range == 0 then
@@ -425,7 +465,7 @@ function csurf.move_graph_cursor(graph, by)
         surface = graph.surface,
         filled = false,
         width = 8,
-    }
+    } --[[@as LuaRendering.draw_circle_param]]
     if not is_flat then
         graph.rendered.cursor_left = rendering.draw_line{
             color={255, 255, 255},
@@ -458,12 +498,14 @@ function csurf.move_graph_cursor(graph, by)
     }
     local text_to_render = csurf.format_number(x_value)..", "..csurf.format_number(y_value)
     local offset = 1
+    ---@type "left"|"right"|"center"
     local anchor = "left"
     if text_to_render:len() + graph_cursor_x > (graph.base.x + graph.width) then
         offset = -1
         anchor = "right"
     end
     local vertical_offset = 1
+    ---@type "top"|"middle"|"baseline"|"bottom"
     local vertical_anchor = "top"
     if graph_cursor_y > graph.origin.y - 3 then
         vertical_offset = -1
@@ -491,10 +533,14 @@ function csurf.move_graph_cursor(graph, by)
     end
 end
 
+---@param graph Graph
+---@param val number
 function csurf.map_cursor_pos(graph, val)
     return ((graph.x_max or 1) - (graph.x_min or 0)) * val
 end
 
+---@param graph Graph
+---@param val number
 function csurf.unmap_cursor_pos(graph, val)
     return val / ((graph.x_max or 1) - (graph.x_min or 0))
 end
@@ -504,7 +550,19 @@ function csurf.format_number(number)
     return string.format("%."..tostring(math.max(math.min(-digits + 4, 4), 1)).."f", number)
 end
 
+---@return LuaSurface
+function csurf.camera_surface()
+    if not storage.camera_surface then
+        csurf.create_camera_surface()
+    end
+    if not storage.camera_surface then
+        error("Camera surface creation failed.")
+    end
+    return storage.camera_surface
+end
+
 ---@param entity LuaEntity|string
+---@return Camera
 function csurf.get_or_create(entity)
     local name
     if type(entity) == "string" then
@@ -512,52 +570,67 @@ function csurf.get_or_create(entity)
     else
         name = entity.name
     end
+    local surf = csurf.camera_surface()
     if not storage.cameras_by_entity[name] then
         local pos = {x=storage.current_camera_x, y=0}
-        local created = storage.camera_surface.create_entity{name=name, position=pos, force="neutral"}
+        local created = surf.create_entity{name=name, position=pos, force="neutral"}
         if not created then
-            return {position={x=0,y=0}, zoom=1.5, entity=nil}
+            return {position={0,0}, zoom=1.5, entity=nil}
         end
         created.active = false
+        if not created.selection_box.right_bottom or not created.selection_box.right_bottom.x or not created.selection_box.left_top or not created.selection_box.left_top.x then
+            error("Unreachable (created.selection_box.right_bottom or\ncreated.selection_box.right_bottom.x or\ncreated.selection_box.left_top or\ncreated.selection_box.left_top.x is nil")
+        end
         local width = math.ceil(created.selection_box.right_bottom.x - created.selection_box.left_top.x)
         local height = created.selection_box.right_bottom.y - created.selection_box.left_top.y
         storage.cameras_by_entity[name] = {position={pos.x + 0.5, pos.y + 0.5}, entity=created, zoom=1.5 / (width ^ 0.5)}
         storage.current_camera_x = storage.current_camera_x + csurf.structure_increment
-        storage.camera_surface.request_to_generate_chunks({storage.current_camera_x, 0}, 2)
+        surf.request_to_generate_chunks(TOMP{storage.current_camera_x, 0}, 2)
     end
     return storage.cameras_by_entity[name]
 end
 
+---@param structure_name string
+---@param structure Structure
+---@return Camera
 function csurf.get_or_create_structure(structure_name, structure)
     if not storage.cameras_by_structure[structure_name] and not structure then
-        return {position={x=0,y=0}, zoom=1.5}
+        return {position={0,0}, entities={}, zoom=1.5}
     end
-    if not storage.cameras_by_structure[structure] then
-        local minx = 0
-        local maxx = 0
-        local miny = 0
-        local maxy = 0
-        for _, obj in pairs(structure) do
+    if not storage.cameras_by_structure[structure_name] then
+        local minx = 0.0
+        local maxx = 0.0
+        local miny = 0.0
+        local maxy = 0.0
+        for _, obj in pairs(structure.entities) do
             local opos = (obj.position or obj[2])
-            minx = math.min(minx, opos.x or opos[1])
-            maxx = math.max(maxx, opos.x or opos[1])
-            miny = math.min(miny, opos.y or opos[2])
-            maxy = math.max(maxy, opos.y or opos[2])
+            local x = (opos.x or opos[1] or 0) --[[@as number]]
+            local y = (opos.y or opos[2] or 0) --[[@as number]]
+            minx = math.min(minx, x)
+            maxx = math.max(maxx, x)
+            miny = math.min(miny, y)
+            maxy = math.max(maxy, y)
         end
         local width = maxx - minx
         local height = maxy - miny
         local pos = {x=storage.current_camera_x + math.abs(minx), y=0}
         local surf = storage.camera_surface
-        local entities = {}
-        for _, obj in pairs(structure) do
-            local opos = (obj.position or obj[2])
-            table.insert(entities, surf.create_entity{position={pos.x + (opos.x or opos[1]), pos.y + (opos.y or opos[2])}, name=obj.name or obj[1], force="neutral"})
+        if not surf then
+            error("Camera surface was nil in csurf.get_or_create_structure") 
         end
-        storage.cameras_by_structure[structure] = {position={pos.x + 0.5, pos.y + 0.5}, entities = entities, zoom=1.5 / (width ^ 0.5)}
+        local entities = {}
+        for _, obj in pairs(structure.entities) do
+            local opos = (obj.position or obj[2])
+            table.insert(
+                entities,
+                surf.create_entity{position={pos.x + (opos.x or opos[1] or 0), pos.y + (opos.y or opos[2] or 0)}, name=obj.name or obj[1], force="neutral"}
+                )
+        end
+        storage.cameras_by_structure[structure_name] = {position={pos.x + 0.5, pos.y + 0.5}, entities = entities, zoom=1.5 / (width ^ 0.5)}
         storage.current_camera_x = storage.current_camera_x + math.abs(minx) + csurf.structure_increment
-        storage.camera_surface.request_to_generate_chunks({storage.current_camera_x, 0}, 2)
+        surf.request_to_generate_chunks(TOMP{storage.current_camera_x, 0}, 2)
     end
-    return storage.cameras_by_structure[structure]
+    return storage.cameras_by_structure[structure_name]
 end
 
 return csurf
