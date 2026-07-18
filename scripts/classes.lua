@@ -30,7 +30,7 @@
 
 ---@class (exact) Connector
 ---@field entity LuaEntity
----@field owner ControlRod|FuelRod|Interface|Source|Reflector|Moderator
+---@field owner ControlRod|FuelRod|Interface|Source|Reflector|Moderator|ConnectorRod
 
 ---@class (exact) Affector
 ---@field control_rods table<int, ControlRod>
@@ -56,7 +56,6 @@
 ---@field from string[]
 ---@field item string
 
-
 ---@class (exact) OpenFuelRod
 ---@field id integer
 ---@field entity LuaEntity
@@ -75,6 +74,12 @@
 ---@field new_tick integer
 ---@field cache_time integer
 ---@field cache_val number
+
+---@class (exact) ConnectorRod: IdentifiedObject
+---@field connector LuaEntity
+---@field reactor Reactor?
+---@field heat_pipe LuaEntity
+---@field type "connector_rod"
 
 ---@class (exact) FuelRod: IdentifiedObject
 ---@field updated_at integer
@@ -398,3 +403,4 @@
 ---@field reflectors table<int, Reflector>
 ---@field WARN_DOES_ERROR boolean?
 ---@field shown_warnings_count number?
+---@field connector_rods table<int, ConnectorRod>

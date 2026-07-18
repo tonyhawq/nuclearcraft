@@ -97,6 +97,30 @@ data:extend({
     },
     {
         type = "simple-entity-with-owner",
+        name = "connector-rod",
+        flags = {"placeable-neutral", "player-creation"},
+        inventory_size = 1,
+        max_health = 500,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        map_color = {128,128,128},
+        minable = {result="connector-rod", mining_time=0.5},
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/base-rod.png",
+                icon_size = 64,
+            }
+        },
+        collision_mask = mask,
+        integration_patch = {
+            filename = "__control-your-rods__/graphics/entity/base-rod.png",
+            width = 64,
+            height = 64,
+            scale = 0.5,
+        }
+    },
+    {
+        type = "simple-entity-with-owner",
         name = "moderator-rod",
         flags = {"placeable-neutral", "player-creation"},
         inventory_size = 1,

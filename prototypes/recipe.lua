@@ -17,6 +17,20 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "connector-rod",
+        enabled = false,
+        main_product = "connector-rod",
+        ingredients = {
+            {type="item", name="steel-plate", amount=25},
+            {type="item", name="concrete", amount=50},
+            {type="item", name="copper-plate", amount=25},
+        },
+        results = {
+            {type="item", name="connector-rod", amount=1}
+        }
+    },
+    {
+        type = "recipe",
         name = "fuel-rod",
         enabled = false,
         main_product = "fuel-rod",

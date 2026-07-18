@@ -57,13 +57,14 @@ rods.restricted_signal = {
 function rods.setup()
     storage.interpolation_tick = storage.interpolation_tick or 0
     storage.rods = storage.rods or {}
-    storage.reflectors = storage.reflectors or {} --[[@as table<Reflector>]]
-    storage.interfaces = storage.interfaces or {} --[[@as table<Interface>]]
-    storage.connectors = storage.connectors or {} --[[@as table<Connector>]]
-    storage.moderators = storage.moderators or {} --[[@as table<Moderator>]]
-    storage.reactors = storage.reactors or {} --[[@as table<Reactor>]]
-    storage.open_rods = storage.open_rods or {} --[[@as table<OpenFuelRod>]]
+    storage.reflectors = storage.reflectors or {}
+    storage.interfaces = storage.interfaces or {}
+    storage.connectors = storage.connectors or {}
+    storage.moderators = storage.moderators or {}
+    storage.reactors = storage.reactors or {}
+    storage.open_rods = storage.open_rods or {}
     storage.last_reactor_id = storage.last_reactor_id or 0
+    storage.connector_rods = storage.connector_rods or {}
 end
 
 ---@param rod any
@@ -81,7 +82,7 @@ local function safe_is_fuel_rod(rod)
 end
 
 ---@param connector LuaEntity
----@param owner FuelRod|ControlRod|Interface|Source|Reflector|Moderator
+---@param owner FuelRod|ControlRod|Interface|Source|Reflector|Moderator|ConnectorRod
 function rods.create_connector(connector, owner)
     storage.connectors[connector.unit_number --[[@as int]]] = {
         entity = connector,
@@ -329,6 +330,29 @@ function rods.on_control_rod_built(entity, tags)
 end
 
 ---@param entity LuaEntity
+function rods.on_connector_rod_built(entity, _)
+    local id = script.register_on_object_destroyed(entity)
+    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
+    if not connector then
+        error("Could not construct connector for connector rod "..tostring(entity.name))
+    end
+    local heat_pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
+    if not heat_pipe then
+        error("Could not create heat pipe for connector rod "..tostring(entity.name)) 
+    end
+    ---@type ConnectorRod
+    local connector_rod = {
+        connector = connector,
+        id = id,
+        heat_pipe = heat_pipe,
+        type = "connector_rod",
+        position = TOVEC2(entity.position)
+    }
+    storage.connector_rods[id] = connector_rod
+    rods.create_connector(connector, connector_rod)
+end
+
+---@param entity LuaEntity
 ---@param tags Tags?
 function rods.on_interface_built(entity, tags)
     local id = script.register_on_object_destroyed(entity)
@@ -449,8 +473,10 @@ function rods.on_moderator_built(entity)
     rods.create_connector(connector, moderator)
 end
 
+---@type table<string, fun(entity: LuaEntity, tags: Tags?)>
 rods.on_built_by_name = {
     ["reactor-interface"] = rods.on_interface_built,
+    ["connector-rod"] = rods.on_connector_rod_built
 }
 
 rods.void = {}
@@ -606,6 +632,18 @@ function rods.on_destroyed(event)
             end
         end
         storage.rods[id] = nil
+    elseif storage.connector_rods[id] then
+        local rod = storage.connector_rods[id]
+        if rod.reactor then
+            make_text(rod.reactor, rod.position)
+            rods.destroy_reactor(rod.reactor)
+        end
+        if rod.connector and rod.connector.valid then
+            rod.connector.destroy()
+        end
+        if rod.heat_pipe and rod.heat_pipe.valid then
+            rod.heat_pipe.destroy()
+        end
     elseif storage.open_rods[id] then
         local rod = storage.open_rods[id]
         if rod.smoke_source and rod.smoke_source.valid then
@@ -1263,6 +1301,7 @@ end
 ---@field source fun(connector: Connector, reactor: Reactor)
 ---@field reflector fun(connector: Connector, reactor: Reactor)
 ---@field mod fun(connector: Connector, reactor: Reactor)
+---@field connector_rod fun(connector: Connector, reactor: Reactor)
 
 ---@type AddConnectorToReactorParam
 rods.add_connector_to_reactor = {
@@ -1307,6 +1346,10 @@ rods.add_connector_to_reactor = {
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         connector.owner.reactor = reactor
         reactor.moderators[connector.owner --[[@as Moderator]].id] = connector.owner --[[@as Moderator]]
+    end,
+    connector_rod = function (connector, reactor)
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
+        connector.owner.reactor = reactor
     end,
 }
 

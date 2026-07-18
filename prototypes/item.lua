@@ -73,6 +73,19 @@ data:extend({
     },
     {
         type = "item",
+        name = "connector-rod",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/base-rod.png",
+            }
+        },
+        place_result = "connector-rod",
+        subgroup = "reactor-infrastructure",
+        order = "g",
+        stack_size = 50,
+    },
+    {
+        type = "item",
         name = "source-rod",
         icons = {
             {
@@ -94,7 +107,7 @@ data:extend({
         },
         place_result = "reflector-rod",
         subgroup = "reactor-infrastructure",
-        order = "e",
+        order = "f",
         stack_size = 50,
     },
     {
