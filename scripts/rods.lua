@@ -1008,10 +1008,27 @@ end
 function rods.update_fuel_rod(rod)
     rod.updated_at = game.tick
     local reactor = rod.reactor --[[@as Reactor]]
+    local dt = 1 / reactor.update_rate
     local fuel = rod.fuel
     local temperature = rod.interface.temperature --[[@as number]]
-    local in_slow = rod.cslow + rod.base_slow_flux
-    local in_fast = rod.cfast + rod.base_fast_flux
+    local _last_slow = rod.in_slow_flux
+    local _last_fast = rod.in_fast_flux
+    local grid_in_slow = 0.0
+    if rod.cslow > 1e-5 and _last_slow > 1e-5 then
+        grid_in_slow = (_last_slow ^ (1 - dt)) * (rod.cslow ^ dt)
+    else
+        grid_in_slow = rod.cslow -- Fallback for startup from 0
+    end
+    local grid_in_fast = 0.0
+    if rod.cfast > 1e-5 and _last_fast > 1e-5 then
+        grid_in_fast = (_last_fast ^ (1 - dt)) * (rod.cfast ^ dt)
+    else
+        grid_in_fast = rod.cfast
+    end
+    local in_slow = grid_in_slow + rod.base_slow_flux * dt
+    local in_fast = grid_in_fast + rod.base_fast_flux * dt
+    rod.in_slow_flux = in_slow
+    rod.in_fast_flux = in_fast
     rod.cslow = 0
     rod.cfast = 0
     if temperature > meltdown_temperature and not storage.debug then
@@ -1098,10 +1115,8 @@ function rods.update_fuel_rod(rod)
         pause_rod(rod)
         return
     end
-    rod.in_slow_flux = (rod.in_slow_flux + in_slow) / 2
-    rod.in_fast_flux = (rod.in_fast_flux + in_fast) / 2
     local character = Formula.characteristics[fuel.character_name]
-    local out_slow, out_fast = character.flux(in_slow, in_fast, temperature)
+    local out_slow, out_fast = character.flux(in_slow, in_fast, temperature, dt)
     local power = character.power(out_slow, out_fast, temperature)
     local efficiency = character.efficiency(out_slow, out_fast, temperature)
     local last_slow = rod.slow_flux
@@ -1111,8 +1126,10 @@ function rods.update_fuel_rod(rod)
     rod.power = power
     rod.efficiency = efficiency
     rod.delta_flux = out_slow + out_fast - last_slow - last_fast
-    fuel.fuel_remaining = math.max(fuel.fuel_remaining - power / efficiency, 0)
+    fuel.fuel_remaining = math.max(fuel.fuel_remaining - (power / efficiency) * dt, 0)
     rod.interface.set_heat_setting{mode="add", temperature=power / heat_interface_capacity / 60}
+    local total_sent = 0.0
+    local leftover = 0.0
     for _, dir in pairs(rod.affects) do
         local sf = out_slow / 4
         local ff = out_fast / 4
@@ -1130,11 +1147,15 @@ function rods.update_fuel_rod(rod)
             local arod = affects.affects
             local slow_coeff = arod.slow_coeff
             local fast_coeff = arod.fast_coeff
+
+            total_sent = total_sent + slow_coeff * sf + fast_coeff * ff
+            
             arod.cslow = arod.cslow + slow_coeff * sf
             arod.cfast = arod.cfast + fast_coeff * ff
             sf = sf - sf * slow_coeff
             ff = ff - ff * fast_coeff
         end
+        leftover = leftover + sf + ff
         ::fullbreak::
     end
     if rod.networked and rod.csection then
@@ -1413,7 +1434,7 @@ function rods.create_reactor(source, iteration)
         connectors = {},
         position = TOVEC2(source.entity.position),
         valid = true,
-        update_rate = source.update_rate or rods.deafult_update_rate,
+        update_rate = rods.deafult_update_rate,
         force = source.entity.force --[[@as LuaForce]]
     } --[[@as Reactor]]
     rods.add_connector_to_reactor[source.type](storage.connectors[source.connector.unit_number --[[@as int]]], reactor)
@@ -1440,9 +1461,20 @@ function rods.create_reactor(source, iteration)
     if not is_valid_reactor then
         return rods.create_reactor(source, (iteration or 0) + 1)
     end
+    if source.update_rate then
+        reactor.update_rate = source.update_rate 
+    else
+        for _, interface in pairs(reactor.interfaces) do
+            if interface.update_rate then
+                reactor.update_rate = interface.update_rate
+                game.print({"nuclearcraft.multiple-update-rates-chose", reactor.update_rate, TOGPSTAG(reactor.position), TOGPSTAG(interface.position)})
+                break
+            end
+        end
+    end
     rods.create_affectors(reactor)
     storage.reactors[reactor.id] = reactor
-    rods.set_reactor_update_rate(reactor, reactor.update_rate)
+    rods.set_reactor_update_rate(reactor, reactor.update_rate --[[@as integer]])
     return true
 end
 
@@ -1482,6 +1514,7 @@ function rods.set_reactor_update_rate(reactor, rate)
         end
     end
     local fuel_rods = table_size(reactor.fuel_rods)
+    reactor.update_rate = rate
     reactor.add_score = math.max(fuel_rods, 1) / (60 / rate)
 
     -- UNUSED

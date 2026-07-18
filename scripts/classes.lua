@@ -1,4 +1,4 @@
----@alias NeutronOutputFormula fun(slow_flux: number, fast_flux: number, temperature: number): number, number
+---@alias NeutronOutputFormula fun(slow_flux: number, fast_flux: number, temperature: number, dt: number): number, number
 ---@alias PowerOutputFormula fun(slow_flux: number, fast_flux: number, temperature: number): number
 ---@alias EfficiencyFormula fun(slow_flux: number, fast_flux: number, temperature: number): number
 ---@alias GenericFormula fun(slow_flux: number, fast_flux: number, temperature: number): number

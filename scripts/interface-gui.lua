@@ -537,7 +537,6 @@ function interface_gui.player_clicked_gui(event, player)
                 interface.update_rate = Rods.deafult_update_rate
             end
             interface_gui.create_update_rate_flow(root)
-            root.frame.update_rate_flow.buttons.update_rate_textbox.text = interface_gui.rate_as_str(interface)
         else
             interface.update_rate = nil
             interface_gui.destroy_update_rate_flow(root)
@@ -561,6 +560,9 @@ function interface_gui.player_clicked_gui(event, player)
         interface.update_rate = rate
         if interface.reactor then
             Rods.set_reactor_update_rate(interface.reactor, rate)
+            player.create_local_flying_text{text={"nuclearcraft.updated-reactor-rate"}, create_at_cursor=true}
+        else
+            player.create_local_flying_text{text={"nuclearcraft.updated-local-rate"}, create_at_cursor=true}
         end
     elseif event.element.name == "cyr-debug-reactor-explode" then
         local interface = storage.interfaces[root_tags_id(root)]

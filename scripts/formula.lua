@@ -16,11 +16,32 @@ formula.return_labels = {
 
 local function voidf() end
 
+---@param chunk string
+---@return string
+local function add_libs(chunk)
+    return [[local _dt
+    local min = math.min
+    local max = math.max
+    local function const_rate(val)
+        return val * _dt
+    end
+    local function dtadd(a, b)
+        return a + (b * _dt)
+    end
+    local function mul_persec(a, b)
+        return a * (b ^ _dt)
+    end
+    local function dtdiv(a, b)
+        return a / (b ^ _dt)
+    end
+    ]]..(chunk:gsub("(return%s+function%s*%b())(%s+)","%1%2            _dt = dt\n", 1))
+end
+
 ---@type table<string, FuelCharacteristic>
 formula.characteristics = {
     ["uranium"] = {
-        flux_str = [[return function (s, f, t)
-            local output = math.max(2.5*s, 0.1)
+        flux_str = [[return function (s, f, t, dt)
+            local output = math.max(s*2.5, 0.1)
             return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
         end]],
         power_str = [[return function (slow_flux, fast_flux)
@@ -43,11 +64,11 @@ formula.characteristics = {
         self_starting = true,
     },
     ["thorium"] = {
-        flux_str = [[return function (s, f, t)
+        flux_str = [[return function (s, f, t, dt)
             if s < 0.5 then
                 return 0, 0
             end
-            local output = 2.5*s
+            local output = s * 2.5
             return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
         end]],
         power_str = [[return function (slow_flux, fast_flux)
@@ -70,11 +91,11 @@ formula.characteristics = {
         self_starting = false,
     },
     ["thorium-cycle"] = {
-        flux_str = [[return function (s, f, t)
+        flux_str = [[return function (s, f, t, dt)
             if s < 0.5 then
                 return 0, 0
             end
-            local output = 2.5*s
+            local output = s * 2.5
             return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
         end]],
         power_str = [[return function (slow_flux, fast_flux)
@@ -97,8 +118,8 @@ formula.characteristics = {
         self_starting = false,
     },
     ["americium"] = {
-        flux_str = [[return function (s, f, t)
-            return 5 + t / 100, 5 + t / 100
+        flux_str = [[return function (s, f, t, dt)
+            return t / 100 + 5, t / 100 + 5
         end]],
         power_str = [[return function (slow_flux, fast_flux)
             return slow_flux + fast_flux
@@ -120,8 +141,8 @@ formula.characteristics = {
         self_starting = true,
     },
     ["plutonium"] = {
-        flux_str = [[return function (s, f, t)
-            return 0, math.max(2.5*s, 0.1)
+        flux_str = [[return function (s, f, t, dt)
+            return 0, math.max(s * 2.5, 0.1)
         end]],
         power_str = [[return function (slow_flux, fast_flux)
             return slow_flux + fast_flux
@@ -143,8 +164,8 @@ formula.characteristics = {
         self_starting = true,
     },
     ["mox"] = {
-        flux_str = [[return function (s, f, t)
-            local output = math.max(1.5*(s+f), 0.1)
+        flux_str = [[return function (s, f, t, dt)
+            local output = math.max((s+f) * 1.5, 0.1)
             return output / 2, output / 2
         end]],
         power_str = [[return function (slow_flux, fast_flux)
@@ -190,7 +211,7 @@ end
 ---@param chunk string
 ---@return function
 local function _safeload(chunk)
-    local func = load(chunk)
+    local func = load(add_libs(chunk))
     if not func then
         error("loader was nil")
     end
