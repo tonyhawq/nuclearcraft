@@ -163,6 +163,7 @@
 ---@class (exact) Interface: IdentifiedObject
 ---@field type "interface"
 ---@field input boolean
+---@field update_rate int?
 ---@field output boolean
 ---@field entity LuaEntity
 ---@field connector LuaEntity
@@ -189,6 +190,7 @@
 ---@field inventory LuaInventory
 
 ---@class (exact) Reactor
+---@field update_rate int
 ---@field connectors table<int, Connector>
 ---@field fuel_rods FuelRod[]
 ---@field control_rods ControlRod[]

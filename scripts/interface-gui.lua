@@ -106,6 +106,11 @@ function interface_gui.open(player, entity)
         direction = "vertical",
         name = "circuit_flow"
     } --[[@as LuaGuiElement.add_param.base]]
+    local update_rate_flow = inside_frame.add{
+        type = "flow",
+        direction = "vertical",
+        name = "update_rate_flow"
+    } --[[@as LuaGuiElement.add_param.base]]
     local button_flow = inside_frame.add{
         type = "flow",
         name = "button_flow",
@@ -128,21 +133,54 @@ function interface_gui.open(player, entity)
         style = "draggable_space",
         name = "widget",
     } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
-    switch_flow.add{
+    local checkbox_flow = switch_flow.add{
+        type = "flow",
+        direction = "vertical",
+        name = "checkbox_flow"
+    } --[[@as LuaGuiElement.add_param.base]]
+    local group_controller_flow = checkbox_flow.add{
+        type = "flow",
+        direction = "horizontal",
+        name = "group_controller_flow"
+    } --[[@as LuaGuiElement.add_param.base]]
+    group_controller_flow.style.horizontal_align = "right"
+    group_controller_flow.add{
         type = "label",
         name = "label",
         caption = {"nuclearcraft.group-controller"}
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
-    switch_flow.add{
+    group_controller_flow.add{
         type = "checkbox",
         name = "is_group_controller",
         state = false,
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
-    switch_flow.add{
+    group_controller_flow.add{
         type = "sprite",
         sprite = "info",
         name = "group_controller_info",
         tooltip = {"nuclearcraft.group-controller-tooltip"}
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    local update_cb_flow = checkbox_flow.add{
+        type = "flow",
+        direction = "horizontal",
+        name = "update_cb_flow"
+    } --[[@as LuaGuiElement.add_param.base]]
+    update_cb_flow.style.horizontal_align = "right"
+    update_cb_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.update-controller"}
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    update_cb_flow.add{
+        type = "checkbox",
+        name = "is_update_controller",
+        state = false,
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    update_cb_flow.add{
+        type = "sprite",
+        sprite = "info",
+        name = "update_controller_info",
+        tooltip = {"nuclearcraft.update-controller-tooltip"}
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
     if storage.debug then
         button_flow.add{
@@ -180,6 +218,52 @@ function interface_gui.create_waste_flow(root)
     if interface.output_item then
         waste_filter.elem_value = interface.output_item
     end
+end
+
+---@param root LuaGuiElement
+function interface_gui.create_update_rate_flow(root)
+    if root.frame.update_rate_flow.tags.exists then
+        return
+    end
+    root.frame.switch_flow.checkbox_flow.update_cb_flow.is_update_controller.state = true
+    root.frame.update_rate_flow.tags = {exists = true}
+    local flow = root.frame.update_rate_flow
+    flow.add{
+        type = "label",
+        style = "semibold_label",
+        caption = {"nuclearcraft.update-controller-label"}
+    } --[[@as LuaGuiElement.add_param.base]]
+    local horizontal = flow.add{
+        type = "flow",
+        direction = "horizontal",
+        name = "buttons"
+    } --[[@as LuaGuiElement.add_param.base]]
+    local filler = horizontal.add{
+        type = "empty-widget",
+        style = "draggable_space",
+    } --[[@as LuaGuiElement.add_param.base]]
+    local label = horizontal.add{
+        type = "label",
+        style = "semibold_label",
+        caption = {"nuclearcraft.specify-update-rate"}
+    } --[[@as LuaGuiElement.add_param.base]]
+    filler.style.horizontally_stretchable = true
+    local textbox = horizontal.add{
+        type = "textfield",
+        name = "update_rate_textbox",
+        style = "slider_value_textfield",
+        lose_focus_on_confirm = true,
+    } --[[@as LuaGuiElement.add_param.base]]
+    textbox.style.horizontal_align = "right"
+    local interface = storage.interfaces[root_tags_id(root)]
+    textbox.text = interface_gui.rate_as_str(interface)
+    local confirm = horizontal.add{
+        type = "sprite-button",
+        name = "rate_confirm",
+        style = "item_and_count_select_confirm",
+        sprite = "utility.check_mark_dark_green"
+    } --[[@as LuaGuiElement.add_param.base]]
+    confirm.style.horizontal_align = "right"
 end
 
 ---@param root LuaGuiElement
@@ -261,6 +345,12 @@ function interface_gui.create_circuit_flow(root)
     insertion.style.horizontally_stretchable = true
 end
 
+function interface_gui.destroy_update_rate_flow(root)
+    root.frame.update_rate_flow.tags = {exists=false}
+    root.frame.update_rate_flow.clear()
+    root.frame.switch_flow.checkbox_flow.update_cb_flow.is_update_controller.state = false
+end
+
 ---@param root LuaGuiElement
 function interface_gui.destroy_circuit_flow(root)
     root.frame.circuit_flow.tags = {exists=false}
@@ -295,8 +385,13 @@ function interface_gui.update(player)
         end
     end
     local status = root.frame.status_flow
-    root.frame.switch_flow.is_group_controller.state = interface.controller
+    root.frame.switch_flow.checkbox_flow.group_controller_flow.is_group_controller.state = interface.controller
     local reactor = interface.reactor
+    if not root.frame.update_rate_flow.tags.exists then
+        if interface.update_rate then
+            interface_gui.create_update_rate_flow(root)
+        end
+    end
     if reactor then
         if interface.input then
             if reactor.need_fuel > 0 then
@@ -323,7 +418,7 @@ function interface_gui.update(player)
         status.status_label.caption = {"nuclearcraft.no-reactor"}
     end
     if not root.frame.circuit_flow.tags.exists then
-        if root.frame.switch_flow.is_group_controller.state then
+        if root.frame.switch_flow.checkbox_flow.group_controller_flow.is_group_controller.state then
             interface_gui.create_circuit_flow(root)
         end
     end
@@ -433,6 +528,20 @@ function interface_gui.player_clicked_gui(event, player)
             interface_gui.destroy_circuit_flow(root)
             Rods.unset_interface_group(interface)
         end
+    elseif event.element.name == "is_update_controller" then
+        local interface = storage.interfaces[root_tags_id(root)]
+        if event.element.state then
+            if interface.reactor then
+                interface.update_rate = interface.reactor.update_rate
+            else
+                interface.update_rate = Rods.deafult_update_rate
+            end
+            interface_gui.create_update_rate_flow(root)
+            root.frame.update_rate_flow.buttons.update_rate_textbox.text = interface_gui.rate_as_str(interface)
+        else
+            interface.update_rate = nil
+            interface_gui.destroy_update_rate_flow(root)
+        end
     elseif event.element.name == "group_confirm" then
         local interface = storage.interfaces[root_tags_id(root)]
         local worked = interface_gui.confirm_text(root, root.frame.circuit_flow.buttons.group_selector_textbox, player)
@@ -443,6 +552,16 @@ function interface_gui.player_clicked_gui(event, player)
             player.create_local_flying_text{text={"nuclearcraft.groupid-in-use-ignored"}, create_at_cursor=true}
         end
         Rods.set_interface_group(interface, root.frame.circuit_flow.tags.cached_groupid --[[@as integer]])
+    elseif event.element.name == "rate_confirm" then
+        local interface = storage.interfaces[root_tags_id(root)]
+        local worked, rate = interface_gui.confirm_rate(root, root.frame.update_rate_flow.buttons.update_rate_textbox, player)
+        if not worked or not rate then
+            return
+        end
+        interface.update_rate = rate
+        if interface.reactor then
+            Rods.set_reactor_update_rate(interface.reactor, rate)
+        end
     elseif event.element.name == "cyr-debug-reactor-explode" then
         local interface = storage.interfaces[root_tags_id(root)]
         if not interface.reactor then
@@ -499,6 +618,18 @@ function interface_gui.group_as_str(interface)
     end
 end
 
+---@param interface Interface
+---@return string
+function interface_gui.rate_as_str(interface)
+    if interface.reactor then
+        return tostring(interface.reactor.update_rate).." Hz"
+    end
+    if interface.update_rate then
+        return tostring(interface.update_rate).." Hz"
+    end
+    return Rods.deafult_update_rate.." Hz"
+end
+
 ---@param root LuaGuiElement
 ---@param element LuaGuiElement
 ---@param player LuaPlayer
@@ -522,6 +653,45 @@ function interface_gui.confirm_text(root, element, player)
     return true
 end
 
+---@param new_rate int
+function interface_gui.on_update_rate_changed(new_rate)
+    for _, player in pairs(game.connected_players) do
+        local root = player.gui.relative[interface_gui.root]
+        if not root or not root.tags or not root.tags.id then
+            goto continue
+        end
+        if not root.frame.update_rate_flow.tags.exists then
+            goto continue
+        end
+        root.frame.update_rate_flow.buttons.update_rate_textbox.text = tostring(new_rate).." Hz"
+        ::continue::
+    end
+end
+
+---@param root LuaGuiElement
+---@param element LuaGuiElement
+---@param player LuaPlayer
+---@return boolean, int?
+function interface_gui.confirm_rate(root, element, player)
+    local interface = storage.interfaces[root_tags_id(root)]
+    local stripped = element.text:lower():gsub("hz", ""):gsub(" ", "")
+    local rate = tonumber(stripped)
+    if not rate then
+        player.play_sound{path="utility/cannot_build"}
+        player.create_local_flying_text{text={"nuclearcraft.not-a-number"}, create_at_cursor=true}
+        root.frame.update_rate_flow.buttons.update_rate_textbox.text = interface_gui.rate_as_str(interface)
+        return false
+    end
+    if not Rods.verify_update_rate(rate) then
+        player.play_sound{path="utility/cannot_build"}
+        player.create_local_flying_text{text={"nuclearcraft.invalid-update-rate"}, create_at_cursor=true}
+        root.frame.update_rate_flow.buttons.update_rate_textbox.text = interface_gui.rate_as_str(interface)
+        return false
+    end
+    root.frame.update_rate_flow.buttons.update_rate_textbox.text = stripped.." Hz"
+    return true, rate
+end
+
 ---@param event EventData.on_gui_confirmed
 ---@param player LuaPlayer
 function interface_gui.on_gui_confirmed(event, player)
@@ -531,6 +701,8 @@ function interface_gui.on_gui_confirmed(event, player)
     end
     if event.element.name == "group_selector_textbox" then
         interface_gui.confirm_text(root, event.element, player)
+    elseif event.element.name == "update_rate_textbox" then
+        interface_gui.confirm_rate(root, event.element, player)
     end
 end
 

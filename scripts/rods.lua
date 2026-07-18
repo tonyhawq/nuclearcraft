@@ -1413,6 +1413,7 @@ function rods.create_reactor(source, iteration)
         connectors = {},
         position = TOVEC2(source.entity.position),
         valid = true,
+        update_rate = source.update_rate or rods.deafult_update_rate,
         force = source.entity.force --[[@as LuaForce]]
     } --[[@as Reactor]]
     rods.add_connector_to_reactor[source.type](storage.connectors[source.connector.unit_number --[[@as int]]], reactor)
@@ -1441,12 +1442,52 @@ function rods.create_reactor(source, iteration)
     end
     rods.create_affectors(reactor)
     storage.reactors[reactor.id] = reactor
+    rods.set_reactor_update_rate(reactor, reactor.update_rate)
+    return true
+end
+
+rods.minimum_update_rate = 1
+rods.maximum_update_rate = 30
+
+---@param rate number?
+---@return boolean
+function rods.verify_update_rate(rate)
+    if not rate then
+        return false
+    end
+    if math.floor(rate) ~= math.ceil(rate) then
+        return false
+    end
+    if rate < rods.minimum_update_rate then
+        return false
+    end
+    if rate > rods.maximum_update_rate then
+        return false
+    end
+    return true
+end
+
+rods.deafult_update_rate = 1
+
+---@param reactor Reactor
+---@param rate int
+function rods.set_reactor_update_rate(reactor, rate)
+    if not rods.verify_update_rate(rate) then
+        error("Attemtped to call rods.set_reactor_update_rate with a bad update rate")
+    end
+    for _, interface in pairs(reactor.interfaces) do
+        if interface.update_rate then
+            interface.update_rate = rate
+            InterfaceGUI.on_update_rate_changed(rate)
+        end
+    end
     local fuel_rods = table_size(reactor.fuel_rods)
+    reactor.add_score = math.max(fuel_rods, 1) / (60 / rate)
+
+    -- UNUSED
     local control_rods = table_size(reactor.control_rods)
-    reactor.add_score = math.max(fuel_rods, 1) / 60
     reactor.add_cscore = math.max(control_rods, 1) / 15
     reactor.add_iscore = math.max(table_size(reactor.controllers), 1) / 15
-    return true
 end
 
 ---@param entity LuaEntity
