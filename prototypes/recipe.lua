@@ -31,6 +31,20 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "cyr-low-temperature-heat-exchanger",
+        enabled = false,
+        main_product = "cyr-low-temperature-heat-exchanger",
+        ingredients = {
+            {type="item", name="steel-plate", amount=20},
+            {type="item", name="copper-plate", amount=50},
+            {type="item", name="pipe", amount=10},
+        },
+        results = {
+            {type="item", name="cyr-low-temperature-heat-exchanger", amount=1}
+        }
+    },
+    {
+        type = "recipe",
         name = "fuel-rod",
         enabled = false,
         main_product = "fuel-rod",

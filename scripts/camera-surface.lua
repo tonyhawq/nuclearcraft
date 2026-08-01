@@ -61,7 +61,7 @@ end
 
 function csurf.on_load()
     for name, graph in pairs(storage.graphs) do
-        csurf.functions_by_graph_name[name] = safeload(graph.func)
+        csurf.functions_by_graph_name[name] = Formula.load_formula(graph.func)
     end
 end
 
@@ -280,7 +280,7 @@ function csurf.get_or_create_graph(cfg)
         else
             zoom = px_width / (width * 32)
         end
-        local loaded = safeload(func)
+        local loaded = Formula.load_formula(func)
         local return_count = table_size({loaded(table.unpack(args))})
         local x_axis_line = rendering.draw_line{surface=surf, from={origin.x-0.1,origin.y}, to={x=base.x+width, y=origin.y}, color={255, 255, 255}, width=line_width}
         local y_axis_line = rendering.draw_line{surface=surf, from={origin.x,origin.y+0.1}, to={x=origin.x, y=base.y-height}, color={255, 255, 255}, width=line_width}
@@ -625,6 +625,9 @@ function csurf.get_or_create_structure(structure_name, structure)
                 entities,
                 surf.create_entity{position={pos.x + (opos.x or opos[1] or 0), pos.y + (opos.y or opos[2] or 0)}, name=obj.name or obj[1], force="neutral"}
                 )
+        end
+        if structure.on_created then
+            structure.on_created(entities)
         end
         storage.cameras_by_structure[structure_name] = {position={pos.x + 0.5, pos.y + 0.5}, entities = entities, zoom=1.5 / (width ^ 0.5)}
         storage.current_camera_x = storage.current_camera_x + math.abs(minx) + csurf.structure_increment

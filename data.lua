@@ -38,7 +38,76 @@ apply_flags(heat_pipe)
 apply_flags(connector)
 apply_flags(circuit_interface)
 data:extend({heat_interface, heat_pipe, connector, circuit_interface})
-
+data:extend({{
+    type = "sprite",
+    name = "cyr-yellow-selector-32x32",
+    filename = "__core__/graphics/cursor-boxes-32x32.png",
+    x = 0,
+    y = 0,
+    width = 64,
+    height = 64
+}})
+data:extend({{
+    type = "sprite",
+    name = "cyr-red-selector-32x32",
+    filename = "__core__/graphics/cursor-boxes-32x32.png",
+    x = 64,
+    y = 0,
+    width = 64,
+    height = 64
+}})
+data:extend({{
+    type = "sprite",
+    name = "cyr-blue-selector-32x32",
+    filename = "__core__/graphics/cursor-boxes-32x32.png",
+    x = 64 * 2,
+    y = 0,
+    width = 64,
+    height = 64
+}})
+data:extend({{
+    type = "sprite",
+    name = "cyr-green-selector-32x32",
+    filename = "__core__/graphics/cursor-boxes-32x32.png",
+    x = 64 * 3,
+    y = 0,
+    width = 64,
+    height = 64
+}})
+data:extend({{
+    type = "sprite",
+    name = "cyr-mono-selector-32x32",
+    filename = "__core__/graphics/cursor-boxes-32x32.png",
+    x = 64 * 4,
+    y = 0,
+    width = 64,
+    height = 64
+}})
+data:extend({{
+    type = "sprite",
+    name = "cyr-alert-no-reactor",
+    filename = "__control-your-rods__/graphics/icons/no-reactor.png",
+    width = 64,
+    height = 64
+}})
+data:extend({
+    {
+        type = "custom-input",
+        key_sequence = "",
+        linked_game_control = "copy-entity-settings",
+        action = "lua",
+        name = "cyroverride-copy-entity-settings"
+    }
+})
+data:extend({
+    {
+        type = "custom-input",
+        key_sequence = "",
+        linked_game_control = "paste-entity-settings",
+        action = "lua",
+        name = "cyroverride-pes"
+    }
+})
 
 require("prototypes.projectiles")
 require("prototypes.entity")

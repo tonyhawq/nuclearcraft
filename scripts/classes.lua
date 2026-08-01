@@ -9,9 +9,15 @@
 
 ---@class (exact) ReactorOwnedObject: IdentifiedObject
 ---@field reactor Reactor?
+---@field disable_flasher boolean?
 ---@field entity LuaEntity
 ---@field flasher LuaRenderObject?
 ---@field type string
+
+---@alias dir 1|2|3|4
+
+---@class (exact) RenderedHoveredThings
+---@field objects LuaRenderObject[]
 
 ---@class (exact) FuelCharacteristic
 ---@field flux NeutronOutputFormula
@@ -101,7 +107,9 @@
 ---@field wants_max number
 ---@field type "fuel"
 ---@field fuel Fuel?
+---@field visualization_mode "none"|"simple"|"complex"
 ---@field affects Affects[][]
+---@field neutron_paths table<dir, NeutronPath>
 ---@field power number
 ---@field fast_coeff number
 ---@field slow_coeff number
@@ -133,6 +141,13 @@
 ---@field ffsig SignalID
 ---@field dfsig SignalID
 ---@field networked boolean
+
+---@class (exact) HoverSettings
+---@field enable_controlrod bool
+---@field enable_reflector bool
+---@field enable_interface bool
+---@field enable_fuelrod bool
+---@field bounces int
 
 ---@class (exact) ControlRod: ReactorOwnedObject
 ---@field type "control"
@@ -199,6 +214,22 @@
 ---@field from Interface
 ---@field count number
 ---@field inventory LuaInventory
+
+---@class (exact) NeutronPath.Node
+---@field type "control"|"fuel"|"reflector"|"moderator"
+---@field rod FuelRod|ControlRod|Moderator|Reflector
+
+---@class (exact) NeutronPath
+---@field nodes NeutronPath.Node[]
+
+---@class (exact) NeutronPathState
+---@field fast_width number
+---@field slow_width number
+---@field from Vec2
+---@field slow_offset Vec2
+---@field fast_offset Vec2
+---@field fast_from Vec2?
+---@field slow_from Vec2?
 
 ---@class (exact) Reactor
 ---@field update_rate int
@@ -369,6 +400,7 @@
 ---@class (exact) Structure
 ---@field prefab_name string
 ---@field entities table<any, Structure.Entity>
+---@field on_created fun(entities: LuaEntity[])?
 
 ---@class (exact) Camera
 ---@field entities table<any, LuaEntity>?
@@ -386,6 +418,7 @@
 
 ---@namespace CYR
 ---@class (exact) Storage 
+---@field hovered_things table<int, RenderedHoveredThings>
 ---@field debug boolean?
 ---@field reactors table<int, Reactor>
 ---@field camera_surface LuaSurface?

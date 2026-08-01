@@ -6,9 +6,31 @@ explorer.natural_height = 900
 explorer.camera_natural_height = 700
 explorer.camera_minimal_height = 150
 
+---@param ent LuaEntity?
+local function disable_flash_on(ent)
+    if not ent then
+        return
+    end
+    local id = script.register_on_object_destroyed(ent)
+    local obj = Rods.get_any_ReactorOwnedObject(id)
+    if not obj then
+        return
+    end
+    Rods.disable_flasher(obj)
+end
+
 ---@type Structure
 explorer.reactor_structure = {
     prefab_name = "ReactorStructure",
+    on_created = function (entities)
+        for _, entity in pairs(entities) do
+            local id = script.register_on_object_destroyed(entity)
+            local obj = Rods.get_any_ReactorOwnedObject(id)
+            if obj then
+                Rods.disable_flasher(obj) 
+            end
+        end
+    end,
     entities = {
         {"moderator-rod", {-1, -3}},
         {"fuel-rod", {-2, -3}},
@@ -762,6 +784,7 @@ function explorer.fuel_rod_tab(root)
         position = Cameras.get_or_create("fuel-rod").position,
         zoom = Cameras.get_or_create("fuel-rod").zoom,
      --[[@as LuaGuiElement.add_param.base]]})
+    disable_flash_on(Cameras.get_or_create("fuel-rod").entity)
     local footer_flow = explorer.create_footer_flow(root)
 
     footer_flow.add{
@@ -851,6 +874,7 @@ function explorer.control_rod_tab(root)
         position = Cameras.get_or_create("control-rod").position,
         zoom = Cameras.get_or_create("control-rod").zoom,
     } --[[@as LuaGuiElement.add_param.base]])
+    disable_flash_on(Cameras.get_or_create("control-rod").entity)
     local footer_flow = explorer.create_footer_flow(root)
     footer_flow.add{
         type = "label",
@@ -920,6 +944,7 @@ function explorer.moderator_tab(root)
         position = Cameras.get_or_create("moderator-rod").position,
         zoom = Cameras.get_or_create("moderator-rod").zoom,
     } --[[@as LuaGuiElement.add_param.base]]
+    disable_flash_on(Cameras.get_or_create("moderator-rod").entity)
     camera.style.horizontally_stretchable = true
     camera.style.vertically_stretchable = true
     camera.style.natural_height = explorer.camera_natural_height
@@ -964,6 +989,7 @@ function explorer.reflector_tab(root)
         position = Cameras.get_or_create("reflector-rod").position,
         zoom = Cameras.get_or_create("reflector-rod").zoom,
     } --[[@as LuaGuiElement.add_param.base]]
+    disable_flash_on(Cameras.get_or_create("reflector-rod").entity)
     camera.style.horizontally_stretchable = true
     camera.style.vertically_stretchable = true
     camera.style.natural_height = explorer.camera_natural_height
@@ -1170,6 +1196,7 @@ function explorer.interface_tab(root)
         position = Cameras.get_or_create("reactor-interface").position,
         zoom = Cameras.get_or_create("reactor-interface").zoom,
     } --[[@as LuaGuiElement.add_param.base]]
+    disable_flash_on(Cameras.get_or_create("reactor-interface").entity)
     camera.style.horizontally_stretchable = true
     camera.style.vertically_stretchable = true
     camera.style.natural_height = explorer.camera_natural_height

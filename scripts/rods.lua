@@ -228,7 +228,9 @@ function rods.on_fuel_rod_built(entity, tags)
         interface = interface,
         csection = section,
         connector = connector,
+        neutron_paths = {{nodes={}}, {nodes={}}, {nodes={}}, {nodes={}}},
         reactor = nil,
+        visualization_mode = "simple",
         id = id,
         base_fast_flux = 0,
         base_slow_flux = 0,
@@ -1558,7 +1560,7 @@ function rods.verify_update_rate(rate)
     return true
 end
 
-rods.deafult_update_rate = 1
+rods.deafult_update_rate = 5
 
 ---@param reactor Reactor
 ---@param rate int
@@ -1606,33 +1608,33 @@ function rods.find_in_line(config)
     local found = {}
     local bounces = 0
     for i = 1, config.length --[[@as integer]] do
-    x = x + dx
-    y = y + dy
-    local position = {x,y}
-    local entities = surface.find_entities_filtered{position=position, name=rods.connector_name}
-    local entity = entities[1]
-    if entity then
-        if config.condition and config.condition(entity) then
-            break
-        end
-        local reflector = rods.owns_reflector(entity)
-        if reflector then
-            if bounces >= reflector.bounce_limit then
+        x = x + dx
+        y = y + dy
+        local position = {x,y}
+        local entities = surface.find_entities_filtered{position=position, name=rods.connector_name}
+        local entity = entities[1]
+        if entity then
+            if config.condition and config.condition(entity) then
                 break
             end
-            angle = angle + math.pi
-            dx = math.sin(angle)
-            dy = math.cos(angle)
-            config.length = math.min(config.length, reflector.reflection_distance + i)
-            bounces = bounces + 1
+            local reflector = rods.owns_reflector(entity)
+            if reflector then
+                if bounces >= reflector.bounce_limit then
+                    break
+                end
+                angle = angle + math.pi
+                dx = math.sin(angle)
+                dy = math.cos(angle)
+                config.length = math.min(config.length, reflector.reflection_distance + i)
+                bounces = bounces + 1
+            end
+            local connector = storage.connectors[entity.unit_number --[[@as int]]]
+            found[i] = connector
         else
-            found[i] = storage.connectors[entity.unit_number --[[@as int]]]
+            break
         end
-    else
-        break
     end
-end
-return found
+    return found
 end
 
 function rods.shallow_copy(tabl)
@@ -1681,6 +1683,9 @@ function rods.create_affectors(reactor)
         rod.base_efficiency = 1
         rod.affects = {}
         for i = 1, 4 do
+            ---@type NeutronPath
+            local path = {nodes={}}
+            rod.neutron_paths[i] = path
             rod.affects[i] = {}
             local visited_control_rods = {}
             local visited_moderators = {}
@@ -1695,15 +1700,22 @@ function rods.create_affectors(reactor)
                     goto continue
                 end
                 if owner.type == "fuel" then
+                    table.insert(path.nodes, {type="fuel", rod=owner})
                     ---@cast owner FuelRod
                     if distance(owner.entity.position --[[@as Vec2]], rod.entity.position --[[@as Vec2]]) <= owner.affectable_distance then
-                        table.insert(affects, {affects=owner, control_rods=visited_control_rods, conversion=rods.get_moderation_from_moderators(visited_moderators)}--[[@as Affects]])
+                        table.insert(affects, {
+                            affects=owner,
+                            control_rods=visited_control_rods,
+                            conversion=rods.get_moderation_from_moderators(visited_moderators),
+                            }--[[@as Affects]])
                         visited_control_rods = {}
                     end
                 elseif owner.type == "control" then
+                    table.insert(path.nodes, {type="control", rod=owner})
                     ---@cast owner ControlRod
                     table.insert(visited_control_rods, owner)
                 elseif owner.type == "mod" then
+                    table.insert(path.nodes, {type="moderator", rod=owner})
                     ---@cast owner Moderator
                     table.insert(visited_moderators, owner)
                 elseif owner.type == "source" then
@@ -1712,6 +1724,8 @@ function rods.create_affectors(reactor)
                         rod.base_slow_flux = rod.base_slow_flux + owner.slow_flux
                         rod.base_fast_flux = rod.base_fast_flux + owner.fast_flux
                     end
+                elseif owner.type == "reflector" then
+                    table.insert(path.nodes, {type="reflector", rod=owner})
                 end
                 ::continue::
             end
@@ -1748,6 +1762,27 @@ function rods.deactivate_fuel_rod(rod)
     rods.clear_circuits(rod)
 end
 
+---@param id int
+---@return ReactorOwnedObject?
+function rods.get_any_ReactorOwnedObject(id)
+    local keys = {"rods", "interfaces", "moderators", "reflectors", "connector_rods"}
+    for _, k in pairs(keys) do
+        if storage[k][id] then
+            return storage[k][id]
+        end
+    end
+    return nil
+end
+
+---@param obj ReactorOwnedObject
+function rods.disable_flasher(obj)
+    obj.disable_flasher = true
+    if obj.flasher then
+        obj.flasher.destroy()
+        obj.flasher = nil
+    end
+end
+
 ---@param obj ReactorOwnedObject
 ---@param reactor Reactor?
 function rods.set_reactor(obj, reactor)
@@ -1762,13 +1797,15 @@ function rods.set_reactor(obj, reactor)
         if not obj.entity.valid then
             return
         end
-        obj.flasher = rendering.draw_rectangle{
-            color={255, 0, 0, 64},
-            left_top=TOMP(TOVEC2(obj.entity.bounding_box.left_top)),
-            right_bottom=TOMP(TOVEC2(obj.entity.bounding_box.right_bottom)),
+        if obj.disable_flasher then
+            return
+        end
+        obj.flasher = rendering.draw_sprite{
+            x_scale = 0.3,
+            y_scale = 0.3,
+            sprite = "cyr-alert-no-reactor",
             surface = obj.entity.surface,
-            filled = false,
-            width = 2,
+            target = obj.entity.position,
             blink_interval = 45,
             only_in_alt_mode = true
         }
@@ -1791,7 +1828,7 @@ function rods.destroy_reactor(reactor)
         if rod.reactor and rod.reactor.valid then
             if rod.reactor.id ~= reactor.id then
                 -- this should never happen. it has happened on this save. ???
-                game.print("Destroying rod has revealed duplicate reactor fields", {skip=defines.print_skip.never})
+                WARN("Destroying rod has revealed duplicate reactor fields. Rod reactor is located at "..TOGPSTAG(rod.reactor.position).." and owning reactor is located at "..TOGPSTAG(reactor.position))
                 rods.on_configuration_changed("called")
                 rods.destroy_reactor(rod.reactor)
             end
@@ -1819,6 +1856,12 @@ function rods.destroy_reactor(reactor)
     end
     for _, controller in pairs(reactor.controllers) do
         clear_reactor_from(controller)
+    end
+    for _, connector in pairs(reactor.connectors) do
+        if connector.owner.reactor then
+            log("While destroying a reactor, a connector had an owner that did not clear it's reactor field by itself. Connector owner type is "..tostring(connector.owner.type))
+            clear_reactor_from(connector.owner)
+        end
     end
     reactor.fuel_rods = {}
     reactor.control_rods = {}
@@ -2150,6 +2193,25 @@ end
 function rods.on_paste_control_rod(from, to)
     to.useg = from.useg
     to.group = from.group
+end
+
+---@param player LuaPlayer
+function rods.on_paste_entity_settings(player)
+    if not player.entity_copy_source then
+        return
+    end
+    local selected = player.selected
+    if not selected then
+        return
+    end
+    local source = player.entity_copy_source
+    if rods.interface_name == source.name and rods.control_rods[selected.name] then
+        rods.on_paste(source, selected)
+    end
+end
+
+---@param player LuaPlayer
+function rods.on_copy_entity_settings(player)
 end
 
 ---@param from_ent LuaEntity

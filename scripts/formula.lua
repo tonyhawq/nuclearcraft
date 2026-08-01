@@ -34,7 +34,8 @@ local function add_libs(chunk)
     local function dtdiv(a, b)
         return a / (b ^ _dt)
     end
-    ]]..(chunk:gsub("(return%s+function%s*%b())(%s+)","%1%2            _dt = dt\n", 1))
+    ]]..chunk
+    -- ..(chunk:gsub("(return%s+function%s*%b())(%s+)","%1%2            _dt = dt\n", 1))
 end
 
 ---@type table<string, FuelCharacteristic>
@@ -47,8 +48,8 @@ formula.characteristics = {
         power_str = [[return function (slow_flux, fast_flux)
             return slow_flux + fast_flux
         end]],
-        efficiency_str = [[return function (slow_flux, fast_flux, temperature)
-            return math.min(math.max(fast_flux + temperature / 200, 1), 15)
+        efficiency_str = [[local log = math.log return function (slow_flux, fast_flux, temperature)
+            return min(max(13.36 * log(temperature / 151, 10), max(0.1, temperature / 330)), 15)
         end]],
         flux = voidf,
         efficiency = voidf,
@@ -228,6 +229,12 @@ local function _safeload_nil(chunk)
     if not chunk then
         return nil
     end
+    return _safeload(chunk)
+end
+
+---@param chunk string
+---@return function
+function formula.load_formula(chunk)
     return _safeload(chunk)
 end
 

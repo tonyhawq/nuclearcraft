@@ -23,6 +23,7 @@ Remnants = require("__control-your-rods__.scripts.remnants")
 Cooling = require("__control-your-rods__.scripts.cooling-towers")
 Cameras = require("__control-your-rods__.scripts.camera-surface")
 Explorer = require("__control-your-rods__.scripts.formula-explorer")
+Hover = require("__control-your-rods__.scripts.hover")
 require("__control-your-rods__.scripts.remote")
 
 ---@type CYR.Storage
@@ -46,6 +47,7 @@ script.on_init(function()
     Remnants.setup()
     Cooling.setup()
     Cameras.setup()
+    Hover.setup()
 end)
 
 script.on_load(function ()
@@ -65,6 +67,7 @@ script.on_configuration_changed(function(event)
     Schedule.setup()
     Remnants.setup()
     Cooling.setup()
+    Hover.setup()
 end)
 
 script.on_event(defines.events.on_lua_shortcut, function (event)
@@ -170,6 +173,20 @@ end)
 script.on_event(defines.events.on_object_destroyed, function(event)
     Rods.on_destroyed(event)
     Cooling.on_destroyed(event)
+end)
+
+script.on_event(defines.events.on_selected_entity_changed, function(event)
+    Hover.on_selected_entity_changed(event)
+end)
+
+script.on_event("cyroverride-copy-entity-settings", function(event)
+    local player = game.players[event.player_index] ---@diagnostic disable-line
+    Rods.on_copy_entity_settings(player)
+end)
+
+script.on_event("cyroverride-pes", function(event)
+    local player = game.players[event.player_index] ---@diagnostic disable-line
+    Rods.on_paste_entity_settings(player)
 end)
 
 script.on_event(defines.events.on_entity_settings_pasted, function(event)

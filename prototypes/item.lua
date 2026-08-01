@@ -34,6 +34,19 @@ data:extend({
 data:extend({
     {
         type = "item",
+        name = "cyr-low-temperature-heat-exchanger",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/other/pre-heated-exchanger-item.png",
+            }
+        },
+        place_result = "cyr-low-temperature-heat-exchanger",
+        subgroup = "energy",
+        order = "f[nuclear-energy]-c[heat-exchanger]-b[low-temp]",
+        stack_size = 50,
+    },
+    {
+        type = "item",
         name = "fuel-rod",
         icons = {
             {

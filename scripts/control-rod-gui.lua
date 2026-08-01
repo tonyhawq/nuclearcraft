@@ -281,9 +281,14 @@ function rod_gui.player_clicked_gui(event, player)
             return
         end
         if not rod.reactor then
+            player.play_sound{path="utility/cannot_build"}
+            player.create_local_flying_text{text={"nuclearcraft.no-reactor"}, create_at_cursor=true}
             return
         end
-        if not Rods.group_id_exists(rod.reactor, root.frame.group_flow.settings_flow.tags.cached_groupid --[[@as integer]]) then
+        if not Rods.group_id_exists(rod.reactor, root.frame.group_flow.tags.cached_groupid --[[@as integer]]) then
+            player.play_sound{path="utility/cannot_build"}
+            player.create_local_flying_text{text={"nuclearcraft.no-group"}, create_at_cursor=true}
+            game.print("Reactor has insertions "..serpent.block(rod.reactor.insertions).." and groupid wanted is "..tostring(root.frame.group_flow.tags.cached_groupid))
             return
         end
         rod.group = root.frame.group_flow.tags.cached_groupid --[[@as integer]]

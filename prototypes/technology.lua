@@ -1,5 +1,11 @@
 local nuclear_power = data.raw.technology["nuclear-power"]
 nuclear_power.effects = nuclear_power.effects or {}
+for i, effect in pairs(nuclear_power.effects) do
+    if effect.recipe and effect.recipe == "heat-exchanger" then
+        table.insert(nuclear_power.effects, i, {type="unlock-recipe", recipe="cyr-low-temperature-heat-exchanger"})
+        break
+    end
+end
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="reactor-interface"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="fuel-rod"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="control-rod"})

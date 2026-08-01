@@ -439,3 +439,37 @@ data:extend({
     }
 })
 make_composite(data.raw.furnace["cooling-tower"])
+local lthe = table.deepcopy(data.raw.boiler["heat-exchanger"])
+lthe.name = "cyr-low-temperature-heat-exchanger"
+lthe.minable.result = "cyr-low-temperature-heat-exchanger" ---@diagnostic disable-line
+lthe.energy_source--[[@as LuaHeatEnergySourcePrototype]].min_working_temperature = 165
+lthe.target_temperature = 165
+lthe.pictures.north.structure.layers[1] = { ---@diagnostic disable-line
+  filename = "__control-your-rods__/graphics/other/hr-heatex-N-idle.png",
+  width = 269,
+  height = 221,
+  shift = util.by_pixel(-1.25, 5.25),
+  scale = 0.5
+}
+lthe.pictures.east.structure.layers[1] = { ---@diagnostic disable-line
+  filename = "__control-your-rods__/graphics/other/hr-heatex-E-idle.png",
+  width = 211,
+  height = 301,
+  shift = util.by_pixel(-1.75, 1.25),
+  scale = 0.5
+}
+lthe.pictures.south.structure.layers[1] = { ---@diagnostic disable-line
+  filename = "__control-your-rods__/graphics/other/hr-heatex-S-idle.png",
+  width = 260,
+  height = 201,
+  shift = util.by_pixel(4, 10.75),
+  scale = 0.5
+}
+lthe.pictures.west.structure.layers[1] = { ---@diagnostic disable-line
+  filename = "__control-your-rods__/graphics/other/hr-heatex-W-idle.png",
+  width = 196,
+  height = 273,
+  shift = util.by_pixel(1.5, 7.75),
+  scale = 0.5
+}
+data:extend({lthe})

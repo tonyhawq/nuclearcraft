@@ -47,3 +47,77 @@ function TOMP(...)
     end
     error("TOMP called with an unexpected number of arguments: "..tostring(argc)..", expected 1 or 2 arguments.")
 end
+
+---@param a SimplePos
+---@param b SimplePos
+---@return Vec2
+function VEC2ADD(a, b)
+    a = TOVEC2(a)
+    b = TOVEC2(b)
+    return {x=a.x + b.x, y=a.y + b.y}
+end
+
+---@param a SimplePos
+---@param b number
+---@return Vec2
+function VEC2MUL(a, b)
+    a = TOVEC2(a)
+    return {x=a.x*b, y=a.y*b}
+end
+
+---@param deg number
+function DEGTORAD(deg)
+    return deg * (math.pi / 180)
+end
+
+---@param rad number
+function RADTODEG(rad)
+    return rad * (180 / math.pi)
+end
+
+---@param color Color
+---@return Color
+function TORGBA255(color)
+    local new = {}
+    new.r = color[1] or color.r or 0
+    new.g = color[2] or color.g or 0
+    new.b = color[3] or color.b or 0
+    new.a = color[4] or color.a or 1
+    if new.r <= 1 and new.g <= 1 and new.b <= 1 and new.a <= 1 then
+        new.r = new.r * 255
+        new.g = new.g * 255
+        new.b = new.b * 255
+        new.a = new.a * 255
+    end
+    new[1] = nil
+    new[2] = nil
+    new[3] = nil
+    new[4] = nil
+    return new
+end
+
+---@param color Color
+---@return Color
+function TOPREMUL(color)
+    color = TORGBA255(color)
+    local r = color.r or 0
+    local g = color.g or 0
+    local b = color.b or 0
+    local a = color.a or 255
+    color.r = r * (a / 255)
+    color.g = g * (a / 255)
+    color.b = b * (a / 255)
+    return color
+end
+
+COLORS = {}
+
+---@param a number
+function COLORS.with_transparency(color, a)
+    local new = TORGBA255(color)
+    if a <= 1 then
+        a = a * 255
+    end
+    new.a = a
+    return TOPREMUL(new)
+end
