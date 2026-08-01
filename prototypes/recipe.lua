@@ -45,6 +45,49 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "cyr-high-temperature-heat-pipe",
+        enabled = false,
+        category = "crafting-with-fluid",
+        main_product = "cyr-high-temperature-heat-pipe",
+        ingredients = {
+            {type="item", name="heat-pipe", amount=1},
+            {type="item", name="low-density-structure", amount=1},
+            {type="fluid", name="lubricant", amount=5},
+        },
+        results = {
+            {type="item", name="cyr-high-temperature-heat-pipe", amount=1}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-high-temperature-heat-exchanger",
+        enabled = false,
+        main_product = "cyr-high-temperature-heat-exchanger",
+        ingredients = {
+            {type="item", name="heat-exchanger", amount=10},
+            {type="item", name="processing-unit", amount=20},
+            {type="item", name="low-density-structure", amount=10},
+        },
+        results = {
+            {type="item", name="cyr-high-temperature-heat-exchanger", amount=1}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-high-temperature-steam-turbine",
+        enabled = false,
+        main_product = "cyr-high-temperature-steam-turbine",
+        ingredients = {
+            {type="item", name="steam-turbine", amount=5},
+            {type="item", name="low-density-structure", amount=10},
+            {type="item", name="processing-unit", amount=10},
+        },
+        results = {
+            {type="item", name="cyr-high-temperature-steam-turbine", amount=1}
+        }
+    },
+    {
+        type = "recipe",
         name = "fuel-rod",
         enabled = false,
         main_product = "fuel-rod",

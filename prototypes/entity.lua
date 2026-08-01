@@ -1,5 +1,8 @@
 local mask = {layers={item=true, meltable=true, floor=true, car=true, water_tile=true, transport_belt=true, is_lower_object=true}}
 
+local hit_effects = require("__base__.prototypes.entity.hit-effects")
+local sounds = require("__base__.prototypes.entity.sounds")
+
 data:extend({
     {
         type = "constant-combinator",
@@ -473,3 +476,637 @@ lthe.pictures.west.structure.layers[1] = { ---@diagnostic disable-line
   scale = 0.5
 }
 data:extend({lthe})
+data:extend({
+    {
+        type = "generator",
+        name = "cyr-high-temperature-steam-turbine",
+        icon = "__Krastorio2Assets__/icons/entities/advanced-steam-turbine.png",
+        flags = {"placeable-neutral","player-creation"},
+        minable = {mining_time = 0.3, result = "cyr-high-temperature-steam-turbine"},
+        max_health = 300,
+        corpse = "steam-turbine-remnants",
+        dying_explosion = "steam-turbine-explosion",
+        alert_icon_shift = util.by_pixel(0, -12),
+        effectivity = 1,
+        fluid_usage_per_tick = 2,
+        maximum_temperature = 1500,
+        burns_fluid = false,
+        resistances =
+        {
+        {
+            type = "fire",
+            percent = 70
+        }
+        },
+        collision_box = {{-2, -3.8}, {2, 3.8}},
+        selection_box = {{-2, -4}, {2, 4}},
+        fluid_box =
+        {
+            volume = 200,
+            pipe_covers = pipecoverspictures(),
+            pipe_picture = assembler2pipepictures(),
+            pipe_connections =
+            {
+                { flow_direction = "input-output", direction = defines.direction.south, position = {-0.5, 3.5} },
+                { flow_direction = "input-output", direction = defines.direction.north, position = {-0.5, -3.5} }
+            },
+            production_type = "input",
+            filter = "steam",
+            minimum_temperature = 100.0
+        },
+        energy_source =
+        {
+            type = "electric",
+            usage_priority = "secondary-output"
+        },
+        horizontal_animation =
+        {
+            layers =
+            {
+                {
+                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-H.png",
+                    width = 469,
+                    height = 270,
+                    frame_count = 6,
+                    line_length = 2,
+                    run_mode = "backward",
+                    scale = 0.58,
+                    shift = util.by_pixel(0, -16)
+                },
+                {
+                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-mask-H.png",
+                    width = 469,
+                    height = 270,
+                    frame_count = 6,
+                    line_length = 2,
+                    tint = {156, 137, 104},
+                    run_mode = "backward",
+                    scale = 0.58,
+                    shift = util.by_pixel(0, -16)
+                },
+                {
+                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-sh-H.png",
+                    width = 514,
+                    height = 225,
+                    frame_count = 6,
+                    line_length = 3,
+                    draw_as_shadow = true,
+                    shift = util.by_pixel(16, 32),
+                    run_mode = "backward",
+                    scale = 0.5
+                }
+            }
+        },
+        vertical_animation =
+        {
+            layers =
+            {
+                {
+                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-V.png",
+                    width = 330,
+                    height = 500,
+                    frame_count = 6,
+                    line_length = 6,
+                    shift = util.by_pixel(0.0, 0.0),
+                    run_mode = "backward",
+                    scale = 0.54
+                },
+                {
+                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-mask-V.png",
+                    width = 330,
+                    height = 500,
+                    frame_count = 6,
+                    line_length = 6,
+                    tint = {156, 137, 104},
+                    shift = util.by_pixel(0.0, 0.0),
+                    run_mode = "backward",
+                    scale = 0.54
+                },
+                {
+                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-sh-V.png",
+                    width = 350,
+                    height = 425,
+                    frame_count = 6,
+                    line_length = 6,
+                    draw_as_shadow = true,
+                    shift = util.by_pixel(32,32),
+                    run_mode = "backward",
+                    scale = 0.5
+                }
+            }
+        },
+        smoke =
+        {
+            {
+                name = "turbine-smoke",
+                north_position = {2.0, -2.5},
+                east_position = {3.2, 1},
+                frequency = 10 / 32,
+                starting_vertical_speed = 0.08,
+                starting_frame_deviation = 60
+            }
+        },
+        impact_category = "metal-large",
+        open_sound = sounds.machine_open,
+        close_sound = sounds.machine_close,
+        working_sound =
+        {
+            sound =
+            {
+                filename = "__base__/sound/steam-turbine.ogg",
+                volume = 0.49,
+                modifiers = volume_multiplier("main-menu", 0.7),
+                speed_smoothing_window_size = 60,
+                advanced_volume_control = {attenuation = "exponential"},
+                audible_distance_modifier = 0.8,
+            },
+            match_speed_to_activity = true,
+            max_sounds_per_prototype = 3,
+            fade_in_ticks = 4,
+            fade_out_ticks = 20
+        },
+        perceived_performance = {minimum = 0.25, performance_to_activity_rate = 2.0},
+    },
+})
+local function _make_heat_pipe_pictures(path, name_prefix, data, draw_as_glow, tint)
+  local all_pictures = {}
+  local func = draw_as_glow and apply_heat_pipe_glow or function(t) return t end
+  for key, t in pairs(data) do
+    if t.empty then
+      all_pictures[key] = { priority = "extra-high", filename = "__core__/graphics/empty.png", width = 1, height = 1 }
+    else
+      local tile_pictures = {}
+      for i = 1, (t.variations or 1) do
+        local sprite = func
+        {
+          priority = "extra-high",
+          filename = path .. name_prefix .. "-" .. (t.name or string.gsub(key, "_", "-")) .. (t.ommit_number and ".png" or ("-" .. tostring(i) .. ".png")),
+          width = (t.width or 32) * 2,
+          height = (t.height or 32) * 2,
+          tint = tint,
+          scale = 0.5,
+          shift = t.shift
+        }
+        table.insert(tile_pictures, sprite)
+      end
+      all_pictures[key] = tile_pictures
+    end
+  end
+  return all_pictures
+end
+
+local ihp = table.deepcopy(data.raw["heat-pipe"]["heat-pipe"])
+ihp.name = "cyr-high-temperature-heat-pipe"
+ihp.minable.result = "cyr-high-temperature-heat-pipe" ---@diagnostic disable-line
+ihp.icons = {
+    {
+        icon = "__base__/graphics/icons/heat-pipe.png",
+        tint = {0.5, 1, 0.5},
+        icon_size = 64
+    }
+}
+ihp.heat_buffer.max_temperature = 2000
+ihp.heat_buffer.max_transfer = "2GW"
+ihp.connection_sprites = _make_heat_pipe_pictures("__base__/graphics/entity/heat-pipe/", "heat-pipe", ---@diagnostic disable-line
+    {
+      single = { name = "straight-vertical-single", ommit_number = true },
+      straight_vertical = { variations = 6 },
+      straight_horizontal = { variations = 6 },
+      corner_right_up = { name = "corner-up-right", variations = 6 },
+      corner_left_up = { name = "corner-up-left", variations = 6 },
+      corner_right_down = { name = "corner-down-right", variations = 6 },
+      corner_left_down = { name = "corner-down-left", variations = 6 },
+      t_up = {},
+      t_down = {},
+      t_right = {},
+      t_left = {},
+      cross = { name = "t" },
+      ending_up = {},
+      ending_down = {},
+      ending_right = {},
+      ending_left = {}
+    }, nil, {0.6, 0.9, 1})
+
+ihp.heat_glow_sprites = make_heat_pipe_pictures("__base__/graphics/entity/heat-pipe/", "heated", ---@diagnostic disable-line
+    {
+      single = { empty = true },
+      straight_vertical = { variations = 6 },
+      straight_horizontal = { variations = 6 },
+      corner_right_up = { name = "corner-up-right", variations = 6 },
+      corner_left_up = { name = "corner-up-left", variations = 6 },
+      corner_right_down = { name = "corner-down-right", variations = 6 },
+      corner_left_down = { name = "corner-down-left", variations = 6 },
+      t_up = {},
+      t_down = {},
+      t_right = {},
+      t_left = {},
+      cross = { name = "t" },
+      ending_up = {},
+      ending_down = {},
+      ending_right = {},
+      ending_left = {}
+    }, true)
+data:extend({ihp})
+data:extend({
+    {
+      type = "boiler",
+      name = "cyr-high-temperature-heat-exchanger",
+      icon = "__space-exploration-graphics__/graphics/icons/big-heat-exchanger.png",
+      icon_size = 64,
+      burning_cooldown = 20,
+      collision_box = {{-2.3,-2.3},{2.3,2.3}},
+      selection_box = {{-2.5,-2.5},{2.5,2.5}},
+      drawing_box_vertical_extension = 1.5,
+      corpse = "heat-exchanger-remnants",
+      dying_explosion = "heat-exchanger-explosion",
+      energy_consumption = "100MW",
+      energy_source = {
+        connections = {
+          {
+            direction = defines.direction.south,
+            position = {
+              x=0,
+              y=2
+            }
+          }
+        },
+        heat_glow = {
+          east = {
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-E-heated.png",
+            height = 62,
+            priority = "extra-high",
+            shift = {
+              -0.6875-1.5,
+              -0.375-0.5
+            },
+            width = 60
+          },
+          north = {
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-N-heated.png",
+            height = 70,
+            priority = "extra-high",
+            shift = {
+              0,
+              0.25+1
+            },
+            tint = {
+              b = 0.75,
+              g = 0.85,
+              r = 1
+            },
+            width = 38
+          },
+          south = {
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-S-heated.png",
+            height = 40,
+            priority = "extra-high",
+            shift = {
+              0,
+              -1.125-1
+            },
+            tint = nil,
+            width = 28
+          },
+          west = {
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-W-heated.png",
+            height = 64,
+            priority = "extra-high",
+            shift = {
+              0.625+1.5,
+              -0.375-0.5
+            },
+            width = 60
+          }
+        },
+        heat_picture = {
+          east = {
+            blend_mode = "additive",
+            filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/east_heated.png",
+            frame_count = 1,
+            line_length = 1,
+            width = 128,
+            height = 128,
+            shift = {-2,-0.5},
+            scale = 0.5,
+          },
+          north = {
+            blend_mode = "additive",
+            filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/north_heated.png",
+            frame_count = 1,
+            line_length = 1,
+            width = 64,
+            height = 160,
+            shift = {0,1.25},
+            scale = 0.5,
+          },
+          south = {
+            blend_mode = "additive",
+            filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/south_heated.png",
+            frame_count = 1,
+            line_length = 1,
+            width = 64,
+            height = 64,
+            shift = {0,-2.5},
+            scale = 0.5,
+          },
+          west = {
+            blend_mode = "additive",
+            filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/west_heated.png",
+            frame_count = 1,
+            line_length = 1,
+            width = 128,
+            height = 128,
+            shift = {2,-0.5},
+            scale = 0.5,
+          },
+        },
+        heat_pipe_covers = {
+          east = {
+            blend_mode = "additive",
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-endings-heated.png",
+            frame_count = 1,
+            height = 64,
+            priority = "high",
+            scale = 0.5,
+            width = 64,
+            x = 64,
+            y = 0
+          },
+          north = {
+            blend_mode = "additive",
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-endings-heated.png",
+            frame_count = 1,
+            height = 64,
+            priority = "high",
+            scale = 0.5,
+            width = 64,
+            x = 0,
+            y = 0
+          },
+          south = {
+            blend_mode = "additive",
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-endings-heated.png",
+            frame_count = 1,
+            height = 64,
+            priority = "high",
+            scale = 0.5,
+            width = 64,
+            x = 128,
+            y = 0
+          },
+          west = {
+            blend_mode = "additive",
+            filename = "__base__/graphics/entity/heat-exchanger/heatex-endings-heated.png",
+            frame_count = 1,
+            height = 64,
+            priority = "high",
+            scale = 0.5,
+            width = 64,
+            x = 192,
+            y = 0
+          }
+        },
+        max_temperature = 2000,
+        max_transfer = "1GW",
+        min_working_temperature = 1500,
+        minimum_glow_temperature = 350,
+        pipe_covers = pipecoverspictures(),
+        specific_heat = "1MJ",
+        type = "heat"
+      },
+      target_temperature = 1500,
+      fire = {},
+      fire_glow = {},
+      flags = {
+        "placeable-neutral",
+        "player-creation"
+      },
+      fluid_box = {
+        volume = 100 * 20,
+        filter = "water",
+        pipe_connections = {
+          {
+            position = {
+              -2,
+              1
+            },
+            flow_direction = "input-output",
+            direction = defines.direction.west,
+          },
+          {
+            position = {
+              2,
+              1
+            },
+            flow_direction = "input-output",
+            direction = defines.direction.east
+          }
+        },
+        pipe_covers = {
+          east = {
+            layers = {
+              {
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-east.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              },
+              {
+                draw_as_shadow = true,
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-east-shadow.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              }
+            }
+          },
+          north = {
+            layers = {
+              {
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-north.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              },
+              {
+                draw_as_shadow = true,
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-north-shadow.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              }
+            }
+          },
+          south = {
+            layers = {
+              {
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-south.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              },
+              {
+                draw_as_shadow = true,
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-south-shadow.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              }
+            }
+          },
+          west = {
+            layers = {
+              {
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-west.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              },
+              {
+                draw_as_shadow = true,
+                filename = "__base__/graphics/entity/pipe-covers/pipe-cover-west-shadow.png",
+                height = 128,
+                priority = "extra-high",
+                scale = 0.5,
+                width = 128
+              }
+            }
+          }
+        },
+        production_type = "input-output"
+      },
+      max_health = 250,
+      minable = {mining_time = 0.1, result = "cyr-high-temperature-heat-exchanger"},
+      mode = "output-to-separate-pipe",
+      output_fluid_box = {
+        volume = 100,
+        filter = "steam",
+        production_type = "output",
+        pipe_connections = {{position = {0, -2}, flow_direction = "output", direction = defines.direction.north}},
+        pipe_covers = pipecoverspictures(),
+      },
+      resistances = {{percent = 75, type = "fire"}},
+      pictures =
+      {
+        east = {
+            structure = {
+                layers = {
+                    {
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/east.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 384,
+                        height = 384,
+                        shift = {0,-0.5},
+                        scale = 0.5,
+                    },
+                    {
+                        draw_as_shadow = true,
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/east_shadow.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 512,
+                        height = 352,
+                        shift = {1,0.25},
+                        scale = 0.5,
+                    },
+                }
+            },
+        },
+        north = {
+            structure = {
+                layers = {
+                    {
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/north.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 384,
+                        height = 384,
+                        shift = {0,-0.5},
+                        scale = 0.5,
+                    },
+                    {
+                        draw_as_shadow = true,
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/north_shadow.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 512,
+                        height = 320,
+                        shift = {1.5,0.5},
+                        scale = 0.5,
+                    },
+                }
+            },
+        },
+        south = {
+            structure = {
+                layers = {
+                    {
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/south.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 384,
+                        height = 384,
+                        shift = {0,-0.5},
+                        scale = 0.5,
+                    },
+                    {
+                        draw_as_shadow = true,
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/south_shadow.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 512,
+                        height = 256,
+                        shift = {1.5,0.5},
+                        scale = 0.5,
+                    },
+                }
+            },
+        },
+        west = {
+            structure = {
+                layers = {
+                    {
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/west.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 384,
+                        height = 384,
+                        shift = {0,-0.5},
+                        scale = 0.5,
+                    },
+                    {
+                        draw_as_shadow = true,
+                        filename = "__space-exploration-graphics-3__/graphics/entity/big-heat-exchanger/west_shadow.png",
+                        frame_count = 1,
+                        line_length = 1,
+                        width = 448,
+                        height = 352,
+                        shift = {1,0.25},
+                        scale = 0.5,
+                    },
+                }
+            },
+        }
+    },
+    open_sound = sounds.machine_open,
+    close_sound = sounds.machine_close,
+    impact_category = "metal",
+    working_sound = {
+        fade_in_ticks = 10,
+        fade_out_ticks = 30,
+        max_sounds_per_type = 3,
+        sound = {
+        filename = "__base__/sound/boiler.ogg",
+        volume = 0.8
+        }
+    }
+    }
+})

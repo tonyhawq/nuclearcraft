@@ -398,13 +398,12 @@ function hover.draw_reflector(player, rod)
     ---@type RenderedHoveredThings    
     local thing = {objects={}}
     storage.hovered_things[player.index] = thing
-    local left_top = rod.entity.bounding_box.left_top
-    local right_bottom = rod.entity.bounding_box.right_bottom
+    local pos = TOVEC2(rod.position)
     ---@param x_offset number
     ---@param y_offset number
     local function draw_rectangle(x_offset, y_offset)
-        local lt = TOMP({x=TOVEC2(left_top).x + x_offset, y=TOVEC2(left_top).y + y_offset})
-        local rb = TOMP({x=TOVEC2(right_bottom).x + x_offset, y=TOVEC2(right_bottom).y + y_offset})
+        local lt = TOMP(VEC2ADD(pos, {x_offset - 0.5, y_offset - 0.5}))
+        local rb = TOMP(VEC2ADD(pos, {x_offset + 0.5, y_offset + 0.5}))
         return rendering.draw_rectangle{
             color=COLORS.with_transparency({128, 255, 128}, 0.25),
             left_top=lt,

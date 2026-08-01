@@ -24,7 +24,7 @@ heat_interface.heat_buffer.specific_heat = "0.5MJ"
 heat_interface.heat_buffer.default_temperature = 0
 heat_interface.heat_buffer.min_working_temperature = 0
 heat_interface.heat_buffer.max_temperature = 3000
-heat_interface.heat_buffer.max_transfer = "1GW"
+heat_interface.heat_buffer.max_transfer = "5GW"
 heat_interface.heat_buffer.min_temperature_gradient = 1
 heat_pipe.name = "nc-heat-pipe"
 heat_pipe.minable = nil
@@ -32,7 +32,7 @@ heat_pipe.heat_glow_sprites = nil
 heat_pipe.heat_buffer.specific_heat = "0.5MJ"
 heat_pipe.connection_sprites = nil
 heat_pipe.heat_buffer.max_temperature = 3000
-heat_pipe.heat_buffer.max_transfer = "1GW"
+heat_pipe.heat_buffer.max_transfer = "5GW"
 apply_flags(heat_interface)
 apply_flags(heat_pipe)
 apply_flags(connector)
@@ -106,6 +106,33 @@ data:extend({
         linked_game_control = "paste-entity-settings",
         action = "lua",
         name = "cyroverride-pes"
+    }
+})
+data:extend({
+    {
+        type = "sound",
+        name = "cyr-geiger",
+        filename = "__base__/sound/item/nuclear-inventory-move.ogg",
+        min_speed = 0.9,
+        max_speed = 1.1
+    }
+})
+data:extend({
+    {
+        type = "sound",
+        name = "cyr-fuel-rod",
+        filename = "__base__/sound/nuclear-reactor-2.ogg",
+        min_speed = 0.75,
+        max_speed = 1.25
+    }
+})
+data:extend({
+    {
+        type = "sound",
+        name = "cyr-beepy",
+        filename = "__base__/sound/combinator.ogg",
+        min_speed = 0.75,
+        max_speed = 1.25
     }
 })
 

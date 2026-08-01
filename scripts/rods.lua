@@ -54,6 +54,28 @@ rods.restricted_signal = {
     ["signal-each"] = "signal-each",
 }
 
+---@type SoundSpec
+rods.fuel_idle_sound = {
+    path = "cyr-fuel-rod",
+    duration_ticks = 500,
+}
+---@type SoundSpec
+rods.beepy_sound = {
+    path = "cyr-beepy-sound",
+    duration_ticks = 540,
+}
+
+---@param sound PlayingSound
+---@param frequency number?
+---@param volume number?
+local function update_sound(sound, frequency, volume)
+    local tick = game.tick
+    if tick >= sound.end_tick then
+        game.play_sound{path=sound.spec.path, volume_modifier=volume, position=sound.position}
+        sound.end_tick = tick + sound.spec.duration_ticks * (1 / math.max(frequency or 1, 0.1))
+    end
+end
+
 function rods.setup()
     storage.interpolation_tick = storage.interpolation_tick or 0
     storage.rods = storage.rods or {}
@@ -214,6 +236,7 @@ function rods.on_fuel_rod_built(entity, tags)
         power = 0,
         fast_coeff = spec.fast_cross_section,
         slow_coeff = spec.slow_cross_section,
+        idle_sound = {end_tick = 0, spec = rods.fuel_idle_sound, position=TOMP(entity.position)},
         cslow = 0,
         cfast = 0,
         fast_flux = 0,
@@ -323,6 +346,7 @@ function rods.on_control_rod_built(entity, tags)
         id = id,
         group = nil,
         useg = false,
+        beep_noise = {end_tick = 0, spec = rods.beepy_sound, position=TOMP(entity.position)},
         position = TOVEC2(entity.position),
     } --[[@as ControlRod]]
     rods.set_reactor(control_rod, nil)
@@ -1175,6 +1199,9 @@ function rods.update_fuel_rod(rod)
     local out_slow, out_fast = character.flux(in_slow, in_fast, temperature, dt)
     local power = character.power(out_slow, out_fast, temperature)
     local efficiency = character.efficiency(out_slow, out_fast, temperature)
+    local sound_freq = math.min(math.max(power / 40, 0.4), 1.5)
+    local sound_volume = math.min(math.max(power / 40, 0.1), 0.8)
+    update_sound(rod.idle_sound, sound_freq, sound_volume)
     local last_slow = rod.slow_flux
     local last_fast = rod.fast_flux
     rod.slow_flux = out_slow

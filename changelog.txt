@@ -3,11 +3,22 @@ Version: 0.3.0
 Date: 2026-1-23
   Changes:
     - Interfaces can be group controllers and I/O at the same time
+    - Default reactor update rate is 5hz
+    - Uranium efficiency is now logarithmic and solely based on temperature
   Bugfixes:
     - Interfaces now say either (input) or (output) on their label
     - Hopefully fixes invalid key to 'next' error
+    - Fixes some bugs with reactor interface GUI
+    - Copy-paste between interfaces and control rods works
+    - Fixes some nil references when updating fuel rod fuel
   Features:
+    - Adds working sounds to reactors
+    - Reactor interfaces can set the update rate of reactors from 1-60hz
+    - Disconnected reactor components show an alert
+    - Hovering over reactor components shows some information
+    - Adds low temperature heat exchanger
     - Rods remember their configuration when blueprinted or destroyed
+    - Adds connector rods that don't do anything, but can connect reactor components
 ---------------------------------------------------------------------------------------------------
 Version: 0.2.16
 Date: 2025-8-2

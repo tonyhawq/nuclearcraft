@@ -22,3 +22,7 @@ end
 table.insert(desc, {"nuclearcraft.newline-fuel-rod-shortcut"})
 
 fuel_rod.localised_description = desc
+
+if data.raw["heat-interface"]["ee-infinity-heat-pipe"] then
+    data.raw["heat-interface"]["ee-infinity-heat-pipe"].heat_buffer.max_temperature = 2000
+end

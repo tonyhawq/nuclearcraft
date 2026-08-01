@@ -7,6 +7,9 @@
     "description": "Nuclear overhaul: construct reactors with control, moderator and fuel rods. Prevent meltdown with labrythine circuit contraptions.",
     "homepage": "",
     "dependencies": [
-      "base >= 2.0"
+      "base >= 2.0",
+      "Krastorio2Assets",
+      "space-exploration-graphics",
+      "space-exploration-graphics-3"
     ]
   }

@@ -93,9 +93,19 @@
 ---@field heat_pipe LuaEntity
 ---@field type "connector_rod"
 
+---@class (exact) SoundSpec
+---@field path string
+---@field duration_ticks number
+
+---@class (exact) PlayingSound
+---@field spec SoundSpec
+---@field position MapPosition
+---@field end_tick number
+
 ---@class (exact) FuelRod: ReactorOwnedObject
 ---@field updated_at integer
 ---@field interpolated table<string, Interpolation>
+---@field idle_sound PlayingSound
 ---@field fuel_icon FuelIcon?
 ---@field has_minable boolean
 ---@field smoke_source LuaEntity?
@@ -151,6 +161,7 @@
 
 ---@class (exact) ControlRod: ReactorOwnedObject
 ---@field type "control"
+---@field beep_noise PlayingSound
 ---@field insertion number
 ---@field heat_pipe LuaEntity?
 ---@field entity LuaEntity

@@ -25,9 +25,15 @@ data:extend({
     },
     {
         type = "item-subgroup",
-        name = "reactor-infrastructure",
+        name = "heat-energy",
         group = "production",
         order = "bb",
+    },
+    {
+        type = "item-subgroup",
+        name = "reactor-infrastructure",
+        group = "production",
+        order = "bc",
     },
 })
 
@@ -41,10 +47,61 @@ data:extend({
             }
         },
         place_result = "cyr-low-temperature-heat-exchanger",
-        subgroup = "energy",
-        order = "f[nuclear-energy]-c[heat-exchanger]-b[low-temp]",
+        subgroup = "heat-energy",
+        order = "b-a",
         stack_size = 50,
     },
+})
+data.raw.item["heat-exchanger"].order = "b-b"
+data.raw.item["heat-pipe"].order = "a-a"
+data.raw.item["heat-pipe"].subgroup = "heat-energy"
+data.raw.item["heat-exchanger"].subgroup = "heat-energy"
+data:extend({
+    {
+        type = "item",
+        name = "cyr-high-temperature-heat-pipe",
+        icons = {
+            {
+                icon = "__base__/graphics/icons/heat-pipe.png",
+                tint = {0.5, 1, 0.5},
+                icon_size = 64
+            }
+        },
+        place_result = "cyr-high-temperature-heat-pipe",
+        subgroup = "heat-energy",
+        order = "a-b",
+        stack_size = 50,
+    },
+    {
+        type = "item",
+        name = "cyr-high-temperature-heat-exchanger",
+        icons = {
+            {
+                icon = "__space-exploration-graphics__/graphics/icons/big-heat-exchanger.png",
+            }
+        },
+        place_result = "cyr-high-temperature-heat-exchanger",
+        subgroup = "heat-energy",
+        order = "b-c",
+        stack_size = 50,
+    },
+    {
+        type = "item",
+        name = "cyr-high-temperature-steam-turbine",
+        icons = {
+            {
+                icon = "__Krastorio2Assets__/icons/entities/advanced-steam-turbine.png",
+            }
+        },
+        place_result = "cyr-high-temperature-steam-turbine",
+        subgroup = "heat-energy",
+        order = "c-b",
+        stack_size = 50,
+    },
+})
+data.raw.item["steam-turbine"].subgroup = "heat-energy"
+data.raw.item["steam-turbine"].order = "c-a"
+data:extend({
     {
         type = "item",
         name = "fuel-rod",

@@ -15,6 +15,43 @@ table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="connector-rod
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cooling-tower"})
 data:extend({
     {
+        prerequisites = {"utility-science-pack", "nuclear-power"},
+        type = "technology",
+        name = "nuclearcraft-high-temperature",
+        icons = {
+            {
+                icon = "__space-exploration-graphics__/graphics/technology/big-heat-exchanger.png",
+                icon_size = 128,
+            }
+        },
+        unit = {
+            count = 500,
+            time = 45,
+            ingredients = {
+                {"automation-science-pack", 1},
+                {"logistic-science-pack", 1},
+                {"chemical-science-pack", 1},
+                {"utility-science-pack", 1},
+            }
+        },
+        effects = {
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-high-temperature-heat-pipe",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-high-temperature-heat-exchanger",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-high-temperature-steam-turbine",
+            },
+        }
+    },
+})
+data:extend({
+    {
         prerequisites = {"nuclear-power"},
         type = "technology",
         name = "nuclearcraft-thorium",
