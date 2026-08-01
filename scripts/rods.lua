@@ -253,6 +253,7 @@ function rods.on_fuel_rod_built(entity, tags)
         fws = 2,
         sws = 2,
     } --[[@as FuelRod]]
+    rods.set_reactor(fuel_rod, nil)
     storage.rods[id] = fuel_rod
     fuel_rod.interface.set_heat_setting{mode="add", temperature=0}
     rods.create_connector(connector, fuel_rod)
@@ -322,6 +323,7 @@ function rods.on_control_rod_built(entity, tags)
         useg = false,
         position = TOVEC2(entity.position),
     } --[[@as ControlRod]]
+    rods.set_reactor(control_rod, nil)
     storage.rods[id] = control_rod
     rods.create_connector(connector, control_rod)
     if tags then
@@ -344,10 +346,13 @@ function rods.on_connector_rod_built(entity, _)
     local connector_rod = {
         connector = connector,
         id = id,
+        entity = entity,
         heat_pipe = heat_pipe,
         type = "connector_rod",
+        reactor = nil,
         position = TOVEC2(entity.position)
     }
+    rods.set_reactor(connector_rod, nil)
     storage.connector_rods[id] = connector_rod
     rods.create_connector(connector, connector_rod)
 end
@@ -379,6 +384,7 @@ function rods.on_interface_built(entity, tags)
         insertion = 0,
         position = TOVEC2(entity.position),
     } --[[@as Interface]]
+    rods.set_reactor(interface, nil)
     storage.interfaces[id] = interface
     rods.create_connector(connector, interface)
     if tags then
@@ -412,6 +418,7 @@ function rods.on_source_built(entity)
         penalty = spec.efficiency_penalty,
         position = TOVEC2(entity.position),
     } --[[@as Source]]
+    rods.set_reactor(source, nil)
     storage.rods[id] = source
     rods.create_connector(connector, source)
 end
@@ -437,10 +444,12 @@ function rods.on_reflector_built(entity)
         heat_pipe = pipe,
         connector = connector,
         id = id,
+        reactor = nil,
         reflection_distance = spec.reflection_distance,
         bounce_limit = spec.bounce_limit,
         position = TOVEC2(entity.position),
     } --[[@as Reflector]]
+    rods.set_reactor(reflector, nil)
     storage.reflectors[id] = reflector
     rods.create_connector(connector, reflector)
 end
@@ -466,9 +475,11 @@ function rods.on_moderator_built(entity)
         connector = connector,
         heat_pipe = pipe,
         id = id,
+        reactor = nil,
         conversion = spec.conversion,
         position = TOVEC2(entity.position),
     } --[[@as Moderator]]
+    rods.set_reactor(moderator, nil)
     storage.moderators[id] = moderator
     rods.create_connector(connector, moderator)
 end
@@ -600,6 +611,7 @@ function rods.on_destroyed(event)
     local id = event.registration_number
     if storage.rods[id] then
         local rod = storage.rods[id] --[[@as FuelRod|ControlRod|Source]]
+        rods.on_obj_destroyed(rod)
         if rod.fuel_icon then
             rods.unset_fuel_icon(rod --[[@as FuelRod]])
         end
@@ -634,6 +646,7 @@ function rods.on_destroyed(event)
         storage.rods[id] = nil
     elseif storage.connector_rods[id] then
         local rod = storage.connector_rods[id]
+        rods.on_obj_destroyed(rod)
         if rod.reactor then
             make_text(rod.reactor, rod.position)
             rods.destroy_reactor(rod.reactor)
@@ -651,6 +664,7 @@ function rods.on_destroyed(event)
         end
     elseif storage.reflectors[id] then
         local reflector = storage.reflectors[id] --[[@as Reflector]]
+        rods.on_obj_destroyed(reflector)
         if reflector.reactor then
             make_text(reflector.reactor, reflector.position)
             rods.destroy_reactor(reflector.reactor)
@@ -664,6 +678,7 @@ function rods.on_destroyed(event)
         storage.reflectors[id] = nil
     elseif storage.moderators[id] then
         local moderator = storage.moderators[id] --[[@as Moderator]]
+        rods.on_obj_destroyed(moderator)
         if moderator.reactor then
             make_text(moderator.reactor, moderator.position)
             rods.destroy_reactor(moderator.reactor)
@@ -677,6 +692,7 @@ function rods.on_destroyed(event)
         storage.moderators[id] = nil
     elseif storage.interfaces[id] then
         local interface = storage.interfaces[id] --[[@as Interface]]
+        rods.on_obj_destroyed(interface)
         if interface.reactor then
             make_text(interface.reactor, interface.position)
             rods.destroy_reactor(interface.reactor)
@@ -1307,7 +1323,7 @@ end
 rods.add_connector_to_reactor = {
     interface = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
-        connector.owner.reactor = reactor
+        rods.set_reactor(connector.owner, reactor)
         local interface = connector.owner
         ---@cast interface Interface
         if interface.input then
@@ -1324,32 +1340,32 @@ rods.add_connector_to_reactor = {
     end,
     control = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
-        connector.owner.reactor = reactor
+        rods.set_reactor(connector.owner, reactor)
         reactor.control_rods[connector.owner--[[@as ControlRod]].id] = connector.owner --[[@as ControlRod]]
     end,
     fuel = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
-        connector.owner.reactor = reactor
+        rods.set_reactor(connector.owner, reactor)
         reactor.fuel_rods[connector.owner--[[@as FuelRod]].id] = connector.owner --[[@as FuelRod]]
     end,
     source = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
-        connector.owner.reactor = reactor
+        rods.set_reactor(connector.owner, reactor)
         reactor.sources[connector.owner--[[@as Source]].id] = connector.owner --[[@as Source]]
     end,
     reflector = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
-        connector.owner.reactor = reactor
+        rods.set_reactor(connector.owner, reactor)
         reactor.reflectors[connector.owner--[[@as Reflector]].id] = connector.owner --[[@as Reflector]]
     end,
     mod = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
-        connector.owner.reactor = reactor
+        rods.set_reactor(connector.owner, reactor)
         reactor.moderators[connector.owner --[[@as Moderator]].id] = connector.owner --[[@as Moderator]]
     end,
     connector_rod = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
-        connector.owner.reactor = reactor
+        rods.set_reactor(connector.owner, reactor)
     end,
 }
 
@@ -1550,15 +1566,16 @@ function rods.set_reactor_update_rate(reactor, rate)
     if not rods.verify_update_rate(rate) then
         error("Attemtped to call rods.set_reactor_update_rate with a bad update rate")
     end
-    for _, interface in pairs(reactor.interfaces) do
-        if interface.update_rate then
-            interface.update_rate = rate
-            InterfaceGUI.on_update_rate_changed(rate)
-        end
-    end
     local fuel_rods = table_size(reactor.fuel_rods)
     reactor.update_rate = rate
     reactor.add_score = math.max(fuel_rods, 1) / (60 / rate)
+
+    for _, interface in pairs(reactor.interfaces) do
+        if interface.update_rate then
+            interface.update_rate = rate
+            InterfaceGUI.on_update_rate_changed(reactor, interface, rate)
+        end
+    end
 
     -- UNUSED
     local control_rods = table_size(reactor.control_rods)
@@ -1731,6 +1748,41 @@ function rods.deactivate_fuel_rod(rod)
     rods.clear_circuits(rod)
 end
 
+---@param obj ReactorOwnedObject
+---@param reactor Reactor?
+function rods.set_reactor(obj, reactor)
+    if obj.flasher then
+        obj.flasher.destroy()
+    end
+    obj.flasher = nil
+    if reactor then
+        obj.reactor = reactor
+    else
+        obj.reactor = nil
+        if not obj.entity.valid then
+            return
+        end
+        obj.flasher = rendering.draw_rectangle{
+            color={255, 0, 0, 64},
+            left_top=TOMP(TOVEC2(obj.entity.bounding_box.left_top)),
+            right_bottom=TOMP(TOVEC2(obj.entity.bounding_box.right_bottom)),
+            surface = obj.entity.surface,
+            filled = false,
+            width = 2,
+            blink_interval = 45,
+            only_in_alt_mode = true
+        }
+    end
+end
+
+---@param obj ReactorOwnedObject
+function rods.on_obj_destroyed(obj)
+    if obj.flasher then
+        obj.flasher.destroy()
+    end
+    obj.flasher = nil
+end
+
 ---@param reactor Reactor
 function rods.destroy_reactor(reactor)
     reactor.valid = false
@@ -1744,7 +1796,7 @@ function rods.destroy_reactor(reactor)
                 rods.destroy_reactor(rod.reactor)
             end
         end
-        rod.reactor = nil
+        rods.set_reactor(rod, nil)
     end
     for _, rod in pairs(reactor.fuel_rods) do
         clear_reactor_from(rod)
@@ -1827,7 +1879,7 @@ function rods.has_required_fields_and_fix(rod)
     isnil(rod.requested_waste) then
         valid = false
         local reactor = rod.reactor
-        rod.reactor = nil
+        rods.set_reactor(rod, nil)
         rod.melted_down = false
         if rod.fuel then
             local entity = nil
@@ -2051,6 +2103,16 @@ function rods.on_paste_interface(from, to)
         if to.reactor then
             to.reactor.outputs[to.id] = nil
             to.reactor.inputs[to.id] = nil
+        end
+    end
+    to.controller = from.controller
+    to.group = from.group
+    if from.update_rate then
+        to.update_rate = from.update_rate
+        if to.reactor and to.reactor ~= from.reactor then
+            rods.set_reactor_update_rate(to.reactor, from.update_rate)
+        else
+            InterfaceGUI.on_update_rate_changed(to.reactor, to, from.update_rate)
         end
     end
 end

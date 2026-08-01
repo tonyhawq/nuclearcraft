@@ -655,8 +655,13 @@ function interface_gui.confirm_text(root, element, player)
     return true
 end
 
+---@param reactor Reactor?
+---@param interface Interface?
 ---@param new_rate int
-function interface_gui.on_update_rate_changed(new_rate)
+function interface_gui.on_update_rate_changed(reactor, interface, new_rate)
+    if not reactor and not interface then
+        error("Called interface_gui.on_update_rate_changed with a nil reactor and a nil interface") 
+    end
     for _, player in pairs(game.connected_players) do
         local root = player.gui.relative[interface_gui.root]
         if not root or not root.tags or not root.tags.id then
@@ -665,7 +670,16 @@ function interface_gui.on_update_rate_changed(new_rate)
         if not root.frame.update_rate_flow.tags.exists then
             goto continue
         end
-        root.frame.update_rate_flow.buttons.update_rate_textbox.text = tostring(new_rate).." Hz"
+        local this_interface = storage.interfaces[root_tags_id(root)]
+        if interface then
+            if this_interface == interface then
+                root.frame.update_rate_flow.buttons.update_rate_textbox.text = interface_gui.rate_as_str(this_interface)
+            end
+        elseif reactor then
+            if this_interface.reactor == reactor then
+                root.frame.update_rate_flow.buttons.update_rate_textbox.text = interface_gui.rate_as_str(this_interface)
+            end
+        end
         ::continue::
     end
 end

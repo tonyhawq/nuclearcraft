@@ -7,6 +7,12 @@
 ---@field id int
 ---@field position Vec2
 
+---@class (exact) ReactorOwnedObject: IdentifiedObject
+---@field reactor Reactor?
+---@field entity LuaEntity
+---@field flasher LuaRenderObject?
+---@field type string
+
 ---@class (exact) FuelCharacteristic
 ---@field flux NeutronOutputFormula
 ---@field flux_str string
@@ -75,13 +81,13 @@
 ---@field cache_time integer
 ---@field cache_val number
 
----@class (exact) ConnectorRod: IdentifiedObject
+---@class (exact) ConnectorRod: ReactorOwnedObject
 ---@field connector LuaEntity
 ---@field reactor Reactor?
 ---@field heat_pipe LuaEntity
 ---@field type "connector_rod"
 
----@class (exact) FuelRod: IdentifiedObject
+---@class (exact) FuelRod: ReactorOwnedObject
 ---@field updated_at integer
 ---@field interpolated table<string, Interpolation>
 ---@field fuel_icon FuelIcon?
@@ -128,7 +134,7 @@
 ---@field dfsig SignalID
 ---@field networked boolean
 
----@class (exact) ControlRod: IdentifiedObject
+---@class (exact) ControlRod: ReactorOwnedObject
 ---@field type "control"
 ---@field insertion number
 ---@field heat_pipe LuaEntity?
@@ -138,7 +144,7 @@
 ---@field useg boolean
 ---@field group int?
 
----@class (exact) Moderator: IdentifiedObject
+---@class (exact) Moderator: ReactorOwnedObject
 ---@field type "mod"
 ---@field conversion number
 ---@field heat_pipe LuaEntity?
@@ -146,7 +152,7 @@
 ---@field entity LuaEntity
 ---@field reactor Reactor?
 
----@class (exact) Source: IdentifiedObject
+---@class (exact) Source: ReactorOwnedObject
 ---@field type "source"
 ---@field connector LuaEntity?
 ---@field entity LuaEntity
@@ -156,7 +162,7 @@
 ---@field penalty number
 ---@field range number
 
----@class (exact) Reflector: IdentifiedObject
+---@class (exact) Reflector: ReactorOwnedObject
 ---@field type "reflector"
 ---@field entity LuaEntity
 ---@field connector LuaEntity?
@@ -165,7 +171,7 @@
 ---@field reflection_distance number
 ---@field bounce_limit number
 
----@class (exact) Interface: IdentifiedObject
+---@class (exact) Interface: ReactorOwnedObject
 ---@field type "interface"
 ---@field input boolean
 ---@field update_rate int?
