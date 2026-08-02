@@ -292,6 +292,7 @@ function rods.on_fuel_rod_built(entity, tags)
 end
 
 ---@param rod ReactorOwnedObject
+---@return boolean
 function rods.check_neighbors_for_autobuild(rod)
     local neighbors = rods.get_neighbors(rod.entity)
     for _, neighbor --[[@as LuaEntity]] in pairs(neighbors) do
@@ -302,13 +303,14 @@ function rods.check_neighbors_for_autobuild(rod)
                     if interface.autoassemble then
                         local success = rods.create_reactor(interface)
                         if success then
-                            return
+                            return true
                         end
                     end
                 end
             end
         end
     end
+    return false
 end
 
 ---@param interface Interface
@@ -414,8 +416,13 @@ end
 function rods.on_interface_built(entity, tags)
     local id = script.register_on_object_destroyed(entity)
     if storage.interfaces[id] then
+        local interface = storage.interfaces[id]
+        local was_autoassemble = interface.autoassemble
         if tags then
-            rods.load_rod_settings(storage.interfaces[id], tags)
+            rods.load_rod_settings(interface, tags)
+        end
+        if interface.autoassemble and not was_autoassemble then
+            local _ = Rods.create_reactor(interface)
         end
         return
     end
@@ -442,7 +449,9 @@ function rods.on_interface_built(entity, tags)
     if tags then
         rods.load_rod_settings(storage.interfaces[id], tags)
     end
-    rods.check_neighbors_for_autobuild(interface)
+    if not rods.check_neighbors_for_autobuild(interface) and interface.autoassemble then
+        local _ = Rods.create_reactor(interface)
+    end
 end
 
 ---@param entity LuaEntity

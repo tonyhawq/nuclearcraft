@@ -27,7 +27,7 @@ function interface_gui.open(player, entity)
     end
     interface_gui.close(player)
     local gui = player.gui.relative
-    local anchor = {gui=defines.relative_gui_type.container_gui, position=defines.relative_gui_position.right}
+    local anchor = {gui=defines.relative_gui_type.container_gui, position=defines.relative_gui_position.left}
     local container = gui.add{
         type = "frame",
         name=interface_gui.root,
