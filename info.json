@@ -10,6 +10,7 @@
       "base >= 2.0",
       "Krastorio2Assets",
       "? Krastorio2",
+      "? nixie-tubes",
       "space-exploration-graphics",
       "space-exploration-graphics-3"
     ]
