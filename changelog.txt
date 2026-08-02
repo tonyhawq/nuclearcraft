@@ -1,5 +1,5 @@
 ---------------------------------------------------------------------------------------------------
-Version: 0.3.0
+Version: 1.0.0
 Date: 2026-1-23
   Changes:
     - Interfaces can be group controllers and I/O at the same time
