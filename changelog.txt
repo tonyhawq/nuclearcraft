@@ -1,6 +1,6 @@
 ---------------------------------------------------------------------------------------------------
 Version: 1.0.0
-Date: 2026-1-23
+Date: 2026-8-1
   Changes:
     - Interfaces can be group controllers and I/O at the same time
     - Default reactor update rate is 5hz
