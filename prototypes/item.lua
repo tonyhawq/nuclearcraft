@@ -25,6 +25,12 @@ data:extend({
     },
     {
         type = "item-subgroup",
+        name = "nuclear-waste",
+        group = "intermediate-products",
+        order = "ibe",
+    },
+    {
+        type = "item-subgroup",
         name = "heat-energy",
         group = "production",
         order = "bb",
@@ -36,7 +42,10 @@ data:extend({
         order = "bc",
     },
 })
-
+data.raw.recipe["uranium-processing"].subgroup = "isotopes"
+data.raw.recipe["uranium-processing"].order = "aa"
+data.raw.recipe["kovarex-enrichment-process"].subgroup = "isotopes"
+data.raw.recipe["kovarex-enrichment-process"].order = "ab"
 data:extend({
     {
         type = "item",
@@ -195,34 +204,6 @@ data:extend({
     },
     {
         type = "item",
-        name = "crushed-coal",
-        icons = {
-            {
-                icon = "__control-your-rods__/graphics/icons/crushed-coal.png",
-            }
-        },
-        subgroup = "raw-material",
-        order = "a[smelting]-d[graphite]-a",
-        fuel_value = "1MJ",
-        fuel_category = "chemical",
-        stack_size = 50,
-    },
-    {
-        type = "item",
-        name = "graphite",
-        icons = {
-            {
-                icon = "__control-your-rods__/graphics/icons/graphite.png",
-            }
-        },
-        subgroup = "raw-material",
-        order = "a[smelting]-d[graphite]-b",
-        fuel_value = "5MJ",
-        fuel_category = "chemical",
-        stack_size = 50,
-    },
-    {
-        type = "item",
         name = "cooling-tower",
         icon = "__control-your-rods__/graphics/icons/cooling-tower.png",
         icon_size = 32,
@@ -230,6 +211,18 @@ data:extend({
         order = "b[steam-power]-d[cooling-tower]",
         place_result = "cooling-tower",
         stack_size = 10,
+    },
+    {
+        type = "item",
+        name = "cyr-nuclear-waste",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/nuclear-waste.png",
+            },
+        },
+        subgroup = "nuclear-waste",
+        order = "a",
+        stack_size = 500,
     },
 })
 data.raw.item["uranium-fuel-cell"].subgroup = "fuel-cells"

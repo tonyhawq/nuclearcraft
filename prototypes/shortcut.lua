@@ -20,7 +20,6 @@ local function add_hidden_shortcut(name)
     name = name,
     order = "zzz",
     action = "lua",
-    localised_name = {"shortcut.control-your-rods-explorer"},
     icon = "__control-your-rods__/graphics/icons/shortcut.png",
     icon_size = 56,
     small_icon = "__control-your-rods__/graphics/icons/shortcut-large-white.png",

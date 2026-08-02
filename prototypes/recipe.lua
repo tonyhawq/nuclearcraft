@@ -126,7 +126,7 @@ data:extend({
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
             {type="item", name="advanced-circuit", amount=25},
-            {type="item", name="graphite", amount=100},
+            {type="item", name="coal", amount=100},
         },
         results = {
             {type="item", name="moderator-rod", amount=1}
@@ -184,38 +184,6 @@ data:extend({
     },
     {
         type = "recipe",
-        name = "crushed-coal",
-        category = "crafting",
-        enabled = true,
-        energy_required = 0.5,
-        main_product = "crushed-coal",
-        ingredients =
-        {
-            {type="item", name="coal", amount=1},
-        },
-        results =
-        {
-            {type="item", name="crushed-coal", amount=3},
-        },
-    },
-    {
-        type = "recipe",
-        name = "graphite",
-        category = "smelting",
-        enabled = true,
-        energy_required = 12.8,
-        main_product = "graphite",
-        ingredients =
-        {
-            {type="item", name="crushed-coal", amount=6},
-        },
-        results =
-        {
-            {type="item", name="graphite", amount=1},
-        },
-    },
-    {
-        type = "recipe",
         name = "thorium-232",
         category = "chemistry",
         enabled = false,
@@ -235,12 +203,12 @@ data:extend({
         results =
         {
             {type="item", name="thorium-232", amount=1, probability=0.1},
-            {type="item", name="iron-ore", amount=1, probability=0.5},
+            {type="item", name="stone", amount=1, probability=0.25},
             {type="fluid", name="water", amount=50},
         },
         icon_size = 64,
         subgroup = "isotopes",
-        order = "a"
+        order = "b[thorium]-a"
     },
     {
         type = "recipe",
@@ -559,6 +527,63 @@ data:extend({
         order = "f"
     },
 })
+
+---@param thing table
+---@return data.IconData[]
+local function toicons(thing)
+    if thing.icon then
+        return {{
+            icon = thing.icon,
+            icon_size = thing.icon_size or 64,
+        }}
+    end
+    if thing.icons then
+        return table.deepcopy(thing.icons)
+    end
+    error("No icons found in "..serpent.block(thing))
+end
+
+---@param name string
+---@param amount number
+local function make_waste_recipe(name, amount)
+    local recipe = {
+            type = "recipe",
+            name = "cyr-nuclear-waste-from-"..name,
+            enabled = false,
+            localised_name = {"nuclearcraft.waste-from", {"item-name."..name}},
+            icons = {
+                {
+                    icon = "__control-your-rods__/graphics/icons/nuclear-waste.png",
+                    icon_size = 64,
+                }
+            },
+            main_product = "cyr-nuclear-waste",
+            ingredients = {
+                {type="item", name="barrel", amount=1},
+                {type="item", name="concrete", amount=5},
+                {type="item", name=name, amount=amount},
+            },
+            results = {
+                {type="item", name="cyr-nuclear-waste", amount=1}
+            }
+    }
+    local other_icons = toicons(data.raw.item[name])
+    for _, icon in pairs(other_icons) do
+        icon.shift = {16, 16}
+        icon.scale = 0.4
+        table.insert(recipe.icons, icon)
+    end
+    data:extend({recipe})
+
+end
+make_waste_recipe("uranium-238", 5)
+make_waste_recipe("uranium-235", 5)
+make_waste_recipe("plutonium-239", 5)
+make_waste_recipe("plutonium-240", 5)
+make_waste_recipe("uranium-232", 5)
+make_waste_recipe("thorium-232", 5)
+make_waste_recipe("uranium-233", 5)
+make_waste_recipe("americium-241", 5)
 data.raw.recipe["uranium-fuel-cell"].subgroup = "fuel-cells"
 data.raw.recipe["uranium-fuel-cell"].order = "a"
 local reprocessing = data.raw.recipe["nuclear-fuel-reprocessing"]

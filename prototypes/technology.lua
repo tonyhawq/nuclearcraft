@@ -13,43 +13,8 @@ table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="moderator-rod
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="reflector-rod"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="connector-rod"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cooling-tower"})
-data:extend({
-    {
-        prerequisites = {"utility-science-pack", "nuclear-power"},
-        type = "technology",
-        name = "nuclearcraft-high-temperature",
-        icons = {
-            {
-                icon = "__space-exploration-graphics__/graphics/technology/big-heat-exchanger.png",
-                icon_size = 128,
-            }
-        },
-        unit = {
-            count = 500,
-            time = 45,
-            ingredients = {
-                {"automation-science-pack", 1},
-                {"logistic-science-pack", 1},
-                {"chemical-science-pack", 1},
-                {"utility-science-pack", 1},
-            }
-        },
-        effects = {
-            {
-                type = "unlock-recipe",
-                recipe = "cyr-high-temperature-heat-pipe",
-            },
-            {
-                type = "unlock-recipe",
-                recipe = "cyr-high-temperature-heat-exchanger",
-            },
-            {
-                type = "unlock-recipe",
-                recipe = "cyr-high-temperature-steam-turbine",
-            },
-        }
-    },
-})
+table.insert(data.raw.technology["uranium-processing"].effects or {}, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-235"})
+table.insert(data.raw.technology["uranium-processing"].effects or {}, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-238"})
 data:extend({
     {
         prerequisites = {"nuclear-power"},
@@ -95,6 +60,18 @@ data:extend({
                 type = "unlock-recipe",
                 recipe = "thorium-fuel-cell-reprocessing",
             },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-nuclear-waste-from-thorium-232",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-nuclear-waste-from-uranium-233",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-nuclear-waste-from-uranium-232",
+            },
         }
     },
 })
@@ -108,9 +85,12 @@ data.raw.technology["nuclear-fuel-reprocessing"].unit = {
         {"chemical-science-pack", 1},
     }
 }
+data.raw.technology["nuclear-fuel-reprocessing"].effects = data.raw.technology["nuclear-fuel-reprocessing"].effects or {}
+table.insert(data.raw.technology["nuclear-fuel-reprocessing"].effects, {type="unlock-recipe", recipe="cyr-nuclear-waste-from-plutonium-240"})
+table.insert(data.raw.technology["nuclear-fuel-reprocessing"].effects, {type="unlock-recipe", recipe="cyr-nuclear-waste-from-plutonium-239"})
 data:extend({
     {
-        prerequisites = {"nuclear-fuel-reprocessing"},
+        prerequisites = {"nuclear-fuel-reprocessing", "nuclearcraft-thorium"},
         type = "technology",
         name = "nuclearcraft-plutonium",
         icons = {
@@ -146,6 +126,10 @@ data:extend({
                 type = "unlock-recipe",
                 recipe = "plutonium-fuel-cell-reprocessing",
             },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-nuclear-waste-from-americium-241"
+            }
         }
     },
     {

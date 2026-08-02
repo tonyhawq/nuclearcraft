@@ -48,7 +48,7 @@ function interface_gui.open(player, entity)
         name = "interface-gui-label",
         type = "label",
         style = "frame_title",
-        caption = {"nuclearcraft.interface-gui-label"}
+        caption = {"nuclearcraft.interface-gui-label-noreactor"}
     } --[[@as LuaGuiElement.add_param.base]]
     label.style.top_margin = -3
     label.style.bottom_padding = 3
@@ -127,6 +127,29 @@ function interface_gui.open(player, entity)
         name = "reactor-assemble",
         style = "green_button",
         caption = {"nuclearcraft.reactor-assemble"},
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    local extrabutton_flow = inside_frame.add{
+        type = "flow",
+        name = "extrabutton_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    extrabutton_flow.add{
+        type = "empty-widget"
+    } --[[@as LuaGuiElement.add_param]].style.horizontally_stretchable = true
+    extrabutton_flow.add{
+        type = "label",
+        caption = {"nuclearcraft.reactor-autoassemble"}
+    }--[[@as LuaGuiElement.add_param]]
+    extrabutton_flow.add{
+        type = "checkbox",
+        name = "reactor-autoassemble",
+        state = false,
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+    extrabutton_flow.add{
+        type = "sprite",
+        sprite = "info",
+        name = "reactor-autoassemble-info",
+        tooltip = {"nuclearcraft.reactor-autoassemble-info"}
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
     switch_flow.add{
         type = "empty-widget",
@@ -365,25 +388,48 @@ function interface_gui.update(player)
     end
     local waste_flow = root.frame.waste_flow
     local interface = storage.interfaces[root_tags_id(root)] --[[@as Interface]]
+    if interface.autoassemble then
+        root.frame.extrabutton_flow["reactor-autoassemble"].state = true     
+    else
+        root.frame.extrabutton_flow["reactor-autoassemble"].state = false
+    end
+    local reactor_id = nil
+    local gui_caption = {}
+    if interface.reactor then
+        reactor_id = interface.reactor.id
+    end
     if interface.input then
         root.frame.switch_flow.interface_mode.switch_state = "left"
-        root["label-flow"]["interface-gui-label"].caption = {"nuclearcraft.interface-gui-label-input"}
+        if interface.reactor then
+            gui_caption = {"nuclearcraft.interface-gui-label-input"}
+        else
+            gui_caption = {"nuclearcraft.interface-gui-label-input-noreactor"}
+        end
         if waste_flow.tags.exists then
             interface_gui.destroy_waste_flow(root)
         end
     elseif interface.output then
-        root["label-flow"]["interface-gui-label"].caption = {"nuclearcraft.interface-gui-label-output"}
+        if interface.reactor then
+            gui_caption = {"nuclearcraft.interface-gui-label-output"}
+        else
+            gui_caption = {"nuclearcraft.interface-gui-label-output-noreactor"}
+        end
         root.frame.switch_flow.interface_mode.switch_state = "right"
         if not waste_flow.tags.exists then
             interface_gui.create_waste_flow(root)
         end
     else
-        root["label-flow"]["interface-gui-label"].caption = {"nuclearcraft.interface-gui-label"}
+        if interface.reactor then
+            gui_caption = {"nuclearcraft.interface-gui-label"}
+        else
+            gui_caption = {"nuclearcraft.interface-gui-label-noreactor"}
+        end
         root.frame.switch_flow.interface_mode.switch_state = "none"
         if waste_flow.tags.exists then
             interface_gui.destroy_waste_flow(root)
         end
     end
+    root["label-flow"]["interface-gui-label"].caption = {gui_caption[1], reactor_id}
     local status = root.frame.status_flow
     root.frame.switch_flow.checkbox_flow.group_controller_flow.is_group_controller.state = interface.controller
     local reactor = interface.reactor
@@ -516,6 +562,18 @@ function interface_gui.player_clicked_gui(event, player)
             player.create_local_flying_text{text={"nuclearcraft.no-reactor"}, create_at_cursor=true}
         end
         interface_gui.update(player)
+    elseif event.element.name == "reactor-autoassemble" then
+        local interface = storage.interfaces[root_tags_id(root)]
+        interface.autoassemble = event.element.state
+        if interface.autoassemble then
+            local success = Rods.create_reactor(interface)
+            if success then
+                player.create_local_flying_text{text={"nuclearcraft.reactor-assembly-succeded"}, create_at_cursor=true}
+            else
+                player.create_local_flying_text{text={"nuclearcraft.reactor-assembly-failed"}, create_at_cursor=true}
+                player.play_sound{path="utility/cannot_build"}
+            end
+        end
     elseif event.element.name == "is_group_controller" then
         local interface = storage.interfaces[root_tags_id(root)]
         if event.element.state then

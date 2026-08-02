@@ -139,10 +139,17 @@ data:extend({
 require("prototypes.projectiles")
 require("prototypes.entity")
 require("prototypes.signal")
-require("prototypes.recipe")
 require("prototypes.item")
+require("prototypes.recipe")
 require("prototypes.technology")
 require("prototypes.shortcut")
+
+if mods.Krastorio2 then
+    require("prototypes.krastorio")
+else
+    require("prototypes.vanilla-additions")
+end
+
 NUCLEARCRAFT_ALLOWED_FUELS = {
     "uranium-fuel-cell",
     "thorium-fuel-cell",

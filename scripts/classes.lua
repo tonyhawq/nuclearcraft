@@ -197,8 +197,12 @@
 ---@field reflection_distance number
 ---@field bounce_limit number
 
+---@class (exact) ReactorReassemblyFailure
+---@field interface Interface
+
 ---@class (exact) Interface: ReactorOwnedObject
 ---@field type "interface"
+---@field autoassemble boolean?
 ---@field input boolean
 ---@field update_rate int?
 ---@field output boolean

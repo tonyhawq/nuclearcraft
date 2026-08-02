@@ -189,6 +189,29 @@ script.on_event("cyroverride-pes", function(event)
     Rods.on_paste_entity_settings(player)
 end)
 
+local shortcuts_to_remove = {
+    "cyr-explorer-shortcut-fuel-rod",
+    "cyr-explorer-shortcut-control-rod",
+    "cyr-explorer-shortcut-moderator-rod",
+    "cyr-explorer-shortcut-reflector-rod",
+    "cyr-explorer-shortcut-reactor-interface",
+    "cyr-explorer-shortcut-formula-uranium",
+    "cyr-explorer-shortcut-formula-thorium",
+    "cyr-explorer-shortcut-formula-thorium-cycle",
+    "cyr-explorer-shortcut-formula-americium",
+    "cyr-explorer-shortcut-formula-plutonium",
+    "cyr-explorer-shortcut-formula-mox",
+}
+
+script.on_event(defines.events.on_player_created, function(event)
+    local player = game.players[event.player_index]    
+    for _, shortcut in pairs(shortcuts_to_remove) do
+        -- this is so stupid
+        player.set_shortcut_available(shortcut, false)
+        player.set_shortcut_available(shortcut, true)
+    end
+end)
+
 script.on_event(defines.events.on_entity_settings_pasted, function(event)
     Rods.on_paste(event.source, event.destination)
 end)

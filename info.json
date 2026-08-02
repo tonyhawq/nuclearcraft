@@ -4,11 +4,12 @@
     "factorio_version": "2.0",
     "title": "Control Your Rods",
     "author": "unfunnyjoke27",
-    "description": "Nuclear overhaul: construct reactors with control, moderator and fuel rods. Prevent meltdown with labrythine circuit contraptions.",
+    "description": "Nuclear overhaul. Build modular reactors with control, moderator and fuel rods.",
     "homepage": "",
     "dependencies": [
       "base >= 2.0",
       "Krastorio2Assets",
+      "? Krastorio2",
       "space-exploration-graphics",
       "space-exploration-graphics-3"
     ]

@@ -11,8 +11,28 @@ function TOVEC2(pos)
     return {x=x, y=y}
 end
 
+---@generic T
+---@param val T
+---@return T
+function SHALLOW_COPY(val)
+    if type(val) == "table" then
+        local new = {}
+        for k, v in pairs(val) do
+            new[k] = v
+        end
+        return new
+    end
+    return val
+end
+
+---@param val string
+function INFO(val)
+    game.print(val, {skip=defines.print_skip.never})
+end
+
 ---@param a SimplePos|number
 ---@param b number?
+---@return string
 function TOGPSTAG(a, b)
     if type(a) == "number" and type(b) == "number" then
         return "[gps="..a..", "..b.."]"

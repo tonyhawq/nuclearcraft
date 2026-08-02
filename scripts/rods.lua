@@ -9,6 +9,7 @@ rods.reflector_rods = constants.reflector_rods
 rods.source_rods = constants.source_rods
 
 rods.tickrate = 60
+rods.connector_rod_name = "connector-rod"
 rods.interface_name = "reactor-interface"
 rods.heat_interface_name = "nc-fuel-rod-heat"
 rods.circuit_interface_name = "nc-circuit-interface"
@@ -180,6 +181,8 @@ function rods.add_setting_tags(rod, tags)
             group = rod.group,
             controller = rod.controller,
             gsig = rod.gsig,
+            update_rate = rod.update_rate,
+            autoassemble = rod.autoassemble,
         }
     end
     newtags:set({cyrcfg = cfg})
@@ -285,6 +288,27 @@ function rods.on_fuel_rod_built(entity, tags)
     if tags then
         rods.load_rod_settings(fuel_rod, tags)
     end
+    rods.check_neighbors_for_autobuild(fuel_rod)
+end
+
+---@param rod ReactorOwnedObject
+function rods.check_neighbors_for_autobuild(rod)
+    local neighbors = rods.get_neighbors(rod.entity)
+    for _, neighbor --[[@as LuaEntity]] in pairs(neighbors) do
+        local connector = storage.connectors[neighbor.unit_number]
+        if connector and connector.owner then
+            if connector.owner.reactor then
+                for _, interface in pairs(connector.owner.reactor.interfaces) do
+                    if interface.autoassemble then
+                        local success = rods.create_reactor(interface)
+                        if success then
+                            return
+                        end
+                    end
+                end
+            end
+        end
+    end
 end
 
 ---@param interface Interface
@@ -355,6 +379,7 @@ function rods.on_control_rod_built(entity, tags)
     if tags then
         rods.load_rod_settings(storage.rods[id], tags)
     end
+    rods.check_neighbors_for_autobuild(control_rod)
 end
 
 ---@param entity LuaEntity
@@ -381,6 +406,7 @@ function rods.on_connector_rod_built(entity, _)
     rods.set_reactor(connector_rod, nil)
     storage.connector_rods[id] = connector_rod
     rods.create_connector(connector, connector_rod)
+    rods.check_neighbors_for_autobuild(connector_rod)
 end
 
 ---@param entity LuaEntity
@@ -416,6 +442,7 @@ function rods.on_interface_built(entity, tags)
     if tags then
         rods.load_rod_settings(storage.interfaces[id], tags)
     end
+    rods.check_neighbors_for_autobuild(interface)
 end
 
 ---@param entity LuaEntity
@@ -447,6 +474,7 @@ function rods.on_source_built(entity)
     rods.set_reactor(source, nil)
     storage.rods[id] = source
     rods.create_connector(connector, source)
+    rods.check_neighbors_for_autobuild(source)
 end
 
 ---@param entity LuaEntity
@@ -478,6 +506,7 @@ function rods.on_reflector_built(entity)
     rods.set_reactor(reflector, nil)
     storage.reflectors[id] = reflector
     rods.create_connector(connector, reflector)
+    rods.check_neighbors_for_autobuild(reflector)
 end
 
 ---@param entity LuaEntity
@@ -508,6 +537,7 @@ function rods.on_moderator_built(entity)
     rods.set_reactor(moderator, nil)
     storage.moderators[id] = moderator
     rods.create_connector(connector, moderator)
+    rods.check_neighbors_for_autobuild(moderator)
 end
 
 ---@type table<string, fun(entity: LuaEntity, tags: Tags?)>
@@ -625,6 +655,23 @@ function rods.on_robot_mined(entity)
     end
 end
 
+---@param reactor Reactor
+---@return ReactorReassemblyFailure[]
+---@nodiscard
+function rods.check_reactor_rebuildability(reactor)
+    local interfaces = SHALLOW_COPY(reactor.interfaces)
+    local failures = {}
+    for _, interface in pairs(interfaces) do
+        if interface.entity.valid and interface.autoassemble and ((not interface.reactor) or (interface.reactor == reactor)) then
+            local success = Rods.create_reactor(interface)
+            if not success then
+                table.insert(failures, {interface=interface}) 
+            end
+        end
+    end
+    return failures
+end
+
 ---@param event EventData.on_object_destroyed
 function rods.on_destroyed(event)
     ---@param reactor Reactor
@@ -634,16 +681,28 @@ function rods.on_destroyed(event)
             player.create_local_flying_text{position=TOMP(pos), text={"nuclearcraft.destruction-caused-reactor-destroyed"}}
         end
     end
+    ---@param obj ReactorOwnedObject
+    local function check_rebuildability(obj)
+        if not obj.reactor then
+            return
+        end
+        local failures = rods.check_reactor_rebuildability(obj.reactor)
+        for _, failure in pairs(failures) do
+            for _, player in pairs(obj.reactor.force.players) do
+                player.create_local_flying_text{position=TOMP(failure.interface.position), text={"nuclearcraft.couldnt-autoassemble"}}
+            end
+        end
+        if obj.reactor and obj.reactor.valid then
+            make_text(obj.reactor, obj.position)
+            Rods.destroy_reactor(obj.reactor)
+        end
+    end
     local id = event.registration_number
     if storage.rods[id] then
         local rod = storage.rods[id] --[[@as FuelRod|ControlRod|Source]]
         rods.on_obj_destroyed(rod)
         if rod.fuel_icon then
             rods.unset_fuel_icon(rod --[[@as FuelRod]])
-        end
-        if rod.reactor then
-            make_text(rod.reactor, rod.position)
-            rods.destroy_reactor(rod.reactor)
         end
         if rod.interface and rod.interface.valid then
             rod.interface.destroy()
@@ -669,63 +728,54 @@ function rods.on_destroyed(event)
                 }
             end
         end
+        check_rebuildability(rod)
         storage.rods[id] = nil
     elseif storage.connector_rods[id] then
         local rod = storage.connector_rods[id]
         rods.on_obj_destroyed(rod)
-        if rod.reactor then
-            make_text(rod.reactor, rod.position)
-            rods.destroy_reactor(rod.reactor)
-        end
         if rod.connector and rod.connector.valid then
             rod.connector.destroy()
         end
         if rod.heat_pipe and rod.heat_pipe.valid then
             rod.heat_pipe.destroy()
         end
+        check_rebuildability(rod)
+        storage.connector_rods[id] = nil
     elseif storage.open_rods[id] then
         local rod = storage.open_rods[id]
         if rod.smoke_source and rod.smoke_source.valid then
             rod.smoke_source.destroy()
         end
+        storage.open_rods[id] = nil
     elseif storage.reflectors[id] then
         local reflector = storage.reflectors[id] --[[@as Reflector]]
         rods.on_obj_destroyed(reflector)
-        if reflector.reactor then
-            make_text(reflector.reactor, reflector.position)
-            rods.destroy_reactor(reflector.reactor)
-        end
         if reflector.connector and reflector.connector.valid  then
             reflector.connector.destroy()
         end
         if reflector.heat_pipe and reflector.heat_pipe.valid then
             reflector.heat_pipe.destroy()
         end
+        check_rebuildability(reflector)
         storage.reflectors[id] = nil
     elseif storage.moderators[id] then
         local moderator = storage.moderators[id] --[[@as Moderator]]
         rods.on_obj_destroyed(moderator)
-        if moderator.reactor then
-            make_text(moderator.reactor, moderator.position)
-            rods.destroy_reactor(moderator.reactor)
-        end
         if moderator.connector and moderator.connector.valid  then
             moderator.connector.destroy()
         end
         if moderator.heat_pipe and moderator.heat_pipe.valid then
             moderator.heat_pipe.destroy()
         end
+        check_rebuildability(moderator)
         storage.moderators[id] = nil
     elseif storage.interfaces[id] then
         local interface = storage.interfaces[id] --[[@as Interface]]
         rods.on_obj_destroyed(interface)
-        if interface.reactor then
-            make_text(interface.reactor, interface.position)
-            rods.destroy_reactor(interface.reactor)
-        end
         if interface.connector and interface.connector.valid then
             interface.connector.destroy()
         end
+        check_rebuildability(interface)
         storage.interfaces[id] = nil
     end
 end
@@ -733,12 +783,19 @@ end
 ---@param entity LuaEntity
 ---@return LuaEntity[]
 function rods.get_neighbors(entity)
-    local pos = TOVEC2(entity.position)
-    local north = entity.surface.find_entities_filtered{position = TOMP{pos.x, pos.y - 1}, name=rods.connector_name}[1]
-    local south = entity.surface.find_entities_filtered{position =TOMP {pos.x, pos.y + 1}, name=rods.connector_name}[1]
-    local east = entity.surface.find_entities_filtered{position = TOMP{pos.x + 1, pos.y}, name=rods.connector_name}[1]
-    local west = entity.surface.find_entities_filtered{position = TOMP{pos.x - 1, pos.y}, name=rods.connector_name}[1]
-    return {north, south, east, west}
+    return rods.get_neighbors_on_surface(entity.position, entity.surface)
+end
+
+---@param position SimplePos
+---@param surface LuaSurface
+---@return LuaEntity[]
+function rods.get_neighbors_on_surface(position, surface)
+    local pos = TOVEC2(position)
+    local north = surface.find_entities_filtered{position = TOMP{pos.x, pos.y - 1}, name=rods.connector_name}[1]
+    local south = surface.find_entities_filtered{position =TOMP {pos.x, pos.y + 1}, name=rods.connector_name}[1]
+    local east = surface.find_entities_filtered{position = TOMP{pos.x + 1, pos.y}, name=rods.connector_name}[1]
+    local west = surface.find_entities_filtered{position = TOMP{pos.x - 1, pos.y}, name=rods.connector_name}[1]
+    return {[1]=north, [2]=south, [3]=east, [4]=west}
 end
 
 ---@return int
@@ -1463,6 +1520,7 @@ end
 ---@param iteration number?
 ---@return boolean
 ---@nodiscard
+---The source interface must be valid when this function is called.
 function rods.create_reactor(source, iteration)
     if (iteration or 0) > 10 then
         return false
@@ -1539,6 +1597,10 @@ function rods.create_reactor(source, iteration)
         end
         if connector.owner.reactor and connector.owner.reactor.id ~= reactor.id then
             rods.destroy_reactor(connector.owner.reactor)
+        end
+        if not connector.owner.entity.valid then
+            is_valid_reactor = false
+            neighbor.destroy()
         end
         if not is_valid_reactor then
             goto continue
@@ -2175,6 +2237,10 @@ function rods.on_paste_interface(from, to)
             to.reactor.inputs[to.id] = nil
         end
     end
+    if from.autoassemble and not to.autoassemble then
+        local _ = Rods.create_reactor(to)
+    end
+    to.autoassemble = from.autoassemble
     to.controller = from.controller
     to.group = from.group
     if from.update_rate then

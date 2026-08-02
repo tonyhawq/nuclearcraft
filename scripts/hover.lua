@@ -344,6 +344,16 @@ function hover.draw_green_box_at(pos, surf, scale)
     return rendering.draw_sprite{sprite="cyr-green-selector-32x32", x_scale=0.5 * (scale or 1), y_scale=0.5 * (scale or 1), surface=surf, target=pos, only_in_alt_mode=true}
 end
 
+---@param pos LuaEntity|SimplePos
+---@param surf LuaSurface?
+---@param tint Color?
+---@param scale number?
+---@return LuaRenderObject
+function hover.draw_tinted_box_at(pos, surf, tint, scale)
+    pos, surf = get_surf_and_pos(pos, surf)
+    return rendering.draw_sprite{sprite="cyr-mono-selector-32x32", x_scale=0.5 * (scale or 1), y_scale=0.5 * (scale or 1), surface=surf, target=pos, tint=tint, only_in_alt_mode=true}
+end
+
 ---@param player LuaPlayer
 ---@param rod Interface
 function hover.draw_interface(player, rod)
@@ -363,6 +373,11 @@ function hover.draw_interface(player, rod)
                 table.insert(thing.objects, hover.draw_blue_box_at(control_rod.entity))
                 already_rendered[control_rod] = true
             end
+        end
+    end
+    for _, interface in pairs(reactor.interfaces) do
+        if not already_rendered[interface] then
+            table.insert(thing.objects, hover.draw_tinted_box_at(interface.entity, nil, {255, 255, 255, 64}))
         end
     end
     for _, fuel_rod in pairs(reactor.fuel_rods) do
@@ -435,6 +450,82 @@ function hover.draw_reflector(player, rod)
         draw_rectangle(0,-i)
         )
     end
+    local reactor = rod.reactor
+    if not reactor then
+        return
+    end
+    ---@type table<ReactorOwnedObject, bool>
+    local already_rendered = {}
+    already_rendered[rod] = true
+    for _, connector in pairs(reactor.connectors) do
+        if not already_rendered[connector.owner] then
+            table.insert(thing.objects, rendering.draw_sprite{
+                sprite="cyr-mono-selector-32x32",
+                x_scale=0.5,
+                y_scale=0.5,
+                surface=connector.entity.surface,
+                target=connector.entity.position,
+                only_in_alt_mode=true,
+                tint = COLORS.with_transparency({128, 128, 128}, 128)
+            })
+        end
+    end
+end
+
+---@param player LuaPlayer
+---@param rod Moderator
+function hover.draw_moderator(player, rod)
+    ---@type RenderedHoveredThings    
+    local thing = {objects={}}
+    storage.hovered_things[player.index] = thing
+    local reactor = rod.reactor
+    if not reactor then
+        return
+    end
+    ---@type table<ReactorOwnedObject, bool>
+    local already_rendered = {}
+    already_rendered[rod] = true
+    for _, connector in pairs(reactor.connectors) do
+        if not already_rendered[connector.owner] then
+            table.insert(thing.objects, rendering.draw_sprite{
+                sprite="cyr-mono-selector-32x32",
+                x_scale=0.5,
+                y_scale=0.5,
+                surface=connector.entity.surface,
+                target=connector.entity.position,
+                only_in_alt_mode=true,
+                tint = COLORS.with_transparency({128, 128, 128}, 128)
+            })
+        end
+    end
+end
+
+---@param player LuaPlayer
+---@param rod ConnectorRod
+function hover.draw_connector(player, rod)
+    ---@type RenderedHoveredThings    
+    local thing = {objects={}}
+    storage.hovered_things[player.index] = thing
+    local reactor = rod.reactor
+    if not reactor then
+        return
+    end
+    ---@type table<ReactorOwnedObject, bool>
+    local already_rendered = {}
+    already_rendered[rod] = true
+    for _, connector in pairs(reactor.connectors) do
+        if not already_rendered[connector.owner] then
+            table.insert(thing.objects, rendering.draw_sprite{
+                sprite="cyr-mono-selector-32x32",
+                x_scale=0.5,
+                y_scale=0.5,
+                surface=connector.entity.surface,
+                target=connector.entity.position,
+                only_in_alt_mode=true,
+                tint = COLORS.with_transparency({128, 128, 128}, 128)
+            })
+        end
+    end
 end
 
 ---@param event EventData.on_selected_entity_changed
@@ -476,6 +567,18 @@ function hover.on_selected_entity_changed(event)
             local rod = storage.interfaces[id]
             if rod then
                 hover.draw_interface(player, rod)
+            end
+        elseif Rods.moderator_rods[selected.name] then
+            local id = script.register_on_object_destroyed(selected)
+            local rod = storage.moderators[id]
+            if rod then
+                hover.draw_moderator(player, rod)
+            end
+        elseif Rods.connector_rod_name == selected.name then
+            local id = script.register_on_object_destroyed(selected)
+            local rod = storage.connector_rods[id]
+            if rod then
+                hover.draw_connector(player, rod)
             end
         end
     end
