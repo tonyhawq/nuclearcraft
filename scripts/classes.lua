@@ -282,6 +282,7 @@
 
 ---@class (exact) Reactor
 ---@field next_hid int
+---@field last_tick int
 ---@field update_rate int
 ---@field connectors table<int, Connector>
 ---@field fuel_rods FuelRod[]

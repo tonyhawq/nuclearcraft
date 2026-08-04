@@ -1654,6 +1654,7 @@ function rods.create_reactor(source, iteration)
     -- neighbors should now include every connected reactor connector
     local reactor = {
         id = rods.new_reactor_id(),
+        last_tick = game.tick,
         next_hid = 1,
         fuel_rods = {},
         control_rods = {},

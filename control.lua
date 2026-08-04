@@ -94,6 +94,7 @@ end)
 
 ---@param reactor Reactor
 local function update_reactor_rods(reactor)
+    reactor.last_tick = game.tick
     local reactor_controllers = reactor.controllers
     for _, controller in pairs(reactor_controllers) do
         Rods.update_controller(controller, reactor)
@@ -141,6 +142,8 @@ script.on_event(defines.events.on_tick, function(event)
                 reactor.k = k
             end
             reactor.score = score
+        elseif game.tick - reactor.last_tick > 15 then
+            update_reactor_rods(reactor)
         end
     end
 end)
