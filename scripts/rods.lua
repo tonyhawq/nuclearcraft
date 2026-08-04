@@ -20,6 +20,9 @@ rods.meltdown_temperature = 2500
 local heat_interface_capacity = rods.heat_interface_capacity
 local meltdown_temperature = rods.meltdown_temperature
 
+local min = math.min
+local max = math.max
+
 ---@param v any
 local function isnil(v)
     return type(v) == "nil"
@@ -73,7 +76,7 @@ local function update_sound(sound, frequency, volume)
     local tick = game.tick
     if tick >= sound.end_tick then
         game.play_sound{path=sound.spec.path, volume_modifier=volume, position=sound.position}
-        sound.end_tick = tick + sound.spec.duration_ticks * (1 / math.max(frequency or 1, 0.1))
+        sound.end_tick = tick + sound.spec.duration_ticks * (1 / max(frequency or 1, 0.1))
     end
 end
 
@@ -264,6 +267,7 @@ function rods.on_fuel_rod_built(entity, tags)
         has_minable = true,
         fuel = nil,
         type = "fuel",
+        hid = -1,
         power = 0,
         fast_coeff = spec.fast_cross_section,
         slow_coeff = spec.slow_cross_section,
@@ -399,6 +403,9 @@ function rods.on_control_rod_built(entity, tags)
         useg = false,
         beep_noise = {end_tick = 0, spec = rods.beepy_sound, position=TOMP(entity.position)},
         position = TOVEC2(entity.position),
+        flat_absorption = 0,
+        relative_absorption = 0,
+        prototype = rods.control_rods[entity.name]
     } --[[@as ControlRod]]
     rods.set_reactor(control_rod, nil)
     storage.rods[id] = control_rod
@@ -449,6 +456,7 @@ function rods.on_interface_built(entity, tags)
     local interface = {
         type = "interface",
         input = false,
+        show_statistics_pane = true,
         output = false,
         entity = entity,
         connector = connector,
@@ -835,17 +843,26 @@ function rods.update_control_rod(rod)
     if not rod.reactor then
         error("rod.update_control_rod has a precondition: \"rod.reactor\" is non-nil")
     end
+    local insertion
     if rod.useg and rod.group then
         local group = rod.reactor.insertions[rod.group]
-        if not group then
-            rod.insertion = 0
-            return
+        if group then
+            insertion = group.val
+        else
+            insertion = 0
         end
-        rod.insertion = group.val
-        return
+    else
+        local target = rod.entity.get_signal({type="virtual", name="signal-S"}, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red)
+        insertion = max(min(target / 1000, 1), 0)
     end
-    local target = rod.entity.get_signal({type="virtual", name="signal-S"}, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red)
-    rod.insertion = math.max(math.min(target / 1000, 1), 0)
+    rod.insertion = insertion
+    local prototype = rod.prototype
+    local min_fa = prototype.minimum_absorption
+    local max_fa = prototype.maximum_absorption
+    local min_ra = prototype.minimum_relative_absorption / 100
+    local max_ra = prototype.maximum_relative_absorption / 100
+    rod.flat_absorption = min_fa + (max_fa - min_fa) * insertion
+    rod.relative_absorption = max(min(min_ra + (max_ra - min_ra) * insertion, 1), 0)
 end
 
 ---@param rod FuelRod
@@ -893,6 +910,7 @@ end
 ---@param rod FuelRod
 function rods.on_fuel_changed(rod)
     if rod.fuel then
+        rod.fuel.burnt_item_stack_size = (prototypes.item[rod.fuel.burnt_item] or {}).stack_size
         rods.set_fuel_icon(rod, rod.fuel.item, rod.fuel.buffered + 1)
     else
         rods.unset_fuel_icon(rod)
@@ -937,6 +955,9 @@ local function unrequest_fuel(rod)
     end
 end
 
+rods.request_waste = request_waste
+rods.request_fuel = request_fuel
+
 ---@param rod FuelRod
 ---@param memo_name string
 ---@param buffered_in number
@@ -965,7 +986,9 @@ end
 function rods.update_fuel_rod_fuel(rod, reactor)
     local swants_fuel = rod.wants_fuel
     if not swants_fuel then
-        error("rods.update_fuel_rod_fuel is preconditioned on rods.wants_fuel being non-nil, however rod.wants_fuel was nil.")
+        log("rods.update_fuel_rod_fuel is preconditioned on rods.wants_fuel being non-nil, however rod.wants_fuel was nil.")
+        unrequest_fuel(rod)
+        return
     end
     local want_fuel = reactor.fuels[swants_fuel]
     if not want_fuel or want_fuel.count <= 0 then
@@ -974,13 +997,13 @@ function rods.update_fuel_rod_fuel(rod, reactor)
     if rod.fuel then
         local fuel = rod.fuel
         ---@cast fuel Fuel
-        local count = math.floor(math.min(want_fuel.count, rod.wants_max - fuel.buffered))
+        local count = math.floor(min(want_fuel.count, rod.wants_max - fuel.buffered))
         want_fuel.inventory.remove{name=swants_fuel, count=count} --[[@as ItemStackDefinition]]
         want_fuel.count = want_fuel.count - count
         fuel.buffered = fuel.buffered + count --[[@as integer]]
         fuel.spent_fuel = true
     else
-        local count = math.floor(math.min(want_fuel.count, rod.wants_max + 1))
+        local count = math.floor(min(want_fuel.count, rod.wants_max + 1))
         want_fuel.inventory.remove{name=swants_fuel, count=count} --[[@as ItemStackDefinition]]
         want_fuel.count = want_fuel.count - count
         local memo = Formula.fuels[swants_fuel]
@@ -1049,7 +1072,10 @@ end
 
 ---@param rod FuelRod
 local function pause_rod(rod)
+    rod.paused = true
     rod.slow_flux = 0
+    rod.extra_ff = 0
+    rod.extra_sf = 0
     rod.fast_flux = 0
     rod.in_slow_flux = 0
     rod.in_fast_flux = 0
@@ -1282,7 +1308,7 @@ function rods.update_fuel_rod(rod)
         local waste_product = fuel.burnt_item
         local output = reactor.dumps[waste_product]
         if buffered_out > 0 and output and output.count > 0 then
-            local insertable = math.min(output.count, buffered_out)
+            local insertable = min(output.count, buffered_out)
             fuel.buffered_out = math.floor(buffered_out - insertable)
             output.inventory.insert{name=waste_product, count=insertable} --[[@as ItemStackDefinition]]
             output.count = output.count - insertable
@@ -1291,16 +1317,17 @@ function rods.update_fuel_rod(rod)
             unrequest_waste(rod)
         end
     end
-    if fuel.buffered_out > 50 or fuel.fuel_remaining <= 0 then
+    if fuel.buffered_out > (fuel.burnt_item_stack_size or 50) or fuel.fuel_remaining <= 0 then
         pause_rod(rod)
         return
     end
+    rod.paused = false
     local character = Formula.characteristics[fuel.character_name]
     local out_slow, out_fast = character.flux(in_slow, in_fast, temperature, dt)
     local power = character.power(out_slow, out_fast, temperature)
     local efficiency = character.efficiency(out_slow, out_fast, temperature)
-    local sound_freq = math.min(math.max(power / 40, 0.4), 1.5)
-    local sound_volume = math.min(math.max(power / 40, 0.1), 0.8)
+    local sound_freq = min(max(power / 40, 0.4), 1.5)
+    local sound_volume = min(max(power / 40, 0.1), 0.8)
     update_sound(rod.idle_sound, sound_freq, sound_volume)
     local last_slow = rod.slow_flux
     local last_fast = rod.fast_flux
@@ -1309,48 +1336,56 @@ function rods.update_fuel_rod(rod)
     rod.power = power
     rod.efficiency = efficiency
     rod.delta_flux = out_slow + out_fast - last_slow - last_fast
-    fuel.fuel_remaining = math.max(fuel.fuel_remaining - (power / efficiency) * dt, 0)
+    fuel.fuel_remaining = max(fuel.fuel_remaining - (power / efficiency) * dt, 0)
     if character.generates_power then
         rod.interface.set_heat_setting{mode="add", temperature=power / heat_interface_capacity / 60}
     else
         rod.interface.set_heat_setting{mode="add", temperature = 0}
     end
-    local total_sent = 0.0
-    local leftover = 0.0
+    local remaining_ff = 0.0
+    local remaining_sf = 0.0
     for _, dir in pairs(rod.affects) do
         local sf = out_slow / 4
         local ff = out_fast / 4
         for _, affects in pairs(dir) do
-            local factor = 1.0
+            if sf == 0 and ff == 0 then
+                break
+            end
+            local relative = 1.0
+            local flat = 0.0
             for _, crod in pairs(affects.control_rods) do
-                factor = factor * (1 - crod.insertion)
-                if factor == 0 then
+                relative = relative * (1 - crod.relative_absorption)
+                flat = flat + crod.flat_absorption
+                if relative == 0 then
                     goto fullbreak
                 end
             end
             ---@cast affects Affects
-            sf = (sf + ff * affects.conversion) * factor
-            ff = (ff * (1-affects.conversion)) * factor
+            sf = max(((sf + ff * affects.conversion) * relative) - flat, 0)
+            ff = max(((ff * (1-affects.conversion)) * relative) - flat, 0)
             local arod = affects.affects
+            if arod.paused then
+                goto continue
+            end
             local slow_coeff = arod.slow_coeff
-            local fast_coeff = arod.fast_coeff
-
-            total_sent = total_sent + slow_coeff * sf + fast_coeff * ff
-            
+            local fast_coeff = arod.fast_coeff            
             arod.cslow = arod.cslow + slow_coeff * sf
             arod.cfast = arod.cfast + fast_coeff * ff
             sf = sf - sf * slow_coeff
             ff = ff - ff * fast_coeff
+            ::continue::
         end
-        leftover = leftover + sf + ff
         ::fullbreak::
+        remaining_ff = remaining_ff + ff
+        remaining_sf = remaining_sf + sf
     end
+    rod.extra_sf = remaining_sf
+    rod.extra_ff = remaining_ff
     if rod.networked and rod.csection then
         if not rod.csection.valid then
             rod.csection = rod.entity.get_control_behavior()--[[@as LuaConstantCombinatorControlBehavior]].add_section()
         end
         local section = rod.csection --[[@as LuaLogisticSection]]
-        local min = math.min
         local max_value = 1000000000
         section.set_slot(1, {value={type="item", name="fuel-rod", quality="normal"}, min=1})
         section.set_slot(2, {value=rod.tsig, min=min(temperature, max_value)}) ---@diagnostic disable-line
@@ -1426,7 +1461,7 @@ function rods.update_controller(interface, reactor)
     if not group_insertion then
         WARN("Expected a GroupInsertion to already have been created for group \""..tostring(interface.group).."\" before an update_controller call.")
     end
-    group_insertion.val = math.min(math.max(interface.insertion / 1000, 0), 1)
+    group_insertion.val = min(max(interface.insertion / 1000, 0), 1)
 end
 
 ---@param reactor Reactor
@@ -1442,7 +1477,7 @@ function rods.update_reactor(reactor)
     if reactor.group_controllers then
         for _, controller in pairs(reactor.controllers) do
             controller.insertion = controller.entity.get_signal(controller.gsig, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red)
-            reactor.insertions[controller.group].val = math.min(math.max(controller.insertion / 1000, 0), 1)
+            reactor.insertions[controller.group].val = min(max(controller.insertion / 1000, 0), 1)
         end
     end
     local fuel_rods = reactor.fuel_rods
@@ -1492,8 +1527,14 @@ rods.add_connector_to_reactor = {
     end,
     fuel = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
+        connector.owner.hid = reactor.next_hid
+        reactor.next_hid = reactor.next_hid + 1
         rods.set_reactor(connector.owner, reactor)
-        reactor.fuel_rods[connector.owner--[[@as FuelRod]].id] = connector.owner --[[@as FuelRod]]
+        local rod = connector.owner --[[@as FuelRod]]
+        reactor.fuel_rods[rod.id] = rod
+        if rod.fuel and rod.fuel.buffered_out and rod.fuel.buffered_out > 0 then
+            request_waste(rod) 
+        end
     end,
     source = function (connector, reactor)
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
@@ -1535,7 +1576,7 @@ function rods.set_interface_group(interface, group)
             end
             reactor.insertions[group] = reactor.insertions[group] or {owners={}, val=0}
             reactor.insertions[group].owners[interface.id] = true
-            reactor.add_iscore = math.max(table_size(reactor.controllers), 1) / 60
+            reactor.add_iscore = max(table_size(reactor.controllers), 1) / 60
             reactor.ik = nil
             reactor.iscore = 0
         else
@@ -1550,7 +1591,7 @@ function rods.set_interface_group(interface, group)
                     interface.reactor.insertions[last_group_id] = nil 
                 end
             end
-            interface.reactor.add_iscore = math.max(table_size(interface.reactor.controllers), 1) / 60
+            interface.reactor.add_iscore = max(table_size(interface.reactor.controllers), 1) / 60
             interface.reactor.ik = nil
             interface.reactor.iscore = 0
         end
@@ -1613,6 +1654,7 @@ function rods.create_reactor(source, iteration)
     -- neighbors should now include every connected reactor connector
     local reactor = {
         id = rods.new_reactor_id(),
+        next_hid = 1,
         fuel_rods = {},
         control_rods = {},
         enabled = false,
@@ -1724,7 +1766,7 @@ function rods.set_reactor_update_rate(reactor, rate)
     end
     local fuel_rods = table_size(reactor.fuel_rods)
     reactor.update_rate = rate
-    reactor.add_score = math.max(fuel_rods, 1) / (60 / rate)
+    reactor.add_score = max(fuel_rods, 1) / (60 / rate)
 
     for _, interface in pairs(reactor.interfaces) do
         if interface.update_rate then
@@ -1735,7 +1777,7 @@ function rods.set_reactor_update_rate(reactor, rate)
 
     -- UNUSED
     local control_rods = table_size(reactor.control_rods)
-    reactor.add_cscore = math.max(control_rods, 1) / 15
+    reactor.add_cscore = max(control_rods, 1) / 15
     reactor.add_iscore = math.max(table_size(reactor.controllers), 1) / 15
 end
 
@@ -1779,7 +1821,7 @@ function rods.find_in_line(config)
                 angle = angle + math.pi
                 dx = math.sin(angle)
                 dy = math.cos(angle)
-                config.length = math.min(config.length, reflector.reflection_distance + i)
+                config.length = min(config.length, reflector.reflection_distance + i)
                 bounces = bounces + 1
             end
             local connector = storage.connectors[entity.unit_number --[[@as int]]]
@@ -1889,12 +1931,16 @@ end
 
 ---@param rod FuelRod
 function rods.deactivate_fuel_rod(rod)
+    rod.paused = true
+    rod.hid = -1
     rod.power = 0
     rod.efficiency = 1
     rod.base_efficiency = 1
     if rod.interface and rod.interface.valid then
         rod.interface.set_heat_setting{mode="add",temperature=0}
     end
+    rod.extra_ff = 0
+    rod.extra_sf = 0
     rod.slow_flux = 0
     rod.fast_flux = 0
     rod.cslow = 0

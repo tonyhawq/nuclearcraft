@@ -74,9 +74,17 @@ function rod_gui.on_close(event, player)
 end
 
 ---@param player LuaPlayer
-function rod_gui.close(player)
+---@param playsound boolean?
+---@return boolean?
+function rod_gui.close(player, playsound)
     local gui = player.gui.screen[rod_gui.root]
-    if gui then gui.destroy() end
+    if gui then
+        gui.destroy()
+        if playsound or playsound == nil then
+            player.play_sound{path="entity-close/fuel-rod"}
+        end
+        return true
+    end
 end
 
 ---@param player LuaPlayer
@@ -85,7 +93,9 @@ function rod_gui.open(player, entity)
     if not entity or entity.name ~= "fuel-rod" then
         return
     end
-    rod_gui.close(player)
+    if not rod_gui.close(player, false) then
+        player.play_sound{path="entity-open/fuel-rod"}
+    end
     local gui = player.gui.screen
     local rod = storage.rods[script.register_on_object_destroyed(entity)]
     local container = gui.add{
@@ -247,7 +257,8 @@ function rod_gui.open(player, entity)
         type = "label",
         name = "status_label",
         style = "label",
-        caption = {"nuclearcraft.no-reactor"}
+        caption = {"nuclearcraft.no-reactor"},
+        tooltip = {"nuclearcraft.no-reactor-solution"}
     } --[[@as LuaGuiElement.add_param.base]]
     local fuel_flow = inside_frame.add{
         type = "flow",
@@ -323,12 +334,26 @@ function rod_gui.open(player, entity)
         type = "line",
         style = "line",
     } --[[@as LuaGuiElement.add_param.base]]
-    inside_frame.add{
+    local flux_output_label_flow = inside_frame.add{
+        type = "flow",
+        direction = "horizontal",
+        name = "flux_output_label_flow"
+    } --[[@as LuaGuiElement.add_param]]
+    flux_output_label_flow.add{
         type = "label",
         name = "flux-output-label",
         style = "bold_label",
         caption = {"nuclearcraft.flux-output"},
     } --[[@as LuaGuiElement.add_param.base]]
+    flux_output_label_flow.add{
+        type = "empty-widget"
+    } --[[@as LuaGuiElement.add_param]].style.horizontally_stretchable = true
+    flux_output_label_flow.add{
+        type = "label",
+        name = "flux_wasteage_label",
+        caption = {"nuclearcraft.flux-wasteage-label", "0"},
+        tooltip = {"nuclearcraft.flux-wasteage-tooltip"}
+    }
     local out_frame = inside_frame.add{
         type = "flow",
         direction = "vertical",
@@ -466,7 +491,7 @@ function rod_gui.player_changed_elem(event, player)
     }
     if event.element.name == "fuel_selection" then
         if not event.element.elem_value then
-            storage.rods[root_tags_id(root)]--[[@as FuelRod]].wants_fuel = nil
+            Rods.set_fuel_request(storage.rods[root_tags_id(root)]--[[@as FuelRod]], nil)
             return
         end
         local item_name = event.element.elem_value --[[@as string]]
@@ -721,6 +746,17 @@ function rod_gui.on_gui_confirmed(event, player)
     end
 end
 
+---@param player LuaPlayer
+---@param a string
+---@param b string
+local function player_playsound_or_backup(player, a, b)
+    if helpers.is_valid_sound_path(a) then
+        player.play_sound{path=a}
+    else
+        player.play_sound{path=b}
+    end
+end
+
 ---@param event EventData.on_gui_click
 ---@param player LuaPlayer
 function rod_gui.player_clicked_gui(event, player)
@@ -756,6 +792,49 @@ function rod_gui.player_clicked_gui(event, player)
         local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
         Rods.set_fuel_request(rod, rod.wants_fuel, 0, 0)
         rod_gui.update(player)
+    elseif event.element.name == "burnt_fuel" then
+        local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
+        local fuel = rod.fuel
+        if not fuel then
+            return
+        end
+        if not player.is_cursor_empty() then
+            local cursor_stack = player.cursor_stack
+            if cursor_stack and cursor_stack.name and cursor_stack.name == fuel.burnt_item then
+                local to_give = math.min(cursor_stack.prototype.stack_size - fuel.buffered_out, cursor_stack.count)
+                if to_give > 0 then
+                    fuel.buffered_out = fuel.buffered_out + to_give
+                    if rod.reactor then
+                        Rods.request_waste(rod)
+                    end
+                    local item_name = cursor_stack.name
+                    player_playsound_or_backup(player, "item-drop/"..item_name, "utility/inventory_move")
+                    if to_give >= cursor_stack.count then
+                        cursor_stack.clear()
+                    else
+                        cursor_stack.count = cursor_stack.count - to_give 
+                    end
+                else
+                    player.play_sound{path="utility/cannot_build"}
+                end
+            end
+            rod_gui.update(player)
+        else
+            if fuel.buffered_out <= 0 then
+                return
+            end
+            local item_prototype = prototypes.item[fuel.burnt_item]
+            local to_remove = math.min(item_prototype.stack_size, fuel.buffered_out)
+            if to_remove == 0 then
+                return
+            end
+            if player.cursor_stack then    
+                player.cursor_stack.set_stack{name=fuel.burnt_item, count=to_remove} --[[@as ItemStackDefinition]]
+            end
+            player_playsound_or_backup(player, fuel.burnt_item.."/item-pick", "utility/inventory_move")
+            fuel.buffered_out = fuel.buffered_out - to_remove
+            rod_gui.update(player)
+        end
     elseif event.element.name == "burning_fuel" then
         local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
         local fuel = rod.fuel
@@ -774,6 +853,7 @@ function rod_gui.player_clicked_gui(event, player)
                         character_name = memo.character_name,
                         fuel_remaining = memo.fuel_remaining,
                         total_fuel = memo.total_fuel,
+                        spent_fuel = true,
                         buffered = cursor_stack.count - 1,
                         buffered_out = 0,
                     }
@@ -787,8 +867,23 @@ function rod_gui.player_clicked_gui(event, player)
         if not player.is_cursor_empty() then
             local cursor_stack = player.cursor_stack
             if cursor_stack and cursor_stack.name and cursor_stack.name == fuel.item then
-                fuel.buffered = fuel.buffered + cursor_stack.count
-                cursor_stack.clear()
+                local to_give = math.min(cursor_stack.prototype.stack_size - fuel.buffered, cursor_stack.count)
+                if to_give > 0 then
+                    fuel.buffered = fuel.buffered + to_give
+                    local item_name = cursor_stack.name
+                    if helpers.is_valid_sound_path("item-drop/"..item_name) then
+                        player.play_sound{path="item-drop/"..item_name}
+                    else
+                        player.play_sound{path="utility/inventory_move"}
+                    end
+                    if to_give >= cursor_stack.count then
+                        cursor_stack.clear()
+                    else
+                        cursor_stack.count = cursor_stack.count - to_give 
+                    end
+                else
+                    player.play_sound{path="utility/cannot_build"}
+                end
                 rod_gui.update(player)
             end
             return
@@ -801,6 +896,7 @@ function rod_gui.player_clicked_gui(event, player)
         if to_remove == 0 then
             return
         end
+        player_playsound_or_backup(player, fuel.item.."/item-pick", "utility/inventory_move")
         if player.cursor_stack then    
             player.cursor_stack.set_stack{name=fuel.item, count=to_remove} --[[@as ItemStackDefinition]]
         end
@@ -847,6 +943,11 @@ function rod_gui.update(player)
     local circuit_frame = root.flow.circuit_frame
     local circuit_status_flow = circuit_frame.status_flow
     local slot_flow = circuit_frame.slot_frame.slot_flow
+    if rod.reactor then
+        root["label-flow"]["fuel-rod-gui-label"].caption = {"nuclearcraft.fuel-rod-gui-label-hid", tostring(rod.hid)} 
+    else
+        root["label-flow"]["fuel-rod-gui-label"].caption = {"nuclearcraft.fuel-rod-gui-label"} 
+    end
     if rod.networked then
         circuit_frame.rod_gui_circuit_network_switch.switch_state = "right"
         if not slot_flow[rod_gui.choose_signal_buttons[1][1]].enabled then
@@ -953,6 +1054,17 @@ function rod_gui.update(player)
     end
     rod_gui.update_flux_bars(root, rod, "in", flux_percentage_in)
     rod_gui.update_flux_bars(root, rod, "out", flux_percentage_out)
+    local wasted_ff = 1.0
+    if rod.fast_flux > 0 then
+        wasted_ff = (rod.extra_ff or 0) / rod.fast_flux
+    end
+    local wasted_sf = 1.0
+    if rod.slow_flux > 0 then
+        wasted_sf = (rod.extra_sf or 0) / rod.slow_flux
+    end
+    wasted_sf = wasted_sf * 100
+    wasted_ff = wasted_ff * 100
+    root.flow.frame.flux_output_label_flow.flux_wasteage_label.caption = {"nuclearcraft.flux-wasteage-label", string.format("%.0f", wasted_ff), string.format("%.0f", wasted_sf)}
     root.flow.frame.flux_output.total_flux.tooltip = {"nuclearcraft.number-unit", string.format("%.3f", slow_flux + fast_flux), "η"}
     if power > 0 then
         root.flow.frame.power.value = power / (character or {max_power = 40}).max_power

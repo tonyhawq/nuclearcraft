@@ -1,4 +1,10 @@
 return {
+---@class (exact) FuelRodPrototype
+---@field name string
+---@field slow_cross_section number
+---@field fast_cross_section number
+---@field affectable_distance number
+    ---@type table<string, FuelRodPrototype>
     fuel_rods = {
         ["fuel-rod"] = {
             name = "fuel-rod",
@@ -8,9 +14,20 @@ return {
             -- base_efficiency = 1,
         },
     },
+---@class (exact) ControlRodPrototype
+---@field name string
+---@field minimum_absorption number
+---@field maximum_absorption number
+---@field minimum_relative_absorption number
+---@field maximum_relative_absorption number
+    ---@type table<string, ControlRodPrototype>
     control_rods = {
         ["control-rod"] = {
             name = "control-rod",
+            minimum_absorption = 0,
+            maximum_absorption = 50,
+            minimum_relative_absorption = 0,
+            maximum_relative_absorption = 5,
         }
     },
     moderator_rods = {

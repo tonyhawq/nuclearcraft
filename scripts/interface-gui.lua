@@ -146,6 +146,7 @@ function interface_gui.open(player, entity)
     extrabutton_flow.add{
         type = "checkbox",
         name = "reactor-autoassemble",
+        tooltip = {"nuclearcraft.reactor-autoassemble-info"},
         state = false,
     } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
     extrabutton_flow.add{
@@ -171,6 +172,9 @@ function interface_gui.open(player, entity)
     } --[[@as LuaGuiElement.add_param.base]]
     group_controller_flow.style.horizontal_align = "right"
     group_controller_flow.add{
+        type = "empty-widget"
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
+    group_controller_flow.add{
         type = "label",
         name = "label",
         caption = {"nuclearcraft.group-controller"}
@@ -178,6 +182,7 @@ function interface_gui.open(player, entity)
     group_controller_flow.add{
         type = "checkbox",
         name = "is_group_controller",
+        tooltip = {"nuclearcraft.group-controller-tooltip"},
         state = false,
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
     group_controller_flow.add{
@@ -193,6 +198,9 @@ function interface_gui.open(player, entity)
     } --[[@as LuaGuiElement.add_param.base]]
     update_cb_flow.style.horizontal_align = "right"
     update_cb_flow.add{
+        type = "empty-widget"
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
+    update_cb_flow.add{
         type = "label",
         name = "label",
         caption = {"nuclearcraft.update-controller"}
@@ -200,6 +208,7 @@ function interface_gui.open(player, entity)
     update_cb_flow.add{
         type = "checkbox",
         name = "is_update_controller",
+        tooltip = {"nuclearcraft.update-controller-tooltip"},
         state = false,
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
     update_cb_flow.add{
@@ -207,6 +216,33 @@ function interface_gui.open(player, entity)
         sprite = "info",
         name = "update_controller_info",
         tooltip = {"nuclearcraft.update-controller-tooltip"}
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    local stats_pane_cb_flow = checkbox_flow.add{
+        type = "flow",
+        direction = "horizontal",
+        name = "stats_pane_checkbox_flow",
+    } --[[@as LuaGuiElement.add_param.base]]
+    stats_pane_cb_flow.add{
+        type = "empty-widget"
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
+    stats_pane_cb_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.show-stats-pane"}
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
+    local show_stats_pane = stats_pane_cb_flow.add{
+        type = "checkbox",
+        name = "show_stats_pane",
+        tooltip = {"nuclearcraft.show-stats-pane-tooltip"},
+        state = false,
+    } --[[@as LuaGuiElement.add_param.base]]
+    show_stats_pane.style.horizontal_align = "right"
+    show_stats_pane.state = storage.interfaces[root_tags_id(container)].show_statistics_pane or false
+    stats_pane_cb_flow.add{
+        type = "sprite",
+        sprite = "info",
+        name = "update_controller_info",
+        tooltip = {"nuclearcraft.show-stats-pane-tooltip"}
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "right"
     if storage.debug then
         button_flow.add{
@@ -220,125 +256,6 @@ function interface_gui.open(player, entity)
         type = "line",
         style = "line",
     } --[[@as LuaGuiElement.add_param.base]]
-    local stats_flow = inside_frame.add{
-        type = "frame",
-        name = "stats_flow",
-        style = "inside_deep_frame",
-        direction = "vertical",
-    } --[[@as LuaGuiElement.add_param]]
-    stats_flow.style.minimal_width = 425
-    local total_power_stats_flow = stats_flow.add{
-        type = "frame",
-        name = "total_power_stats_flow",
-        direction = "horizontal",
-    } --[[@as LuaGuiElement.add_param]]
-    total_power_stats_flow.add{
-        type = "label",
-        style = "subheader_caption_label",
-        caption = {"nuclearcraft.total-core-power-label"},
-    } --[[@as LuaGuiElement.add_param]]
-    ---@param parent LuaGuiElement
-    local function make_readability_widget(parent)
-        local widget = parent.add{
-            type = "empty-widget",
-        } --[[@as LuaGuiElement.add_param]]
-        widget.style.height = 12
-        widget.style.horizontally_stretchable = true
-        widget.style.vertical_align = "center"
-    end
-    make_readability_widget(total_power_stats_flow)
-    total_power_stats_flow.add{
-        type = "label",
-        name = "label",
-        caption = {"nuclearcraft.number-unit", "0", "MW"}
-    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
-    local power_stats_flow = stats_flow.add{
-        type = "frame",
-        name = "power_stats_flow",
-        direction = "horizontal"
-    } --[[@as LuaGuiElement.add_param]]
-    power_stats_flow.add{
-        type = "label",
-        style = "subheader_caption_label",
-        caption = {"nuclearcraft.min-avg-max-power-label"},
-    } --[[@as LuaGuiElement.add_param]]
-    make_readability_widget(power_stats_flow)
-    power_stats_flow.add{
-        type = "label",
-        name = "label",
-        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
-    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
-    
-    local total_burnup_stats_flow = stats_flow.add{
-        type = "frame",
-        name = "total_burnup_stats_flow",
-        direction = "horizontal"
-    } --[[@as LuaGuiElement.add_param]]
-    total_burnup_stats_flow.add{
-        type = "label",
-        style = "subheader_caption_label",
-        caption = {"nuclearcraft.total-core-burnup-label"},
-    } --[[@as LuaGuiElement.add_param]]
-    make_readability_widget(total_burnup_stats_flow)
-    total_burnup_stats_flow.add{
-        type = "label",
-        name = "label",
-        caption = {"nuclearcraft.number-unit", "0", "MW"}
-    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
-
-    local burnup_stats_flow = stats_flow.add{
-        type = "frame",
-        name = "burnup_stats_flow",
-        direction = "horizontal"
-    } --[[@as LuaGuiElement.add_param]]
-    burnup_stats_flow.add{
-        type = "label",
-        style = "subheader_caption_label",
-        caption = {"nuclearcraft.min-avg-max-burnup-label"},
-    } --[[@as LuaGuiElement.add_param]]
-    
-    make_readability_widget(burnup_stats_flow)
-    burnup_stats_flow.add{
-        type = "label",
-        name = "label",
-        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
-    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
-
-    local temp_stats_flow = stats_flow.add{
-        type = "frame",
-        name = "temp_stats_flow",
-        direction = "horizontal"
-    } --[[@as LuaGuiElement.add_param]]
-    temp_stats_flow.add{
-        type = "label",
-        style = "subheader_caption_label",
-        caption = {"nuclearcraft.min-avg-max-temperature-label"},
-    } --[[@as LuaGuiElement.add_param]]
-    
-    make_readability_widget(temp_stats_flow)
-    temp_stats_flow.add{
-        type = "label",
-        name = "label",
-        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "°C"}
-    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
-
-    local efficiency_stats_flow = stats_flow.add{
-        type = "frame",
-        name = "efficiency_stats_flow",
-        direction = "horizontal"
-    } --[[@as LuaGuiElement.add_param]]
-    efficiency_stats_flow.add{
-        type = "label",
-        style = "subheader_caption_label",
-        caption = {"nuclearcraft.min-avg-max-efficiency-label"},
-    } --[[@as LuaGuiElement.add_param]]
-    make_readability_widget(efficiency_stats_flow)
-    efficiency_stats_flow.add{
-        type = "label",
-        name = "label",
-        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "%"}
-    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
-
     interface_gui.update(player)
 end
 
@@ -612,6 +529,139 @@ local function safeavg(val, over)
     return val / over
 end
 
+---@param root LuaGuiElement
+local function make_statistics_pane(root)
+    if root.frame.stats_flow then
+        return
+    end
+    local stats_flow = root.frame.add{
+        type = "frame",
+        name = "stats_flow",
+        style = "inside_deep_frame",
+        direction = "vertical",
+    } --[[@as LuaGuiElement.add_param]]
+    stats_flow.style.minimal_width = 425
+    local total_power_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "total_power_stats_flow",
+        direction = "horizontal",
+    } --[[@as LuaGuiElement.add_param]]
+    total_power_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.total-core-power-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    ---@param parent LuaGuiElement
+    local function make_readability_widget(parent)
+        local widget = parent.add{
+            type = "empty-widget",
+        } --[[@as LuaGuiElement.add_param]]
+        widget.style.height = 12
+        widget.style.horizontally_stretchable = true
+        widget.style.vertical_align = "center"
+    end
+    make_readability_widget(total_power_stats_flow)
+    total_power_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.not-applicable"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+    local power_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "power_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    power_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-power-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    make_readability_widget(power_stats_flow)
+    power_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.not-applicable"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+    
+    local total_burnup_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "total_burnup_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    total_burnup_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.total-core-burnup-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    make_readability_widget(total_burnup_stats_flow)
+    total_burnup_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.not-applicable"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+
+    local burnup_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "burnup_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    burnup_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-burnup-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    
+    make_readability_widget(burnup_stats_flow)
+    burnup_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.not-applicable"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+
+    local temp_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "temp_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    temp_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-temperature-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    
+    make_readability_widget(temp_stats_flow)
+    temp_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.not-applicable"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+
+    local efficiency_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "efficiency_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    efficiency_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-efficiency-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    make_readability_widget(efficiency_stats_flow)
+    efficiency_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.not-applicable"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+end
+
+---@param root LuaGuiElement
+local function destroy_statistics_pane(root)
+    if not root.frame.stats_flow then
+        return 
+    end
+    root.frame.stats_flow.destroy()
+end
+
 ---@param player LuaPlayer
 function interface_gui.update(player)
     local root = player.gui.relative[interface_gui.root] --[[@as LuaGuiElement]]
@@ -661,7 +711,12 @@ function interface_gui.update(player)
             interface_gui.destroy_waste_flow(root)
         end
     end
-    if interface.reactor then
+    if interface.show_statistics_pane then
+        make_statistics_pane(root)
+    else
+        destroy_statistics_pane(root)
+    end
+    if interface.show_statistics_pane and interface.reactor then
         local min_temperature = nil
         local max_temperature = 0.0
         local sum_temperature = 0.0
@@ -741,13 +796,13 @@ function interface_gui.update(player)
             string.format("%.0f", (min_efficiency or 0) * 100),
             string.format("%.0f", avg_efficiency * 100),
             string.format("%.0f", max_efficiency * 100), "%"}
-    else
-        root.frame.stats_flow.total_power_stats_flow.label.caption = {"nuclearcraft.number-unit", "0", "MW"}
-        root.frame.stats_flow.power_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
-        root.frame.stats_flow.total_burnup_stats_flow.label.caption = {"nuclearcraft.number-unit", "0", "MW"}
-        root.frame.stats_flow.burnup_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
-        root.frame.stats_flow.temp_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "°C"}
-        root.frame.stats_flow.efficiency_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "%"}
+    elseif interface.show_statistics_pane then
+        root.frame.stats_flow.total_power_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
+        root.frame.stats_flow.power_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
+        root.frame.stats_flow.total_burnup_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
+        root.frame.stats_flow.burnup_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
+        root.frame.stats_flow.temp_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
+        root.frame.stats_flow.efficiency_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
     end
     root["label-flow"]["interface-gui-label"].caption = {gui_caption[1], reactor_id}
     local status = root.frame.status_flow
@@ -763,25 +818,67 @@ function interface_gui.update(player)
             if reactor.need_fuel > 0 then
                 status.status_led.sprite = "utility.status_working"
                 status.status_label.caption = {"", {"nuclearcraft.working"}, " ("..tostring(reactor.need_fuel)..")"}
+                ---@type LocalisedString[]
+                local created = {}
+                local i = 0
+                local needs_newline = false
+                for _, fuel_rod in pairs(reactor.fuel_rods) do
+                    if fuel_rod.wants_fuel and fuel_rod.requested then
+                        i = i + 1
+                        if i > 20 then
+                            table.insert(created, "\n...")
+                            break
+                        end
+                        if needs_newline then
+                            table.insert(created, "\n") 
+                        end
+                        table.insert(created, {"nuclearcraft.fuel-rod-needs-fuel", tostring(fuel_rod.hid), {"item-name."..fuel_rod.wants_fuel}, fuel_rod.wants_max})
+                        needs_newline = true
+                    end
+                end
+                status.status_label.tooltip = CONCAT_LSTRING(created)
             else
                 status.status_led.sprite = "utility.status_yellow"
                 status.status_label.caption = {"nuclearcraft.waiting-for-fuel-request"}
+                status.status_label.tooltip = nil
             end
         elseif interface.output then
             if reactor.need_waste > 0 then
                 status.status_led.sprite = "utility.status_working"
                 status.status_label.caption = {"", {"nuclearcraft.working"}, " ("..tostring(reactor.need_waste)..")"}
+                ---@type LocalisedString[]
+                local created = {}
+                local i = 0
+                local needs_newline = false
+                for _, fuel_rod in pairs(reactor.fuel_rods) do
+                    if fuel_rod.fuel and fuel_rod.requested_waste then
+                        i = i + 1
+                        if i > 20 then
+                            table.insert(created, "\n...")
+                            break
+                        end
+                        if needs_newline then
+                            table.insert(created, "\n") 
+                        end
+                        table.insert(created, {"nuclearcraft.fuel-rod-needs-waste", tostring(fuel_rod.hid), {"item-name."..fuel_rod.fuel.burnt_item}, fuel_rod.fuel.buffered_out})
+                        needs_newline = true
+                    end
+                end
+                status.status_label.tooltip = CONCAT_LSTRING(created)
             else
                 status.status_led.sprite = "utility.status_yellow"
                 status.status_label.caption = {"nuclearcraft.waiting-for-waste-request"}
+                status.status_label.tooltip = nil
             end
         else
             status.status_led.sprite = "utility.status_working"
             status.status_label.caption = {"nuclearcraft.working"}
+            status.status_label.tooltip = nil
         end
     else
         status.status_led.sprite = "utility.status_inactive"
         status.status_label.caption = {"nuclearcraft.no-reactor"}
+        status.status_label.tooltip = nil
     end
     if not root.frame.circuit_flow.tags.exists then
         if root.frame.switch_flow.checkbox_flow.group_controller_flow.is_group_controller.state then
@@ -909,6 +1006,10 @@ function interface_gui.player_clicked_gui(event, player)
             interface_gui.destroy_circuit_flow(root)
             Rods.unset_interface_group(interface)
         end
+    elseif event.element.name == "show_stats_pane" then
+        local interface = storage.interfaces[root_tags_id(root)]
+        interface.show_statistics_pane = event.element.state
+        interface_gui.update(player)
     elseif event.element.name == "is_update_controller" then
         local interface = storage.interfaces[root_tags_id(root)]
         if event.element.state then

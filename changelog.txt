@@ -2,14 +2,27 @@
 Version: 1.1.0
 Date: 2026-8-3
   Changes:
+    - Rods that are paused (have no fuel / are making no power) are skipped and don't recieve (and waste) any neutron flux passing into them.
     - Open fuel rods have no collision
     - Open fuel rods are automatically marked for deconstruction
+    - Control rods now absorb a fixed amount of flux and a small percentage of flux. Control rods absorb from 0-50 flat flux, and between 0-5% of incoming flux, determined by insertion. A uranium reactor surrounded by 4 control rods, 4 moderators, and 4 reflectors can now generate a maximum of 640MW before becoming unstable.
   Bugfixes:
+    - Fixes absurdly high flux input/output target in fuel rod gui
     - Entity ghosts keep the settings of what they died from
     - Fixes formula explorer sliders not disabling/enabling when clicked onto
     - Fixes formula explorer slider UI being generally bad
     - Fixes missing locale on formula explorer shortcuts
+    - Fixes excessive stacking when manually inserting fuel
+    - Fuel rod buffered output now respects stack sizes instead of being a hard 50
+    - Fixes waste not being requested on reactor creation until another waste was generated
+    - Group controller checkbox sticks to the right side of the gui
   Features:
+    - Fuel rods now have an ID that shows up in the label bar
+    - The status indicator in the interface gui has tooltips when waste/fuel is requested
+    - Adds wasted flux stats to fuel rod gui
+    - You can manually add/remove waste from a fuel rod
+    - Adds a statistics pane to the reactor interface gui
+    - Adds descriptions to different fuels in the formula explorer
     - Adds non-power generating cells. Non-power generating cells run out faster with higher flux.
     - Adds scattering neutron cells, a cell that doesn't create power or flux but just splits it equally in four directions.
 ---------------------------------------------------------------------------------------------------

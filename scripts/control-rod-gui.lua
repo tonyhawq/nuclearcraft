@@ -15,9 +15,17 @@ function rod_gui.on_close(event, player)
 end
 
 ---@param player LuaPlayer
-function rod_gui.close(player)
+---@param playsound boolean?
+---@return boolean?
+function rod_gui.close(player, playsound)
     local gui = player.gui.screen[rod_gui.root]
-    if gui then gui.destroy() end
+    if gui then
+        gui.destroy()
+        if playsound or playsound == nil then
+            player.play_sound{path="entity-close/fuel-rod"}
+        end
+        return true
+    end
 end
 
 ---@param player LuaPlayer
@@ -26,7 +34,9 @@ function rod_gui.open(player, entity)
     if not entity or entity.name ~= "control-rod" then
         return
     end
-    rod_gui.close(player)
+    if not rod_gui.close(player, false) then
+        player.play_sound{path="entity-open/fuel-rod"}
+    end
     local gui = player.gui.screen
     local rod = storage.rods[script.register_on_object_destroyed(entity)]
     local container = gui.add{
@@ -208,6 +218,7 @@ function rod_gui.update(player)
         status.status_led.sprite = "utility.status_not_working"
         status.status_label.caption = {"nuclearcraft.no-reactor"}
         root.frame.insertion.value = 0
+        root.frame.insertion.tooltip = nil
         return
     else
         if rod.useg then
@@ -223,6 +234,10 @@ function rod_gui.update(player)
             status.status_label.caption = {"nuclearcraft.working"}
         end
         root.frame.insertion.value = rod.insertion
+        root.frame.insertion.tooltip = {"nuclearcraft.insertion-rod-gui-tooltip",
+            string.format("%.0f", rod.insertion * 100),
+            string.format("%.1f", rod.flat_absorption),
+            string.format("%.1f", rod.relative_absorption * 100)}
     end
     if rod.useg then
         rod_gui.create_group_flow(root)

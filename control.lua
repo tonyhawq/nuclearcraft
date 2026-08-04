@@ -92,6 +92,26 @@ script.on_nth_tick(math.ceil(60 / settings.startup["nc-interpolation-tickrate"].
     end
 end)
 
+---@param reactor Reactor
+local function update_reactor_rods(reactor)
+    local reactor_controllers = reactor.controllers
+    for _, controller in pairs(reactor_controllers) do
+        Rods.update_controller(controller, reactor)
+    end
+    local reactor_control_rods = reactor.control_rods
+    for _, control_rod in pairs(reactor_control_rods) do
+        Rods.update_control_rod(control_rod)
+    end
+    reactor.fuels = {}
+    reactor.dumps = {}
+    if reactor.need_fuel > 0 and next(reactor.inputs) then
+        Rods.get_available_fuels(reactor)
+    end
+    if reactor.need_waste > 0 and next(reactor.outputs) then
+        Rods.get_available_dumps(reactor)
+    end
+end
+
 script.on_event(defines.events.on_tick, function(event)
     Remnants.update()
     Cooling.update()
@@ -101,29 +121,16 @@ script.on_event(defines.events.on_tick, function(event)
             local score = reactor.score
             score = score + reactor.add_score
             if score > 0 then
-                local reactor_controllers = reactor.controllers
-                for _, controller in pairs(reactor_controllers) do
-                    Rods.update_controller(controller, reactor)
-                end
-                local reactor_control_rods = reactor.control_rods
-                for _, control_rod in pairs(reactor_control_rods) do
-                    Rods.update_control_rod(control_rod)
-                end
-                reactor.fuels = {}
-                reactor.dumps = {}
-                if reactor.need_fuel > 0 and next(reactor.inputs) then
-                    Rods.get_available_fuels(reactor)
-                end
-                if reactor.need_waste > 0 and next(reactor.outputs) then
-                    Rods.get_available_dumps(reactor)
-                end
                 local k = reactor.k
                 local v
                 local fuel_rods = reactor.fuel_rods
                 while score > 0 do
                     score = score - 1
                     k, v = next(fuel_rods, k)
-                    if not v then k, v = next(fuel_rods, k) end
+                    if not v then
+                        update_reactor_rods(reactor)
+                        k, v = next(fuel_rods, k)
+                    end
                     ---@cast v FuelRod
                     -- because this code only runs if fuel_rods contains something, v is guaranteed to have a value.
                     Rods.update_fuel_rod(v)

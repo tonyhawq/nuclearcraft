@@ -77,6 +77,38 @@ function CREATE_ENTITY_WITH_PARENT(parent, surf, cfg, extracfg)
     return entity
 end
 
+---@param lstrs LocalisedString[]
+---@param limit int?
+---@param limit_value LocalisedString?
+function CONCAT_LSTRING(lstrs, limit, limit_value)
+    local concatenated = {""}
+    local working = concatenated
+    local i = 1
+    local depth = 1
+    local total = 0
+    limit = limit or 999
+    for _, str in pairs(lstrs) do
+        table.insert(working, str)
+        i = i + 1
+        total = total + 1
+        if i >= 19 then
+            depth = depth + 1
+            if depth >= 20 then
+                return concatenated
+            end
+            local newworking = {""}
+            i = 1
+            table.insert(working, newworking)
+            working = newworking 
+        end
+        if total >= limit then
+            table.insert(working, limit_value)
+            return concatenated
+        end
+    end
+    return concatenated
+end
+
 ---@generic T
 ---@param tbl T
 ---@param errormsg string

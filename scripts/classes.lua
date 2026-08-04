@@ -82,6 +82,7 @@
 ---@class (exact) Fuel
 ---@field item string
 ---@field burnt_item string
+---@field burnt_item_stack_size int?
 ---@field character_name string
 ---@field fuel_remaining number
 ---@field total_fuel number
@@ -129,6 +130,10 @@
 
 ---@class (exact) FuelRod: ReactorOwnedObject
 ---@field updated_at integer
+---@field extra_ff number?
+---@field extra_sf number?
+---@field hid int
+---@field paused boolean?
 ---@field interpolated table<string, Interpolation>
 ---@field idle_sound PlayingSound
 ---@field fuel_icon FuelIcon?
@@ -193,6 +198,9 @@
 ---@field connector LuaEntity
 ---@field reactor Reactor?
 ---@field useg boolean
+---@field flat_absorption number
+---@field relative_absorption number
+---@field prototype ControlRodPrototype
 ---@field group int?
 
 ---@class (exact) Moderator: ReactorOwnedObject
@@ -227,6 +235,7 @@
 
 ---@class (exact) Interface: ReactorOwnedObject
 ---@field type "interface"
+---@field show_statistics_pane boolean?
 ---@field autoassemble boolean?
 ---@field input boolean
 ---@field update_rate int?
@@ -272,6 +281,7 @@
 ---@field slow_from Vec2?
 
 ---@class (exact) Reactor
+---@field next_hid int
 ---@field update_rate int
 ---@field connectors table<int, Connector>
 ---@field fuel_rods FuelRod[]
