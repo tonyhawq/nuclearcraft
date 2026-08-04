@@ -38,158 +38,6 @@ local function add_libs(chunk)
     -- ..(chunk:gsub("(return%s+function%s*%b())(%s+)","%1%2            _dt = dt\n", 1))
 end
 
----@type table<string, FuelCharacteristic>
-formula.characteristics = {
-    ["uranium"] = {
-        flux_str = [[return function (s, f, t, dt)
-            local output = math.max(s*2.5, 0.1)
-            return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
-        end]],
-        power_str = [[return function (slow_flux, fast_flux)
-            return slow_flux + fast_flux
-        end]],
-        efficiency_str = [[local log = math.log return function (slow_flux, fast_flux, temperature)
-            return min(max(13.36 * log(temperature / 151, 10), max(0.1, temperature / 330)), 15)
-        end]],
-        flux = voidf,
-        efficiency = voidf,
-        power = voidf,
-        flux_significant_variable = "s",
-        power_significant_variable = "s",
-        efficiency_significant_variable = "t",
-        max_fast_flux = placeholder,
-        max_slow_flux = placeholder,
-        max_efficiency = 15,
-        max_power = 40,
-        name = "uranium",
-        self_starting = true,
-    },
-    ["thorium"] = {
-        flux_str = [[return function (s, f, t, dt)
-            if s < 0.5 then
-                return 0, 0
-            end
-            local output = s * 2.5
-            return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
-        end]],
-        power_str = [[return function (slow_flux, fast_flux)
-            return slow_flux + fast_flux
-        end]],
-        efficiency_str = [[return function (slow_flux, fast_flux, temperature)
-            return math.max(1000/math.max(temperature - 200, 41.65) + 1, 1)
-        end]],
-        flux = voidf,
-        efficiency = voidf,
-        power = voidf,
-        flux_significant_variable = "s",
-        power_significant_variable = "s",
-        efficiency_significant_variable = "t",
-        max_fast_flux = placeholder,
-        max_slow_flux = placeholder,
-        max_efficiency = placeholder,
-        max_power = placeholder,
-        name = "thorium",
-        self_starting = false,
-    },
-    ["thorium-cycle"] = {
-        flux_str = [[return function (s, f, t, dt)
-            if s < 0.5 then
-                return 0, 0
-            end
-            local output = s * 2.5
-            return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
-        end]],
-        power_str = [[return function (slow_flux, fast_flux)
-            return slow_flux + fast_flux
-        end]],
-        efficiency_str = [[return function (slow_flux, fast_flux, temperature)
-            return math.max(2000/math.max(temperature - 200, 41.65) + 1, 1)
-        end]],
-        flux = voidf,
-        efficiency = voidf,
-        power = voidf,
-        flux_significant_variable = "s",
-        power_significant_variable = "s",
-        efficiency_significant_variable = "t",
-        max_fast_flux = placeholder,
-        max_slow_flux = placeholder,
-        max_efficiency = placeholder,
-        max_power = placeholder,
-        name = "thorium-cycle",
-        self_starting = false,
-    },
-    ["americium"] = {
-        flux_str = [[return function (s, f, t, dt)
-            return t / 100 + 5, t / 100 + 5
-        end]],
-        power_str = [[return function (slow_flux, fast_flux)
-            return slow_flux + fast_flux
-        end]],
-        efficiency_str = [[return function (slow_flux, fast_flux, temperature)
-            return 1
-        end]],
-        flux = voidf,
-        efficiency = voidf,
-        power = voidf,
-        flux_significant_variable = "s",
-        power_significant_variable = "s",
-        efficiency_significant_variable = "t",
-        max_fast_flux = placeholder,
-        max_slow_flux = placeholder,
-        max_efficiency = 1,
-        max_power = 60,
-        name = "americium",
-        self_starting = true,
-    },
-    ["plutonium"] = {
-        flux_str = [[return function (s, f, t, dt)
-            return 0, math.max(s * 2.5, 0.1)
-        end]],
-        power_str = [[return function (slow_flux, fast_flux)
-            return slow_flux + fast_flux
-        end]],
-        efficiency_str = [[return function (s, f, t)
-            return math.max(-f/(s+0.1) + 15, 0.5)
-        end]],
-        flux = voidf,
-        efficiency = voidf,
-        power = voidf,
-        flux_significant_variable = "s",
-        power_significant_variable = "s",
-        efficiency_significant_variable = "f",
-        max_fast_flux = placeholder,
-        max_slow_flux = placeholder,
-        max_efficiency = placeholder,
-        max_power = placeholder,
-        name = "plutonium",
-        self_starting = true,
-    },
-    ["mox"] = {
-        flux_str = [[return function (s, f, t, dt)
-            local output = math.max((s+f) * 1.5, 0.1)
-            return output / 2, output / 2
-        end]],
-        power_str = [[return function (slow_flux, fast_flux)
-            return slow_flux + fast_flux
-        end]],
-        efficiency_str = [[return function (s, f, t)
-            return math.max(-s/(f+0.1) + 15, 0.5)
-        end]],
-        flux = voidf,
-        efficiency = voidf,
-        power = voidf,
-        flux_significant_variable = "s",
-        power_significant_variable = "s",
-        efficiency_significant_variable = "s",
-        max_fast_flux = placeholder,
-        max_slow_flux = placeholder,
-        max_efficiency = placeholder,
-        max_power = placeholder,
-        name = "mox",
-        self_starting = true,
-    },
-}
-
 ---@param val Argname|Argnumber
 ---@return Argnumber
 function formula.argname_to_argnum(val)
@@ -207,6 +55,27 @@ function formula.argname_to_argnum(val)
         return 3
     end
     return 1
+end
+
+formula.reserved_character_name = "RESERVED"
+
+---@param val Argname|Argnumber
+---@return Argname
+function formula.argnum_to_argname(val)
+    if type(val) == "string" then
+        if val ~= "t" and val ~= "s" and val ~= "f" then
+            error("Expected value in formula.argnum_to_argname (that was a string) to be an IntegrationName (t, f, or s), instead was "..tostring(val)) 
+        end
+        return val --[[@as Argname]]
+    end
+    if val == 1 then
+        return "s"
+    elseif val == 2 then
+        return "f"
+    elseif val == 3 then
+        return "t"
+    end
+    return "s"
 end
 
 ---@param chunk string
@@ -236,6 +105,67 @@ end
 ---@return function
 function formula.load_formula(chunk)
     return _safeload(chunk)
+end
+
+
+---@type table<string, FuelCharacteristic>
+formula.characteristics = {}
+
+function formula.on_load()
+    formula.characteristics = {}
+    for name, prototype in pairs(storage.loaded_fuel_characteristics) do
+        if name == formula.reserved_character_name then
+            error("Attempted to create a characteristic with name \""..tostring(name).."\", which is reserved.") 
+        end
+        log("loading prototype "..tostring(name)..serpent.block(prototype))
+        if formula.characteristics[name] then
+            error("Attempted to overwrite characteristic with name "..tostring(name).." (and registered name "..tostring(formula.characteristics[name].name)..") with new characteristic (registered name "..tostring(prototype.name)..")") 
+        end
+        if name ~= prototype.name then
+            error("Attempted to register characteristic \""..tostring(name).."\" that had different registered name: "..tostring(prototype.name))
+        end
+        formula.characteristics[name] = {
+            efficiency = _safeload(prototype.efficiency),
+            efficiency_significant_variable = prototype.efficiency_significant_variable,
+            flux = _safeload(prototype.flux),
+            flux_significant_variable = prototype.flux_significant_variable,
+            generates_power = prototype.generates_power,
+            max_efficiency = prototype.max_efficiency,
+            max_fast_flux = prototype.max_fast_flux,
+            max_power = prototype.max_power,
+            max_slow_flux = prototype.max_slow_flux,
+            name = prototype.name,
+            power = _safeload(prototype.power),
+            power_significant_variable = prototype.power_significant_variable,
+            self_starting = prototype.self_starting,
+            target_fast_flux = _safeload_nil(prototype.target_fast_flux),
+            target_slow_flux = _safeload_nil(prototype.target_slow_flux),
+            prototype = prototype,
+        }
+        formula.assert_character_well_formed(formula.characteristics[name])
+    end
+end
+
+---@return table<int, FuelCharacteristic>
+function formula.get_sorted_characteristics()
+    ---@type FuelCharacteristic[]
+    local collected = {}
+    for _, character in pairs(formula.characteristics) do
+        table.insert(collected, character)
+    end
+    table.sort(collected, function(a, b)
+        return a.prototype.order < b.prototype.order
+    end)
+    return collected
+end
+
+function formula.setup()
+    local loaded = prototypes.mod_data["cyr-characters"].data
+    storage.loaded_fuel_characteristics = {}
+    for name, proto in pairs(loaded) do
+        storage.loaded_fuel_characteristics[name] = ASSERT_NO_LUAFUNCTIONS(proto, "FuelCharacteristicPrototypes cannot contain lua functions.") --[[@as FuelCharacteristicPrototype]]
+    end
+    formula.on_load()
 end
 
 ---@param val any
@@ -271,15 +201,6 @@ function formula.assert_character_well_formed(cfg)
     if type(cfg.target_fast_flux) ~= type(cfg.target_slow_flux) then
         error("Define neither target_fast_flux and target_slow_flux or define both.") 
     end
-end
-
-for _, characteristic in pairs(formula.characteristics) do
-    characteristic.power = _safeload(characteristic.power_str)
-    characteristic.flux = _safeload(characteristic.flux_str)
-    characteristic.efficiency = _safeload(characteristic.efficiency_str)
-    characteristic.target_fast_flux = _safeload_nil(characteristic.target_fast_flux_str)
-    characteristic.target_slow_flux = _safeload_nil(characteristic.target_slow_flux_str)
-    formula.assert_character_well_formed(characteristic)
 end
 
 ---@type table<string, Fuel>
@@ -347,6 +268,15 @@ formula.fuels = {
         buffered = 0,
         buffered_out = 0,
     },
+    ["scattering-neutron-cell"] = {
+        item = "scattering-neutron-cell",
+        burnt_item = "cyr-nuclear-waste",
+        character_name = "scattercell",
+        fuel_remaining = 500,
+        total_fuel = 500,
+        buffered = 0,
+        buffered_out = 0,
+    }
 }
 
 ---@type table<string, BurntFuel>
@@ -375,6 +305,10 @@ formula.burnt_items = {
         item = "depleted-mox-fuel-cell",
         from = {"mox-fuel-cell"},
     },
+    ["cyr-nuclear-waste"] = {
+        item = "cyr-nuclear-waste",
+        from = {"scattering-neutron-cell"}
+    }
 }
 
 return formula

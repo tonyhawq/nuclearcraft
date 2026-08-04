@@ -198,7 +198,7 @@ function explorer.open(player)
         name = "explore-formula",
         caption = {"nuclearcraft.explore-formula"},
     } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
-    for _, character in pairs(Formula.characteristics) do
+    for _, character in ipairs(Formula.get_sorted_characteristics()) do
         tab_flow.add{
             type = "button",
             style = "list_box_item",
@@ -420,13 +420,26 @@ end
 ---@alias IntegrationArgDropdownIndicies 1|2|3
 local IntegrationArgDropdownIndicies_v = 3
 
----@alias ExplorerFormulaSpec [string, number, integer, string]
+---@class ExplorerFormulaSpec
+---@field type "flux"|"power"|"efficiency"
+---@field effective_flux_mode "input"|"output"
 ---@type table<IntegrationArgDropdownIndicies, ExplorerFormulaSpec>
 explorer.formula_specifications = {
-    {"flux", 40, 1, "input"},
-    {"power", 40, 1, "output"},
-    {"efficiency", 2500, 3, "input"},
+    {type="flux", effective_flux_mode="input"},
+    {type="power", effective_flux_mode="output"},
+    {type="efficiency", effective_flux_mode="input"},
 }
+
+---@param character FuelCharacteristic
+---@param type Argname|Argnumber
+---@return number, number
+function explorer.expected_maximum_for(character, type)
+    type = Formula.argnum_to_argname(type)
+    local default = character.prototype.explorer_settings[type.."_default"]
+    local maximum = character.prototype.explorer_settings[type.."_maximum"]
+    local lut = {s=100, f=100, t=2500}
+    return default or lut[type], maximum or lut[type]
+end
 
 ---@param root LuaGuiElement
 ---@param elem_name string
@@ -448,30 +461,48 @@ function explorer.explore_certain_formula(root, elem_name)
         caption = {"nuclearcraft.character-"..character.name},
         style = "frame_title",
     } --[[@as LuaGuiElement.add_param.base]]
+
+    local description_frame = inside_frame.add{
+            type = "frame",
+            name = "description_frame",
+            direction = "vertical",
+            style = "inside_shallow_frame"
+    } --[[@as LuaGuiElement.add_param.base]]
+    description_frame.add{type="empty-widget"} --[[@as LuaGuiElement.add_param]].style.height = 10
+    local description_label = description_frame.add{
+        type = "label",
+        caption = character.prototype.description
+    } --[[@as LuaGuiElement.add_param]]
+    description_label.style.single_line = false
+    description_label.style.left_padding = 10
+    description_label.style.right_padding = 5
+    description_frame.add{type="empty-widget"} --[[@as LuaGuiElement.add_param]].style.height = 10
     local tags = {}
     for _, formula in pairs(explorer.formula_specifications) do
-        local using = formula[1]
+        local using = formula.type
+        local xmax_default, xmax_max = explorer.expected_maximum_for(character, character[using.."_significant_variable"])
         local frame = inside_frame.add{
             type = "frame",
             name = using.."_frame",
             direction = "horizontal",
             style = "inside_deep_frame"
         } --[[@as LuaGuiElement.add_param.base]]
+        local significant_variable = Formula.argname_to_argnum(character[using.."_significant_variable"])
         local camera_cfg = Cameras.get_or_create_graph{
             name = "formula-explorer-"..using.."-"..character.name,
-            func = character[using.."_str"],
+            func = character.prototype[using] --[[@as string]],
             argc = 3,
-            integration_arg = Formula.argname_to_argnum(character[using.."_significant_variable"]),
+            integration_arg = significant_variable,
             force_regenerate = true,
             width = 500,
             height = 250,
             x_min = 0,
-            x_max = formula[2],
+            x_max = xmax_default,
             return_labels = Formula.return_labels[using]
         } --[[@as GraphCreationConfig]]
-        camera_cfg.tags = {input=formula[4]}
+        camera_cfg.tags = {input=formula.effective_flux_mode}
         Cameras.rename_graph_axis(camera_cfg, {
-            x={"nuclearcraft.graph-label-"..camera_cfg.tags.input.."-"..explorer.reverse_val_to_arg_map[Formula.argname_to_argnum(character[using.."_significant_variable"])]},
+            x={"nuclearcraft.graph-label-"..camera_cfg.tags.input.."-"..explorer.reverse_val_to_arg_map[significant_variable]},
             y=camera_cfg.y_axis_name
         } --[[@as Graph.rename_graph_axis_cfg]])
         tags[using] = camera_cfg.name
@@ -526,12 +557,13 @@ function explorer.explore_certain_formula(root, elem_name)
                 {"nuclearcraft.dropdown-fast-flux"},
                 {"nuclearcraft.dropdown-temperature"},
             }
-        integration_arg_flow.add{
+        local dropdown = integration_arg_flow.add{
             type = "drop-down",
             name = using.."_integration_arg",
             items = items,
-            selected_index = formula[3],
+            selected_index = Formula.argname_to_argnum(significant_variable),
         } --[[@as LuaGuiElement.add_param.base]]
+        dropdown.tags = {character_name=character.name}
         if IntegrationArgDropdownIndicies_v ~= #items then
             error("The number of integration dropdowns in the typechecker doesn't match the actual number")
         end
@@ -548,8 +580,8 @@ function explorer.explore_certain_formula(root, elem_name)
             type = "slider",
             name = using.."_x_max",
             minimum_value = 1,
-            maximum_value = formula[2],
-            value = formula[2],
+            maximum_value = xmax_max,
+            value = xmax_default,
         } --[[@as LuaGuiElement.add_param.base]]
         max_slider_flow.add{
             type = "textfield",
@@ -558,7 +590,7 @@ function explorer.explore_certain_formula(root, elem_name)
             allow_decimal = false,
             allow_negative = false,
             lose_focus_on_confirm = true,
-            text = tostring(formula[2]),
+            text = tostring(xmax_default),
             style = "slider_value_textfield",
         } --[[@as LuaGuiElement.add_param.base]]
         control_frame.add{
@@ -596,7 +628,7 @@ function explorer.explore_certain_formula(root, elem_name)
         } --[[@as LuaGuiElement.add_param.base]]
         local function create_arg_modifier(modify, min, max)
             local enabled = true
-            if explorer.val_to_arg_map[modify] == formula[3] then
+            if explorer.val_to_arg_map[modify] == significant_variable then
                 enabled = false
             end
             control_frame.add{
@@ -628,9 +660,9 @@ function explorer.explore_certain_formula(root, elem_name)
             slider.enabled = enabled
             textfield.enabled = enabled
         end
-        create_arg_modifier("slow_flux", 0, 40)
-        create_arg_modifier("fast_flux", 0, 40)
-        create_arg_modifier("temperature", 0, 2500)
+        create_arg_modifier("slow_flux", 0, character.prototype.explorer_settings.s_maximum or character.prototype.explorer_settings.s_default or 40)
+        create_arg_modifier("fast_flux", 0, character.prototype.explorer_settings.f_maximum or character.prototype.explorer_settings.f_default or 40)
+        create_arg_modifier("temperature", 0, character.prototype.explorer_settings.t_maximum or character.prototype.explorer_settings.t_default or 2500)
     end
     inside_frame.tags = tags
 end
@@ -643,6 +675,11 @@ function explorer.on_gui_selection_state_changed(elem)
         local graph = storage.graphs[graph_name]
         if not graph then
             WARN("Couldn't get graph \""..tostring(graph_name).."\"")
+            return
+        end
+        local character = Formula.characteristics[elem.tags.character_name or Formula.reserved_character_name]
+        if not character then
+            WARN("Couldn't get characteristic \""..tostring(elem.tags.character_name or Formula.reserved_character_name).."\"")
             return
         end
         for arg_name, arg in pairs(explorer.val_to_arg_map) do
@@ -662,7 +699,7 @@ function explorer.on_gui_selection_state_changed(elem)
         local max_slider_flow = elem.parent.parent[elem_type.."_x_max_flow"] --[[@as LuaGuiElement]] ---@diagnostic disable-line -- TODO: reenable diagnostics 
         local slider = max_slider_flow[elem_type.."_x_max"]
         local textfield = max_slider_flow[elem_type.."_x_max_textfield"]
-        local want_max = explorer.formula_specifications[elem.selected_index --[[@as IntegrationArgDropdownIndicies]]][2]
+        local xmax_default, xmax_max = explorer.expected_maximum_for(character, elem.selected_index --[[@as IntegrationArgDropdownIndicies]])
         local slider_name = slider.name
         local textfield_name = textfield.name
         local slider_min = slider.get_slider_minimum()
@@ -671,8 +708,8 @@ function explorer.on_gui_selection_state_changed(elem)
             type = "slider",
             name = slider_name,
             minimum_value = slider_min,
-            maximum_value = want_max,
-            value = want_max,
+            maximum_value = xmax_max,
+            value = xmax_default,
         } --[[@as LuaGuiElement.add_param.base]]
         max_slider_flow.add{
             type = "textfield",
@@ -681,10 +718,10 @@ function explorer.on_gui_selection_state_changed(elem)
             allow_decimal = false,
             allow_negative = false,
             lose_focus_on_confirm = true,
-            text = tostring(want_max),
+            text = tostring(xmax_default),
             style = "slider_value_textfield",
         } --[[@as LuaGuiElement.add_param.base]]
-        Cameras.set_graph_x_range(graph, graph.x_min, want_max)
+        Cameras.set_graph_x_range(graph, graph.x_min, xmax_default)
     end
 end
 

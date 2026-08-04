@@ -82,7 +82,7 @@ end
 
 function tagutil.edit(tags)
     if type(tags) ~= "table" then
-        error("Cannot edit tags with tags that are not a table.")
+        error("Cannot edit tags with tags that are not a table. Type was "..tostring(type(tags)))
     end
     ---@type TagUtil.RWUnassociated
     local mtags = {

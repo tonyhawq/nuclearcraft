@@ -11,6 +11,11 @@ function TOVEC2(pos)
     return {x=x, y=y}
 end
 
+---@param val string
+function INFO(val)
+    game.print(val, {skip=defines.print_skip.never})
+end
+
 ---@generic T
 ---@param val T
 ---@return T
@@ -25,9 +30,70 @@ function SHALLOW_COPY(val)
     return val
 end
 
----@param val string
-function INFO(val)
-    game.print(val, {skip=defines.print_skip.never})
+---@param tbl any
+---@param errormsg string
+---@param visited table<table, bool>
+local function _assert_no_luafunctions_impl(tbl, errormsg, visited)
+    if type(tbl) == "function" then
+        error(errormsg)
+    end
+    if type(tbl) ~= "table" then
+        return
+    end
+    if visited[tbl] then
+        return
+    end
+    visited[tbl] = true
+    for k, v in pairs(tbl) do
+        _assert_no_luafunctions_impl(k, errormsg, visited)
+        _assert_no_luafunctions_impl(v, errormsg, visited)
+    end
+end
+
+local function isnil(val)
+    return val == nil
+end
+
+---@class (exact) CreateEntityWithParentCfg
+---@field destructible bool
+
+---@param parent LuaEntity
+---@param surf LuaSurface
+---@param cfg LuaSurface.create_entity_param
+---@param extracfg CreateEntityWithParentCfg?
+---@return LuaEntity
+function CREATE_ENTITY_WITH_PARENT(parent, surf, cfg, extracfg)
+    local entity = surf.create_entity(cfg)
+    if not entity then
+        error("Attempted to create an entity with cfg "..serpent.block(cfg).." and parent "..parent.name..", but created entity was nil.") 
+    end
+    if extracfg then
+        if not isnil(extracfg.destructible) then
+            entity.destructible = extracfg.destructible
+        end
+    end
+    local id = script.register_on_object_destroyed(entity)
+    storage.parents_to_kill[id] = parent
+    return entity
+end
+
+---@generic T
+---@param tbl T
+---@param errormsg string
+---@return T
+function ASSERT_NO_LUAFUNCTIONS(tbl, errormsg)
+    if type(tbl) ~= "table" then
+        if type(tbl) == "function" then
+            error(errormsg)
+        end
+        return tbl
+    end
+    local visited = {[tbl] = true}
+    for k, v in pairs(tbl) do
+        _assert_no_luafunctions_impl(k, errormsg, visited)
+        _assert_no_luafunctions_impl(v, errormsg, visited)
+    end
+    return tbl
 end
 
 ---@param a SimplePos|number

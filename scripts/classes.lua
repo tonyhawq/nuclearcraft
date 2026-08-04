@@ -19,17 +19,41 @@
 ---@class (exact) RenderedHoveredThings
 ---@field objects LuaRenderObject[]
 
+---@class (exact) FuelCharacteristicPrototype
+---@field name string
+---@field flux string
+---@field power string
+---@field efficiency string
+---@field generates_power bool
+---@field flux_significant_variable "s"|"f"|"t"|1|2|3
+---@field power_significant_variable "s"|"f"|"t"|1|2|3
+---@field efficiency_significant_variable "s"|"f"|"t"|1|2|3
+---@field target_slow_flux string?
+---@field target_fast_flux string?
+---@field max_slow_flux number
+---@field max_fast_flux number
+---@field max_efficiency number
+---@field max_power number
+---@field self_starting bool
+---@field order string
+---@field description LocalisedString
+---@field explorer_settings FuelCharacteristicPrototypeExplorerSettings
+
+---@class (exact) FuelCharacteristicPrototypeExplorerSettings
+---@field f_maximum number?
+---@field f_default number?
+---@field s_maximum number?
+---@field s_default number?
+---@field t_maximum number?
+---@field t_default number?
+
 ---@class (exact) FuelCharacteristic
 ---@field flux NeutronOutputFormula
----@field flux_str string
 ---@field power PowerOutputFormula
----@field power_str string
 ---@field efficiency EfficiencyFormula
----@field efficiency_str string
+---@field generates_power bool
 ---@field target_slow_flux GenericFormula?
----@field target_slow_flux_str string?
 ---@field target_fast_flux GenericFormula?
----@field target_fast_flux_str string?
 ---@field max_slow_flux number
 ---@field max_fast_flux number
 ---@field max_efficiency number
@@ -39,6 +63,7 @@
 ---@field flux_significant_variable "s"|"f"|"t"|1|2|3
 ---@field power_significant_variable "s"|"f"|"t"|1|2|3
 ---@field efficiency_significant_variable "s"|"f"|"t"|1|2|3
+---@field prototype FuelCharacteristicPrototype
 
 ---@class (exact) Connector
 ---@field entity LuaEntity
@@ -284,6 +309,13 @@
 ---@field meltdown_source_pos Vec2?
 ---@field valid boolean
 ---@field force LuaForce
+---@field heatmap ReactorHeatmapVisualization?
+
+---@class (exact) ReactorHeatmapVisualization
+---@field mode "heat"|"power"|"ff"|"sf"
+---@field min number
+---@field max number
+---@field rendered table<int, LuaRenderObject>
 
 ---@class Debris
 ---@field sprite SpritePath
@@ -430,6 +462,7 @@
 ---@field y_axis LocalisedString?
 
 ---@alias LumpStoredRod FuelRod|ControlRod|Source
+---@alias TaggedROO FuelRod|ControlRod|Interface
 
 ---@namespace CYR
 ---@class (exact) Storage 
@@ -458,3 +491,6 @@
 ---@field WARN_DOES_ERROR boolean?
 ---@field shown_warnings_count number?
 ---@field connector_rods table<int, ConnectorRod>
+---@field loaded_fuel_characteristics table<string, FuelCharacteristicPrototype>
+---@field ownedobject_by_unit_number table<int, ReactorOwnedObject>
+---@field parents_to_kill table<int, LuaEntity>

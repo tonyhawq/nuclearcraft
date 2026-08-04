@@ -366,6 +366,34 @@ data:extend({
         burnt_result = "depleted-americium-fuel-cell",
     },
     {
+        type = "fuel-category",
+        name = "irradiable",
+    },
+    {
+        type = "item",
+        name = "scattering-neutron-cell",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/scattering-neutron-cell.png",
+            },
+        },
+        localised_description = {
+            "nuclearcraft.fuel-description",
+            {"nuclearcraft.character-scattercell-flux"},
+            {"nuclearcraft.character-scattercell-power"},
+            {"nuclearcraft.character-scattercell-efficiency"},
+            {"nuclearcraft.not-self-starting"},
+            "[item=nuclear-waste]",
+            ""
+        },
+        subgroup = "fuel-cells",
+        order = "aza",
+        stack_size = 50,
+        fuel_value = "1GJ",
+        fuel_category = "irradiable",
+        burnt_result = "cyr-nuclear-waste",
+    },
+    {
         type = "item",
         name = "depleted-thorium-fuel-cycle-cell",
         icons = {

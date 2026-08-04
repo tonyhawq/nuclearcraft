@@ -123,6 +123,9 @@ function interface_gui.open(player, entity)
         caption = {"nuclearcraft.reactor-disassemble"},
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "left"
     button_flow.add{
+        type = "empty-widget"
+    } --[[@as LuaGuiElement.add_param]].style.horizontally_stretchable = true
+    button_flow.add{
         type = "button",
         name = "reactor-assemble",
         style = "green_button",
@@ -213,6 +216,129 @@ function interface_gui.open(player, entity)
             caption = "Explode"
         } --[[@as LuaGuiElement.add_param.base]]
     end
+    inside_frame.add{
+        type = "line",
+        style = "line",
+    } --[[@as LuaGuiElement.add_param.base]]
+    local stats_flow = inside_frame.add{
+        type = "frame",
+        name = "stats_flow",
+        style = "inside_deep_frame",
+        direction = "vertical",
+    } --[[@as LuaGuiElement.add_param]]
+    stats_flow.style.minimal_width = 425
+    local total_power_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "total_power_stats_flow",
+        direction = "horizontal",
+    } --[[@as LuaGuiElement.add_param]]
+    total_power_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.total-core-power-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    ---@param parent LuaGuiElement
+    local function make_readability_widget(parent)
+        local widget = parent.add{
+            type = "empty-widget",
+        } --[[@as LuaGuiElement.add_param]]
+        widget.style.height = 12
+        widget.style.horizontally_stretchable = true
+        widget.style.vertical_align = "center"
+    end
+    make_readability_widget(total_power_stats_flow)
+    total_power_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.number-unit", "0", "MW"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+    local power_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "power_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    power_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-power-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    make_readability_widget(power_stats_flow)
+    power_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+    
+    local total_burnup_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "total_burnup_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    total_burnup_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.total-core-burnup-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    make_readability_widget(total_burnup_stats_flow)
+    total_burnup_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.number-unit", "0", "MW"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+
+    local burnup_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "burnup_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    burnup_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-burnup-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    
+    make_readability_widget(burnup_stats_flow)
+    burnup_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+
+    local temp_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "temp_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    temp_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-temperature-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    
+    make_readability_widget(temp_stats_flow)
+    temp_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "°C"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+
+    local efficiency_stats_flow = stats_flow.add{
+        type = "frame",
+        name = "efficiency_stats_flow",
+        direction = "horizontal"
+    } --[[@as LuaGuiElement.add_param]]
+    efficiency_stats_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.min-avg-max-efficiency-label"},
+    } --[[@as LuaGuiElement.add_param]]
+    make_readability_widget(efficiency_stats_flow)
+    efficiency_stats_flow.add{
+        type = "label",
+        name = "label",
+        caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "%"}
+    } --[[@as LuaGuiElement.add_param]].style.horizontal_align = "right"
+
     interface_gui.update(player)
 end
 
@@ -380,6 +506,112 @@ function interface_gui.destroy_circuit_flow(root)
     root.frame.circuit_flow.clear()
 end
 
+local mmin = math.min
+local mmax = math.max
+
+---@param ... number?
+---@return number
+local function min(...)
+    local args = {...}
+    ---@type number?
+    local current_min = nil
+    for _, arg in pairs(args) do
+        if current_min == nil or arg < current_min then
+            current_min = arg 
+        end
+    end
+    if current_min == nil then
+        error("Expected at least one number to be passed to min")
+    end
+    return current_min
+end
+
+---@param ... number?
+---@return number
+local function max(...)
+    local args = {...}
+    ---@type number?
+    local current_max = nil
+    for _, arg in pairs(args) do
+        if current_max == nil or arg > current_max then
+            current_max = arg
+        end
+    end
+    if current_max == nil then
+        error("Expected at least one number to be passed to max")
+    end
+    return current_max
+end
+
+---@param value number
+---@param postfix "W"|"J"|"eη"|"η"?
+---@return string, string
+local function format_number_with_unit(value, postfix)
+    if value > 1000000000 then
+        return string.format("%.2f", value / 1000000000), "G"..(postfix or "W")
+    elseif value > 1000000 then
+        return string.format("%.2f", value / 1000000), "M"..(postfix or "W")
+    elseif value > 1000 then
+        return string.format("%.2f", value / 1000), "k"..(postfix or "W")
+    else
+        return string.format("%.2f", value), (postfix or "W")
+    end
+end
+
+---@param val number
+---@return string
+local function dfselector(val)
+    if val < 10 then
+        return "%.2f" 
+    end
+    if val < 100 then
+        return "%.1f"
+    end
+    return "%.0f"
+end
+
+---@param a number
+---@param b number
+---@param c number
+---@param postfix "W"|"J"
+---@param format_str_selector fun(val: number): string
+---@return string, string, string, string
+local function format_numbers_with_best_unit(a, b, c, postfix, format_str_selector)
+    local _max = max(a, b, c)
+    local _, unit = format_number_with_unit(_max)
+    unit = unit:gsub("W", "")
+    if unit:len() == 0 then
+        return string.format(format_str_selector(a), a),
+            string.format(format_str_selector(b), b),
+            string.format(format_str_selector(c), c), postfix
+    elseif unit == "k" then
+        return string.format(format_str_selector(a / 1000), a / 1000),
+            string.format(format_str_selector(b / 1000), b / 1000),
+            string.format(format_str_selector(c / 1000), c / 1000), "k"..postfix
+    elseif unit == "M" then
+        return string.format(format_str_selector(a / 1000000), a / 1000000),
+            string.format(format_str_selector(b / 1000000), b / 1000000),
+            string.format(format_str_selector(c / 1000000), c / 1000000), "M"..postfix
+    elseif unit == "G" then
+        return string.format(format_str_selector(a / 1000000000), a / 1000000000),
+            string.format(format_str_selector(b / 1000000000), b / 1000000000),
+            string.format(format_str_selector(c / 1000000000), c / 1000000000), "G"..postfix
+    end
+    return string.format(format_str_selector(a), a),
+        string.format(format_str_selector(b), b),
+        string.format(format_str_selector(c), c), ""
+end
+
+---@param val number
+---@param over number
+---@return number
+local function safeavg(val, over)
+    if over <= 0 then
+        return 0
+    end
+    return val / over
+end
+
 ---@param player LuaPlayer
 function interface_gui.update(player)
     local root = player.gui.relative[interface_gui.root] --[[@as LuaGuiElement]]
@@ -429,6 +661,94 @@ function interface_gui.update(player)
             interface_gui.destroy_waste_flow(root)
         end
     end
+    if interface.reactor then
+        local min_temperature = nil
+        local max_temperature = 0.0
+        local sum_temperature = 0.0
+        local temperature_c = 0.0
+
+        local fuel_rod_c = 0.0
+
+        ---@type number?
+        local min_power = nil
+        local max_power = 0.0
+        local sum_power = 0.0
+        
+        ---@type number?
+        local min_burnup = nil
+        local max_burnup = 0.0
+        local sum_burnup = 0.0
+
+        ---@type number?
+        local min_efficiency = nil
+        local max_efficiency = 0.0
+        local sum_efficiency = 0.0
+        for _, connector in pairs(interface.reactor.connectors) do
+            local owner = connector.owner
+            if not owner then
+                goto continue 
+            end
+            if owner.type == "fuel" then
+                ---@cast owner FuelRod
+                fuel_rod_c = fuel_rod_c + 1
+                local power = owner.power * 1000000
+                min_power = min(min_power, power)
+                max_power = max(max_power, power)
+                sum_power = sum_power + power
+                local efficiency = owner.efficiency
+                min_efficiency = min(min_efficiency, efficiency)
+                max_efficiency = max(max_efficiency, efficiency)
+                sum_efficiency = sum_efficiency + efficiency
+                local burnup = 0.0
+                if efficiency > 0 then
+                    burnup = power / efficiency
+                end
+                min_burnup = min(min_burnup, burnup)
+                max_burnup = max(max_burnup, burnup)
+                sum_burnup = sum_burnup + burnup
+            end
+            local pipe = Rods.get_connector_heat_pipe(connector)
+            if not pipe then
+                goto continue
+            end
+            local temperature = pipe.temperature
+            if not temperature then
+                goto continue
+            end
+            temperature_c = temperature_c + 1
+            min_temperature = min(min_temperature, temperature)
+            max_temperature = max(max_temperature, temperature)
+            sum_temperature = sum_temperature + temperature
+            ::continue::
+        end
+        local avg_power = safeavg(sum_power, fuel_rod_c)
+        local avg_burnup = safeavg(sum_burnup, fuel_rod_c)
+        local avg_efficiency = safeavg(sum_efficiency, fuel_rod_c)
+        local avg_temperature = safeavg(sum_temperature, temperature_c)
+        root.frame.stats_flow.total_power_stats_flow.label.caption = {"nuclearcraft.number-unit",
+            format_number_with_unit(sum_power, "W")}
+        root.frame.stats_flow.power_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit",
+            format_numbers_with_best_unit(min_power or 0, avg_power, max_power, "W", dfselector)}
+        root.frame.stats_flow.total_burnup_stats_flow.label.caption = {"nuclearcraft.number-unit",
+            format_number_with_unit(sum_burnup, "W")}
+        root.frame.stats_flow.burnup_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit",
+            format_numbers_with_best_unit(min_burnup or 0, avg_burnup, max_burnup, "W", dfselector)}
+        root.frame.stats_flow.temp_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit",
+            string.format(dfselector(min_temperature or 0), min_temperature or 0),
+            string.format(dfselector(avg_temperature), avg_temperature),
+            string.format(dfselector(max_temperature), max_temperature), "°C"}
+        root.frame.stats_flow.efficiency_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit",
+            string.format("%.0f", (min_efficiency or 0) * 100),
+            string.format("%.0f", avg_efficiency * 100),
+            string.format("%.0f", max_efficiency * 100), "%"}
+    else
+        root.frame.stats_flow.total_power_stats_flow.label.caption = {"nuclearcraft.number-unit", "0", "MW"}
+        root.frame.stats_flow.power_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
+        root.frame.stats_flow.total_burnup_stats_flow.label.caption = {"nuclearcraft.number-unit", "0", "MW"}
+        root.frame.stats_flow.burnup_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "MW"}
+        root.frame.stats_flow.temp_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "°C"}
+        root.frame.stats_flow.efficiency_stats_flow.label.caption = {"nuclearcraft.min-avg-max-number-unit", "0", "0", "0", "%"}
+    end
     root["label-flow"]["interface-gui-label"].caption = {gui_caption[1], reactor_id}
     local status = root.frame.status_flow
     root.frame.switch_flow.checkbox_flow.group_controller_flow.is_group_controller.state = interface.controller
@@ -471,8 +791,11 @@ function interface_gui.update(player)
     if root.frame.circuit_flow.tags.exists then
         root.frame.circuit_flow.buttons.circuit_filter_button.elem_value = interface.gsig
         if interface.controller then
-            root.frame.circuit_flow.insertion_flow.group_insertion_progressbar.value = interface.insertion / 1000
+            local val = interface.insertion / 1000
+            root.frame.circuit_flow.insertion_flow.group_insertion_progressbar.tooltip = {"nuclearcraft.number-unit", string.format("%.2f", val * 100), "%"}
+            root.frame.circuit_flow.insertion_flow.group_insertion_progressbar.value = val
         else
+            root.frame.circuit_flow.insertion_flow.group_insertion_progressbar.tooltip = {"nuclearcraft.number-unit", "0", "%"}
             root.frame.circuit_flow.insertion_flow.group_insertion_progressbar.value = 0
         end
         if interface.group then

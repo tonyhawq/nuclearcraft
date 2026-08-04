@@ -478,7 +478,7 @@ function rod_gui.player_changed_elem(event, player)
             return
         end
         local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
-        Rods.set_fuel_request(rod, item_name)
+        Rods.set_fuel_request(rod, item_name, 1, 1)
         rod_gui.update(player)
     elseif names_to_values[event.element.name] then
         local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
@@ -813,7 +813,7 @@ function rod_gui.player_clicked_gui(event, player)
 end
 
 ---@param value number
----@param postfix "W"|"J"?
+---@param postfix "W"|"J"|"eη"|"η"?
 ---@return number, string
 local function select_unit(value, postfix)
     if value > 1000000000 then
@@ -879,12 +879,17 @@ function rod_gui.update(player)
     temperature_bar.tooltip = {"nuclearcraft.number-unit", tostring(math.ceil(rod.interface.temperature or 0.0)), "c"}
     temperature_bar.caption = {"nuclearcraft.number-unit", tostring(math.ceil(temperature)),"c"}
     if fuel then
+        ---@type "J"|"eη"
+        local fuel_postfix = "J"
+        if not Formula.characteristics[fuel.character_name].generates_power then
+            fuel_postfix = "eη"
+        end
         status.status_led.sprite = "utility.status_working"
         status.status_label.caption = {"nuclearcraft.working"}
         local fuel_remaining = fake_value_for(rod, "furm", fuel.fuel_remaining)
         fuel_flow.fuel_remaining.value = fuel_remaining / fuel.total_fuel
-        local fuel_number, fuel_unit = select_unit(fuel_remaining * 1000000, "J")
-        local raw_fuel_remaining, raw_fuel_unit = select_unit(fuel.fuel_remaining * 1000000, "J")
+        local fuel_number, fuel_unit = select_unit(fuel_remaining * 1000000, fuel_postfix)
+        local raw_fuel_remaining, raw_fuel_unit = select_unit(fuel.fuel_remaining * 1000000, fuel_postfix)
         fuel_flow.fuel_remaining.caption = {"nuclearcraft.number-unit", string.format("%.1f", fuel_number), fuel_unit}
         fuel_flow.fuel_remaining.tooltip = {"nuclearcraft.number-unit", string.format("%.1f", raw_fuel_remaining), raw_fuel_unit}
         character = Formula.characteristics[fuel.character_name]
@@ -952,21 +957,31 @@ function rod_gui.update(player)
     if power > 0 then
         root.flow.frame.power.value = power / (character or {max_power = 40}).max_power
         root.flow.frame.burnup.value = power / efficiency / power
-        local power_val, power_unit = select_unit(power * 1000000)
-        local raw_power_val, raw_power_unit = select_unit(rod.power * 1000000)
-        local burnup, burnup_unit = select_unit(power / efficiency * 1000000)
-        local raw_burnup, raw_burnup_unit = select_unit(raw_power_val / efficiency * 1000000)
+        local power_localised_string = "nuclearcraft.power-number"
+        local burnup_localised_string = "nuclearcraft.burnup-number"
+        local power_postfix
+        local burnup_postfix
+        if fuel and not Formula.characteristics[fuel.character_name].generates_power then
+            power_postfix = "η"
+            burnup_postfix = "η"
+            power_localised_string = "nuclearcraft.power-number-flux"
+            burnup_localised_string = "nuclearcraft.burnup-number-flux"
+        end
+        local power_val, power_unit = select_unit(power * 1000000, power_postfix)
+        local raw_power_val, raw_power_unit = select_unit(rod.power * 1000000, power_postfix)
+        local burnup, burnup_unit = select_unit(power / efficiency * 1000000, burnup_postfix)
+        local raw_burnup, raw_burnup_unit = select_unit(raw_power_val / efficiency * 1000000, burnup_postfix)
         
-        root.flow.frame.power.tooltip = {"nuclearcraft.power-number", string.format("%.1f",raw_power_val), raw_power_unit}
-        root.flow.frame.burnup.tooltip = {"nuclearcraft.burnup-number", string.format("%.1f",raw_burnup), raw_burnup_unit}
-        root.flow.frame.power.caption = {"nuclearcraft.power-number", string.format("%.1f", power_val), power_unit}
-        root.flow.frame.burnup.caption = {"nuclearcraft.burnup-number", string.format("%.1f", burnup), burnup_unit}
+        root.flow.frame.power.tooltip = {power_localised_string, string.format("%.1f",raw_power_val), raw_power_unit}
+        root.flow.frame.burnup.tooltip = {burnup_localised_string, string.format("%.1f",raw_burnup), raw_burnup_unit}
+        root.flow.frame.power.caption = {power_localised_string, string.format("%.1f", power_val), power_unit}
+        root.flow.frame.burnup.caption = {burnup_localised_string, string.format("%.1f", burnup), burnup_unit}
     else
         root.flow.frame.power.value = 0
         root.flow.frame.power.caption = {"nuclearcraft.power-production"}
         root.flow.frame.burnup.value = 0
-        root.flow.frame.burnup.tooltip = nil
-        root.flow.frame.power.tooltip = nil
+        root.flow.frame.burnup.tooltip = {"nuclearcraft.burnup-tooltip"}
+        root.flow.frame.power.tooltip = {"nuclearcraft.power-tooltip"}
     end
     if not rod.reactor then
         status.status_led.sprite = "utility.status_inactive"

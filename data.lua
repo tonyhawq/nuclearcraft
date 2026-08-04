@@ -28,6 +28,7 @@ heat_interface.heat_buffer.max_transfer = "5GW"
 heat_interface.heat_buffer.min_temperature_gradient = 1
 heat_pipe.name = "nc-heat-pipe"
 heat_pipe.minable = nil
+heat_pipe.next_upgrade = nil
 heat_pipe.heat_glow_sprites = nil
 heat_pipe.heat_buffer.specific_heat = "0.5MJ"
 heat_pipe.connection_sprites = nil
@@ -38,6 +39,213 @@ apply_flags(heat_pipe)
 apply_flags(connector)
 apply_flags(circuit_interface)
 data:extend({heat_interface, heat_pipe, connector, circuit_interface})
+
+local uthor_power = [[return function (slow_flux, fast_flux)
+                    local combined = slow_flux + fast_flux
+                    if combined < 50 then
+                        return combined
+                    end
+                    if combined < 150 then
+                        return combined / 2 + 25
+                    end
+                    if combined < 300 then
+                        return combined / 4 + 62.5
+                    end
+                    return combined / 10 + 107.5
+                end]]
+
+---@type FuelCharacteristicPrototypeExplorerSettings
+local uthor_explorer_settings = {
+    f_default = 100,
+    f_maximum = 300,
+    s_default = 100,
+    s_maximum = 300
+}
+
+---@type table<string, FuelCharacteristicPrototype>
+local characters = {
+            ["uranium"] = {
+                flux = [[return function (s, f, t, dt)
+                    local output = math.max(s*2.5, 0.1)
+                    return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
+                end]],
+                power = uthor_power,
+                efficiency = [[local log = math.log return function (slow_flux, fast_flux, temperature)
+                    return min(max(13.36 * log(temperature / 151, 10), max(0.1, temperature / 330)), 15)
+                end]],
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "t",
+                max_fast_flux = 300,
+                max_slow_flux = 300,
+                max_efficiency = 15,
+                max_power = 100,
+                name = "uranium",
+                self_starting = true,
+                generates_power = true,
+                order = "a",
+                description = {"nuclearcraft.character-description-uranium"},
+                explorer_settings = uthor_explorer_settings,
+            },
+            ["thorium"] = {
+                flux = [[return function (s, f, t, dt)
+                    if s < 0.5 then
+                        return 0, 0
+                    end
+                    local output = s * 2.5
+                    return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
+                end]],
+                power = uthor_power,
+                efficiency = [[return function (slow_flux, fast_flux, temperature)
+                    return math.max(1000/math.max(temperature - 200, 41.65) + 1, 1)
+                end]],
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "t",
+                max_fast_flux = 300,
+                max_slow_flux = 300,
+                max_efficiency = 15,
+                max_power = 40,
+                name = "thorium",
+                self_starting = false,
+                generates_power = true,
+                order = "b",
+                description = {"nuclearcraft.character-description-thorium"},
+                explorer_settings = uthor_explorer_settings,
+            },
+            ["thorium-cycle"] = {
+                flux = [[return function (s, f, t, dt)
+                    if s < 0.5 then
+                        return 0, 0
+                    end
+                    local output = s * 2.5
+                    return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
+                end]],
+                power = uthor_power,
+                efficiency = [[return function (slow_flux, fast_flux, temperature)
+                    return math.max(2000/math.max(temperature - 200, 41.65) + 1, 1)
+                end]],
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "t",
+                max_fast_flux = 300,
+                max_slow_flux = 300,
+                max_efficiency = 15,
+                max_power = 40,
+                name = "thorium-cycle",
+                self_starting = false,
+                generates_power = true,
+                order = "c",
+                description = {"nuclearcraft.character-description-thorium-cycle"},
+                explorer_settings = uthor_explorer_settings,
+            },
+            ["americium"] = {
+                flux = [[return function (s, f, t, dt)
+                    return t / 100 + 5, t / 100 + 5
+                end]],
+                power = [[return function (slow_flux, fast_flux)
+                    return slow_flux + fast_flux
+                end]],
+                efficiency = [[return function (slow_flux, fast_flux, temperature)
+                    return 1
+                end]],
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "t",
+                max_fast_flux = 999,
+                max_slow_flux = 999,
+                max_efficiency = 1,
+                max_power = 60,
+                name = "americium",
+                self_starting = true,
+                generates_power = true,
+                order = "f",
+                description = {"nuclearcraft.character-description-americium"},
+                explorer_settings = {},
+            },
+            ["plutonium"] = {
+                flux = [[return function (s, f, t, dt)
+                    return 0, math.max(s * 2.5, 0.1)
+                end]],
+                power = [[return function (slow_flux, fast_flux)
+                    return slow_flux + fast_flux
+                end]],
+                efficiency = [[return function (s, f, t)
+                    return math.max(-f/(s+0.1) + 15, 0.5)
+                end]],
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "f",
+                max_fast_flux = 999,
+                max_slow_flux = 999,
+                max_efficiency = 15,
+                max_power = 40,
+                name = "plutonium",
+                self_starting = true,
+                generates_power = true,
+                order = "d",
+                description = {"nuclearcraft.character-description-plutonium"},
+                explorer_settings = {},
+            },
+            ["mox"] = {
+                flux = [[return function (s, f, t, dt)
+                    local output = math.max((s+f) * 1.5, 0.1)
+                    return output / 2, output / 2
+                end]],
+                power = [[return function (slow_flux, fast_flux)
+                    return slow_flux + fast_flux
+                end]],
+                efficiency = [[return function (s, f, t)
+                    return math.max(-s/(f+0.1) + 15, 0.5)
+                end]],
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "s",
+                max_fast_flux = 999,
+                max_slow_flux = 999,
+                max_efficiency = 15,
+                max_power = 40,
+                name = "mox",
+                self_starting = true,
+                generates_power = true,
+                order = "e",
+                description = {"nuclearcraft.character-description-mox"},
+                explorer_settings = {},
+            },
+            ["scattercell"] = {
+                flux = [[return function (s, f, t, dt)
+                    return s, f
+                end]],
+                power = [[return function (slow_flux, fast_flux)
+                    return slow_flux * 0.9 + fast_flux * 0.1
+                end]],
+                efficiency = [[return function (s, f, t)
+                    return max((t/-100)+15, 0.5)
+                end]],
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "t",
+                max_fast_flux = 999,
+                max_slow_flux = 999,
+                max_efficiency = 15,
+                max_power = 40,
+                name = "scattercell",
+                self_starting = false,
+                generates_power = false,
+                order = "g",
+                description = {"nuclearcraft.character-description-scattercell"},
+                explorer_settings = {},
+            },
+}
+
+data:extend({
+    {
+        type = "mod-data",
+        name = "cyr-characters",
+        data = characters
+    }
+})
+
 data:extend({{
     type = "sprite",
     name = "cyr-yellow-selector-32x32",

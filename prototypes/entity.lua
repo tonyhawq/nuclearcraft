@@ -293,7 +293,7 @@ data:extend({
             shift = util.by_pixel(0, 0),
             scale = 0.5
         },
-        collision_mask = mask,
+        collision_mask = {layers={}},
     },
 })
 data:extend({
@@ -513,6 +513,7 @@ ihp.icons = {
         icon_size = 64
     }
 }
+ihp.heat_buffer.specific_heat = "5MJ"
 ihp.heat_buffer.max_temperature = 2000
 ihp.heat_buffer.max_transfer = "2GW"
 ihp.connection_sprites = _make_heat_pipe_pictures("__base__/graphics/entity/heat-pipe/", "heat-pipe", ---@diagnostic disable-line

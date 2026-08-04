@@ -77,6 +77,38 @@ local function update_sound(sound, frequency, volume)
     end
 end
 
+---@param entity LuaEntity
+function rods.on_entity_died(entity)
+    local id = script.register_on_object_destroyed(entity)
+    ---@type ReactorOwnedObject
+    local obj = storage.rods[id] or storage.interfaces[id]
+    if not obj then
+        return
+    end
+    if not rods.is_TaggedROO(obj) then
+        return
+    end
+    if not entity.unit_number then
+        error("Expected TaggedROO object to be owned by an entity with a unit number. Owning entity is "..tostring(entity.name))
+    end
+    storage.ownedobject_by_unit_number[entity.unit_number] = obj
+end
+
+---@param src_unit_number int
+---@param ghost LuaEntity
+function rods.on_post_entity_died(src_unit_number, ghost)
+    if not storage.ownedobject_by_unit_number[src_unit_number] then
+        return 
+    end
+    local obj = storage.ownedobject_by_unit_number[src_unit_number]
+    if not rods.is_TaggedROO(obj) then
+        storage.ownedobject_by_unit_number[src_unit_number] = nil
+        return
+    end
+    ghost.tags = rods.add_setting_tags(obj, ghost.tags or {})
+    storage.ownedobject_by_unit_number[src_unit_number] = nil
+end
+
 function rods.setup()
     storage.interpolation_tick = storage.interpolation_tick or 0
     storage.rods = storage.rods or {}
@@ -88,6 +120,8 @@ function rods.setup()
     storage.open_rods = storage.open_rods or {}
     storage.last_reactor_id = storage.last_reactor_id or 0
     storage.connector_rods = storage.connector_rods or {}
+    storage.ownedobject_by_unit_number = storage.ownedobject_by_unit_number or {}
+    storage.parents_to_kill = storage.parents_to_kill or {}
 end
 
 ---@param rod any
@@ -211,14 +245,8 @@ function rods.on_fuel_rod_built(entity, tags)
         end
         return
     end
-    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
-    if not connector then
-        error("Could not construct connector for fuel rod "..tostring(entity.name))
-    end
-    local interface = entity.surface.create_entity{name=rods.heat_interface_name, position=entity.position, force=entity.force}
-    if not interface then
-        error("Couldn't create heat interface ("..tostring(rods.connector_name)..") for reactor rod \""..tostring(entity.name).."\"") 
-    end
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
+    local interface = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_interface_name, position=entity.position, force=entity.force}, {destructible = false})
     local behaviour = (entity--[[@as LuaEntity]]).get_control_behavior() --[[@as LuaConstantCombinatorControlBehavior]]
     while behaviour.sections_count > 0 do
         behaviour.remove_section(1)
@@ -357,11 +385,8 @@ function rods.on_control_rod_built(entity, tags)
         end
         return
     end
-    local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
-    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
-    if not connector then
-        error("Could not construct connector for control rod "..tostring(entity.name))
-    end
+    local pipe = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_pipe_name, position=entity.position, force=entity.force}, {destructible = false})
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
     local control_rod = {
         type = "control",
         insertion = 0,
@@ -387,14 +412,8 @@ end
 ---@param entity LuaEntity
 function rods.on_connector_rod_built(entity, _)
     local id = script.register_on_object_destroyed(entity)
-    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
-    if not connector then
-        error("Could not construct connector for connector rod "..tostring(entity.name))
-    end
-    local heat_pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
-    if not heat_pipe then
-        error("Could not create heat pipe for connector rod "..tostring(entity.name)) 
-    end
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
+    local heat_pipe = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_pipe_name, position=entity.position, force=entity.force}, {destructible = false})
     ---@type ConnectorRod
     local connector_rod = {
         connector = connector,
@@ -421,15 +440,12 @@ function rods.on_interface_built(entity, tags)
         if tags then
             rods.load_rod_settings(interface, tags)
         end
-        if interface.autoassemble and not was_autoassemble then
+        if interface.autoassemble and not was_autoassemble and interface.entity.valid then
             local _ = Rods.create_reactor(interface)
         end
         return
     end
-    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
-    if not connector then
-        error("Could not construct connector for interface "..tostring(entity.name))
-    end
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
     local interface = {
         type = "interface",
         input = false,
@@ -460,10 +476,7 @@ function rods.on_source_built(entity)
     if storage.rods[id] then
         return
     end
-    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
-    if not connector then
-        error("Could not construct connector for source rod "..tostring(entity.name))
-    end
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface, {name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
     local spec = rods.source_rods[entity.name]
     if not spec then
         error("rods.on_source_built has the precondition \"rods.source_rods[entity.name]\" is non-nil")
@@ -492,11 +505,8 @@ function rods.on_reflector_built(entity)
     if storage.reflectors[id] then
         return
     end
-    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
-    if not connector then
-        error("Could not construct connector for reflector rod "..tostring(entity.name))
-    end
-    local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
+    local pipe = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_pipe_name, position=entity.position, force=entity.force}, {destructible = false})
     local spec = rods.reflector_rods[entity.name]
     if not spec then
         error("rods.on_reflector_built has the precondition \"rods.reflector_rods[entity.name]\" is non-nil")
@@ -524,11 +534,8 @@ function rods.on_moderator_built(entity)
     if storage.moderators[id] then
         return
     end
-    local connector = entity.surface.create_entity{name=rods.connector_name, position=entity.position, force=entity.force}
-    if not connector then
-        error("Could not construct connector for moderator rod "..tostring(entity.name))
-    end
-    local pipe = entity.surface.create_entity{name=rods.heat_pipe_name, position=entity.position, force=entity.force}
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
+    local pipe = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_pipe_name, position=entity.position, force=entity.force}, {destructible = false})
     local spec = rods.moderator_rods[entity.name]
     if not spec then
         error("rods.on_moderator_built has the precondition \"rods.moderator_rods[entity.name]\" is non-nil")
@@ -581,7 +588,7 @@ end
 function rods.on_blueprint_made(record, lmapping)
     local mapping = lmapping.get() --[[@as table<uint32, LuaEntity>]]
     for bid, ent in pairs(mapping) do
-        if not rods.fuel_rods[ent.name] and not rods.control_rods[ent.name] and rods.interface_name ~= ent.name then
+        if not rods.is_TaggedROO(ent.name) then
             goto continue
         end
         local rid = script.register_on_object_destroyed(ent)
@@ -707,6 +714,15 @@ function rods.on_destroyed(event)
         end
     end
     local id = event.registration_number
+    if storage.parents_to_kill[id] then
+        local entity = storage.parents_to_kill[id]
+        if entity.valid then
+            INFO("killing parent "..tostring(entity.name)..TOGPSTAG(entity.position))
+            entity.destroy()
+        end
+        storage.parents_to_kill[id] = nil
+        return
+    end
     if storage.rods[id] then
         local rod = storage.rods[id] --[[@as FuelRod|ControlRod|Source]]
         rods.on_obj_destroyed(rod)
@@ -735,6 +751,7 @@ function rods.on_destroyed(event)
                     entity = open_rod,
                     smoke_source = rod.smoke_source
                 }
+                open_rod.order_deconstruction(open_rod.force)
             end
         end
         check_rebuildability(rod)
@@ -1050,6 +1067,23 @@ function rods.set_signal(rod, sig, value)
     rod[sig] = value
 end
 
+---@param connector Connector
+---@return LuaEntity?
+function rods.get_connector_heat_pipe(connector)
+    if not connector.entity.valid then
+        return nil
+    end
+    local owner = connector.owner
+    if not owner then
+        return nil
+    end
+    local pipe = owner.heat_pipe or owner.interface
+    if not pipe or not pipe.valid then
+        return nil 
+    end
+    return pipe
+end
+
 ---@param rod FuelRod
 function rods.meltdown(rod)
     local is_source = false
@@ -1276,7 +1310,11 @@ function rods.update_fuel_rod(rod)
     rod.efficiency = efficiency
     rod.delta_flux = out_slow + out_fast - last_slow - last_fast
     fuel.fuel_remaining = math.max(fuel.fuel_remaining - (power / efficiency) * dt, 0)
-    rod.interface.set_heat_setting{mode="add", temperature=power / heat_interface_capacity / 60}
+    if character.generates_power then
+        rod.interface.set_heat_setting{mode="add", temperature=power / heat_interface_capacity / 60}
+    else
+        rod.interface.set_heat_setting{mode="add", temperature = 0}
+    end
     local total_sent = 0.0
     local leftover = 0.0
     for _, dir in pairs(rod.affects) do
@@ -1322,6 +1360,20 @@ function rods.update_fuel_rod(rod)
         section.set_slot(6, {value=rod.sfsig, min=min(rod.slow_flux * 1000, max_value)}) ---@diagnostic disable-line
         section.set_slot(7, {value=rod.ffsig, min=min(rod.fast_flux * 1000, max_value)}) ---@diagnostic disable-line
         section.set_slot(8, {value=rod.dfsig, min=min(rod.delta_flux * 1000, max_value)}) ---@diagnostic disable-line
+    end
+end
+
+---@param obj ReactorOwnedObject|string
+---@return bool
+function rods.is_TaggedROO(obj)
+    if type(obj) == "string" then
+        return (rods.fuel_rods[obj] or rods.control_rods[obj] or rods.interface_name == obj) and true or false        
+    elseif type(obj) == "table" then
+        return obj.type == "fuel" or obj.type == "control" or obj.type == "interface"
+    elseif type(obj) == "nil" then
+        error("is_TaggedROO was passed a nil object.")
+    else
+        return false
     end
 end
 
@@ -1610,6 +1662,10 @@ function rods.create_reactor(source, iteration)
         if not connector.owner.entity.valid then
             is_valid_reactor = false
             neighbor.destroy()
+        end
+        if (connector.owner.heat_pipe and (not connector.owner.heat_pipe.valid)) or (connector.owner.interface and (not connector.owner.interface.valid)) then
+            is_valid_reactor = false
+            neighbor.destroy() 
         end
         if not is_valid_reactor then
             goto continue
@@ -1975,15 +2031,26 @@ end
 function rods.has_required_fields_and_fix(rod)
     local valid = true
     if rod.fuel then
+        if not Formula.characteristics[rod.fuel.character_name] then
+            rod.fuel = nil
+            rod.wants_fuel = nil
+            rods.on_fuel_changed(rod)
+            if rod.position then
+                game.print("A fuel rod had an invalid fuel type, it was removed. "..TOGPSTAG(rod.position))
+            end
+            return rods.has_required_fields_and_fix(rod) 
+        end
         if rod.fuel.item then
             if not prototypes.item[rod.fuel.item] then
                 rod.fuel = nil
+                rods.on_fuel_changed(rod)
                 return rods.has_required_fields_and_fix(rod)
             end
         end
         if rod.fuel.burnt_item then
             if not prototypes.item[rod.fuel.burnt_item] then
                 rod.fuel = nil
+                rods.on_fuel_changed(rod)
             end
         end
     end
@@ -2098,6 +2165,7 @@ function rods.on_configuration_changed(version)
     for _, reactor in pairs(storage.reactors) do
         table.insert(reactors_to_fix, reactor)
     end
+    ---@type table<int, Reactor[]>
     local counts_by_id = {}
     for _, reactor in pairs(reactors_to_fix) do
         ---@cast reactor Reactor
@@ -2162,7 +2230,7 @@ function rods.on_configuration_changed(version)
                 had_invalid_entity = true
             else
                 counts_by_id[rod.id] = counts_by_id[rod.id] or {}
-                table.insert(counts_by_id[rod.reactor])
+                table.insert(counts_by_id[rod.id], rod.reactor)
             end
         end
         if had_invalid_entity then
@@ -2247,7 +2315,9 @@ function rods.on_paste_interface(from, to)
         end
     end
     if from.autoassemble and not to.autoassemble then
-        local _ = Rods.create_reactor(to)
+        if to.entity.valid then
+            local _ = Rods.create_reactor(to) 
+        end
     end
     to.autoassemble = from.autoassemble
     to.controller = from.controller

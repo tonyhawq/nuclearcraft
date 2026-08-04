@@ -48,10 +48,12 @@ script.on_init(function()
     Cooling.setup()
     Cameras.setup()
     Hover.setup()
+    Formula.setup()
 end)
 
 script.on_load(function ()
     Cameras.on_load()
+    Formula.on_load()
 end)
 
 script.on_nth_tick(15, function (_)
@@ -62,6 +64,7 @@ script.on_nth_tick(15, function (_)
 end)
 
 script.on_configuration_changed(function(event)
+    Formula.setup()
     Rods.setup()
     Rods.on_configuration_changed(event.new_version)
     Schedule.setup()
@@ -173,6 +176,16 @@ end)
 script.on_event(defines.events.on_object_destroyed, function(event)
     Rods.on_destroyed(event)
     Cooling.on_destroyed(event)
+end)
+
+script.on_event(defines.events.on_entity_died, function(event)
+    Rods.on_entity_died(event.entity)
+end)
+
+script.on_event(defines.events.on_post_entity_died, function(event)
+    if event.ghost and event.unit_number then
+        Rods.on_post_entity_died(event.unit_number, event.ghost)
+    end
 end)
 
 script.on_event(defines.events.on_selected_entity_changed, function(event)
