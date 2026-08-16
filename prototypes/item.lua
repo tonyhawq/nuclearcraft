@@ -71,8 +71,7 @@ data:extend({
         name = "cyr-high-temperature-heat-pipe",
         icons = {
             {
-                icon = "__base__/graphics/icons/heat-pipe.png",
-                tint = {0.5, 1, 0.5},
+                icon = "__control-your-rods__/graphics/icons/high-temperature-heat-pipe.png",
                 icon_size = 64
             }
         },
@@ -187,6 +186,19 @@ data:extend({
         place_result = "reflector-rod",
         subgroup = "reactor-infrastructure",
         order = "f",
+        stack_size = 50,
+    },
+    {
+        type = "item",
+        name = "directional-reflector-rod",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/halfgreen.png",
+            }
+        },
+        place_result = "directional-reflector-rod",
+        subgroup = "reactor-infrastructure",
+        order = "f-b",
         stack_size = 50,
     },
     {
@@ -366,6 +378,35 @@ data:extend({
         burnt_result = "depleted-americium-fuel-cell",
     },
     {
+        type = "item",
+        name = "uranium-starter-cell",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/uranium-starter-cell.png",
+            },
+        },
+        localised_description = {
+            "",
+            {"item-description.uranium-starter-cell"},
+            "\n",
+            {
+                "nuclearcraft.fuel-description",
+                {"nuclearcraft.character-uthor-flux"},
+                {"nuclearcraft.character-uthor-power"},
+                {"nuclearcraft.character-uranium-efficiency"},
+                {"nuclearcraft.self-starting"},
+                "[item=cyr-nuclear-waste]",
+                "[shortcut=cyr-explorer-shortcut-formula-uranium] [color=#55adff]See in explorer..[/color]"
+            }
+        },
+        subgroup = "fuel-cells",
+        order = "aab",
+        stack_size = 50,
+        fuel_value = "150MJ",
+        fuel_category = "nuclear",
+        burnt_result = "cyr-nuclear-waste",
+    },
+    {
         type = "fuel-category",
         name = "irradiable",
     },
@@ -378,13 +419,18 @@ data:extend({
             },
         },
         localised_description = {
-            "nuclearcraft.fuel-description",
-            {"nuclearcraft.character-scattercell-flux"},
-            {"nuclearcraft.character-scattercell-power"},
-            {"nuclearcraft.character-scattercell-efficiency"},
-            {"nuclearcraft.not-self-starting"},
-            "[item=nuclear-waste]",
-            ""
+            "",
+            {"item-description.scattering-neutron-cell"},
+            "\n",
+            {
+                "nuclearcraft.fuel-description",
+                {"nuclearcraft.character-scattercell-flux"},
+                {"nuclearcraft.character-scattercell-power"},
+                {"nuclearcraft.character-scattercell-efficiency"},
+                {"nuclearcraft.not-self-starting"},
+                "[item=cyr-nuclear-waste]",
+                ""
+            }
         },
         subgroup = "fuel-cells",
         order = "aza",

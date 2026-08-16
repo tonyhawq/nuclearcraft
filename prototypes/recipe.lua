@@ -212,6 +212,40 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "scattering-neutron-cell",
+        category = "crafting",
+        enabled = false,
+        energy_required = 2,
+        main_product = "scattering-neutron-cell",
+        ingredients =
+        {
+            {type="item", name="steel-plate", amount=25},
+            {type="item", name="plastic-bar", amount=5},
+        },
+        results =
+        {
+            {type="item", name="scattering-neutron-cell", amount=5},
+        },
+    },
+    {
+        type = "recipe",
+        name = "uranium-starter-cell",
+        category = "crafting",
+        enabled = false,
+        energy_required = 2,
+        main_product = "uranium-starter-cell",
+        ingredients =
+        {
+            {type="item", name="depleted-uranium-fuel-cell", amount=1},
+            {type="item", name="uranium-fuel-cell", amount=1},
+        },
+        results =
+        {
+            {type="item", name="uranium-starter-cell", amount=4},
+        },
+    },
+    {
+        type = "recipe",
         name = "mox-fuel-cell",
         category = "crafting",
         enabled = false,

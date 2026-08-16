@@ -13,6 +13,7 @@ table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="moderator-rod
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="reflector-rod"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="connector-rod"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cooling-tower"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="scattering-neutron-cell"})
 table.insert(data.raw.technology["uranium-processing"].effects or {}, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-235"})
 table.insert(data.raw.technology["uranium-processing"].effects or {}, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-238"})
 data:extend({
@@ -51,6 +52,10 @@ data:extend({
             {
                 type = "unlock-recipe",
                 recipe = "thorium-fuel-cell",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "uranium-starter-cell",
             },
             {
                 type = "unlock-recipe",

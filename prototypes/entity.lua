@@ -197,6 +197,51 @@ data:extend({
         }
     },
     {
+        type = "simple-entity-with-owner",
+        name = "directional-reflector-rod",
+        flags = {"placeable-neutral", "player-creation"},
+        inventory_size = 1,
+        max_health = 500,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        map_color = {0,255,0},
+        localised_description = {"nuclearcraft.reflector-description", "5", "2"},
+        minable = {result="directional-reflector-rod", mining_time=0.5},
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/halfgreen.png",
+                icon_size = 64,
+            }
+        },
+        collision_mask = mask,
+        integration_patch = {
+            north = {
+                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-north.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            south = {
+                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-south.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            east = {
+                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-east.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            west = {
+                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-west.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+        }
+    },
+    {
         type = "container",
         name = "reactor-interface",
         flags = {"placeable-neutral", "player-creation"},
@@ -508,8 +553,7 @@ ihp.name = "cyr-high-temperature-heat-pipe"
 ihp.minable.result = "cyr-high-temperature-heat-pipe" ---@diagnostic disable-line
 ihp.icons = {
     {
-        icon = "__base__/graphics/icons/heat-pipe.png",
-        tint = {0.5, 1, 0.5},
+        icon = "__control-your-rods__/graphics/icons/high-temperature-heat-pipe.png",
         icon_size = 64
     }
 }

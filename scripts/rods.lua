@@ -529,7 +529,11 @@ function rods.on_reflector_built(entity)
         reflection_distance = spec.reflection_distance,
         bounce_limit = spec.bounce_limit,
         position = TOVEC2(entity.position),
+        angle = spec.directional and spec.angle or nil
     } --[[@as Reflector]]
+    if spec.angle and not ISINT(spec.angle / 90) then
+        error("Attempted to create reflector with reflection angle "..tostring(spec.angle).." which is not divisible by 90")
+    end
     rods.set_reactor(reflector, nil)
     storage.reflectors[id] = reflector
     rods.create_connector(connector, reflector)
@@ -843,6 +847,10 @@ function rods.update_control_rod(rod)
     if not rod.reactor then
         error("rod.update_control_rod has a precondition: \"rod.reactor\" is non-nil")
     end
+    if not rod.entity.valid then
+        log("rods.update_control_rod called while rod.entity is invalid: "..serpent.block(rod))
+        return
+    end
     local insertion
     if rod.useg and rod.group then
         local group = rod.reactor.insertions[rod.group]
@@ -982,6 +990,33 @@ function rods.create_fuel_from_memo(rod, memo_name, buffered_in, buffered_out)
 end
 
 ---@param rod FuelRod
+---@param count int?
+function rods.add_fuel_consumption_statistic(rod, count)
+    if not rod.entity or not rod.entity.force or not rod.entity.force.get_item_production_statistics then
+        return
+    end
+    if not rod.fuel or not prototypes.item[rod.fuel.item] then
+        return
+    end
+    local stats = rod.entity.force.get_item_production_statistics(rod.entity.surface)
+    stats.on_flow(prototypes.item[rod.fuel.item], -(count or 1))
+end
+
+
+---@param rod FuelRod
+---@param count int?
+function rods.add_fuel_production_statistic(rod, count)
+    if not rod.entity or not rod.entity.force or not rod.entity.force.get_item_production_statistics then
+        return
+    end
+    if not rod.fuel or not prototypes.item[rod.fuel.burnt_item] then
+        return
+    end
+    local stats = rod.entity.force.get_item_production_statistics(rod.entity.surface)
+    stats.on_flow(prototypes.item[rod.fuel.burnt_item], (count or 1))
+end
+
+---@param rod FuelRod
 ---@param reactor Reactor
 function rods.update_fuel_rod_fuel(rod, reactor)
     local swants_fuel = rod.wants_fuel
@@ -1017,6 +1052,7 @@ function rods.update_fuel_rod_fuel(rod, reactor)
             buffered_out = 0,
             spent_fuel = true,
         }
+        rods.add_fuel_consumption_statistic(rod)
         rods.on_fuel_changed(rod)
     end
     unrequest_fuel(rod)
@@ -1213,6 +1249,10 @@ end
 ---@param rod FuelRod
 function rods.update_fuel_rod(rod)
     rod.updated_at = game.tick
+    if not rod.entity.valid then
+        log("rods.update_fuel_rod was called while rod.entity was invalid")
+        return 
+    end
     local reactor = rod.reactor --[[@as Reactor]]
     local dt = 1 / reactor.update_rate
     local fuel = rod.fuel
@@ -1264,12 +1304,14 @@ function rods.update_fuel_rod(rod)
         if fuel.spent_fuel then
             fuel.buffered_out = fuel.buffered_out + 1
             fuel.spent_fuel = false
+            rods.add_fuel_production_statistic(rod)
         end
         if fuel.buffered_out > 0 then
             request_waste(rod)
         end
         if fuel.buffered > 0 then
             fuel.buffered = fuel.buffered - 1
+            rods.add_fuel_consumption_statistic(rod)
             fuel.fuel_remaining = fuel.total_fuel
             fuel.spent_fuel = true
             rods.on_fuel_changed(rod)
@@ -1456,6 +1498,10 @@ end
 ---@param interface Interface
 ---@param reactor Reactor
 function rods.update_controller(interface, reactor)
+    if not interface.entity.valid then
+        log("rods.update_controller called while interface.entity was invalid: "..serpent.block(interface))
+        return
+    end
     interface.insertion = interface.entity.get_signal(interface.gsig, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red)
     local group_insertion = reactor.insertions[interface.group]
     if not group_insertion then
@@ -1791,6 +1837,13 @@ function rods.owns_reflector(entity)
     end
 end
 
+---@param a number
+---@param b number
+---@return bool
+local function fuzzy_equals(a, b)
+    return math.abs(a - b) < 0.1
+end
+
 ---@param config table
 ---@return table<integer, Connector>
 function rods.find_in_line(config)
@@ -1819,7 +1872,41 @@ function rods.find_in_line(config)
                 if bounces >= reflector.bounce_limit then
                     break
                 end
-                angle = angle + math.pi
+                if reflector.angle and reflector.entity.valid then
+                    if reflector.entity.direction == defines.direction.north or reflector.entity.direction == defines.direction.south then
+                        if fuzzy_equals(angle, DEGTORAD(0)) or fuzzy_equals(angle, DEGTORAD(360)) then
+                            angle = DEGTORAD(270) 
+                        elseif fuzzy_equals(angle, DEGTORAD(90)) then
+                            angle = DEGTORAD(180)
+                        elseif fuzzy_equals(angle, DEGTORAD(180)) then
+                            angle = DEGTORAD(90)
+                        elseif fuzzy_equals(angle, DEGTORAD(270)) then
+                            angle = DEGTORAD(0)
+                        else
+                            error("Unexpected direction: "..tostring(RADTODEG(angle)).." degrees ("..tostring(angle).." radians)")
+                        end
+                    elseif reflector.entity.direction == defines.direction.east or reflector.entity.direction == defines.direction.west then
+                        if fuzzy_equals(angle, DEGTORAD(0)) or fuzzy_equals(angle, DEGTORAD(360)) then
+                            angle = DEGTORAD(90)
+                        elseif fuzzy_equals(angle, DEGTORAD(90)) then
+                            angle = DEGTORAD(0)
+                        elseif fuzzy_equals(angle, DEGTORAD(180)) then
+                            angle = DEGTORAD(270)
+                        elseif fuzzy_equals(angle, DEGTORAD(270)) then
+                            angle = DEGTORAD(180)
+                        else
+                            error("Unexpected direction: "..tostring(RADTODEG(angle)).." degrees ("..tostring(angle).." radians)")
+                        end
+                    else
+                        error("Unexpected direction: "..tostring(reflector.entity.direction))
+                    end
+                else
+                    if not reflector.entity.valid then
+                        log("rods.find_in_line called and ran into a reflector with an invalid entity: "..serpent.block(reflector))
+                    end 
+                    angle = angle + math.pi
+                end
+                angle = angle % (math.pi * 2)
                 dx = math.sin(angle)
                 dy = math.cos(angle)
                 config.length = min(config.length, reflector.reflection_distance + i)

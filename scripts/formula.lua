@@ -223,6 +223,15 @@ formula.fuels = {
         buffered = 0,
         buffered_out = 0,
     },
+    ["uranium-starter-cell"] = {
+        item = "uranium-starter-cell",
+        burnt_item = "cyr-nuclear-waste",
+        character_name = "uranium",
+        fuel_remaining = 150,
+        total_fuel = 150,
+        buffered = 0,
+        buffered_out = 0,
+    },
     ["thorium-fuel-cell"] = {
         item = "thorium-fuel-cell",
         burnt_item = "depleted-thorium-fuel-cell",
@@ -307,7 +316,7 @@ formula.burnt_items = {
     },
     ["cyr-nuclear-waste"] = {
         item = "cyr-nuclear-waste",
-        from = {"scattering-neutron-cell"}
+        from = {"scattering-neutron-cell", "uranium-starter-cell"}
     }
 }
 

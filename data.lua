@@ -95,7 +95,9 @@ local characters = {
                     local output = s * 2.5
                     return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
                 end]],
-                power = uthor_power,
+                power = [[return function (s, f, t)
+                    return s + f
+                end]],
                 efficiency = [[return function (slow_flux, fast_flux, temperature)
                     return math.max(1000/math.max(temperature - 200, 41.65) + 1, 1)
                 end]],
@@ -237,7 +239,6 @@ local characters = {
                 explorer_settings = {},
             },
 }
-
 data:extend({
     {
         type = "mod-data",
@@ -246,6 +247,15 @@ data:extend({
     }
 })
 
+data:extend({{
+    type = "sprite",
+    name = "cyr-yellow-line-32x16",
+    filename = "__control-your-rods__/graphics/icons/yellow-line.png",
+    x = 0,
+    y = 0,
+    width = 32,
+    height = 16
+}})
 data:extend({{
     type = "sprite",
     name = "cyr-yellow-selector-32x32",
@@ -357,13 +367,3 @@ if mods.Krastorio2 then
 else
     require("prototypes.vanilla-additions")
 end
-
-NUCLEARCRAFT_ALLOWED_FUELS = {
-    "uranium-fuel-cell",
-    "thorium-fuel-cell",
-    "thorium-fuel-cycle-cell",
-    "plutonium-fuel-cell",
-    "mox-fuel-cell",
-    "americium-fuel-cell",
-    "creative-fuel-cell"
-}

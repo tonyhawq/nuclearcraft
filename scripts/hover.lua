@@ -49,7 +49,9 @@ end
 ---@param rod FuelRod
 ---@param settings HoverSettings
 local function complex_draw_fuel_rod(player, rod, settings)
-    local reactor = rod.reactor --[[@as Reactor]]
+    if not rod.reactor then
+        return
+    end
     local thing = storage.hovered_things[player.index]
     ---@param from Vec2
     ---@param to Vec2
@@ -179,12 +181,31 @@ local function complex_draw_fuel_rod(player, rod, settings)
 end
 
 ---@param rod FuelRod
----@param reactor Reactor
 ---@param thing RenderedHoveredThings
-local function simple_draw_fuel_rod(rod, reactor, thing)
+local function simple_draw_fuel_rod(rod, thing)
     ---@param obj LuaRenderObject
     local function draw(obj)
         table.insert(thing.objects, obj)
+    end
+    if not rod.entity.valid then
+        return
+    end
+    local affectable_distance = Rods.fuel_rods[rod.entity.name].affectable_distance
+    ---@type Vec2[]
+    local dirs = {TOVEC2{1,0}, TOVEC2{0,1}, TOVEC2{-1,0}, TOVEC2{0,-1}}
+    for i, dir in pairs(dirs) do
+        local pos = TOVEC2(rod.position)
+        local orientation = 0.0
+        if i == 2 or i == 4 then
+            orientation = 0.25
+        end
+        while VEC2DISTANCE(pos, rod.position) < affectable_distance do
+            pos = VEC2ADD(pos, dir)
+            draw(rendering.draw_sprite{sprite="cyr-yellow-line-32x16", orientation = orientation, x_scale = 0.25, y_scale = 0.25, surface=rod.entity.surface, target=TOMP(pos), only_in_alt_mode = true})
+        end
+    end
+    if not rod.reactor then
+        return
     end
     ---@param where LuaEntity
     ---@param color Color|"red"|"yellow"|"blue"|"green"
@@ -255,17 +276,10 @@ function hover.draw_fuel_rod(player, rod, settings)
     ---@type RenderedHoveredThings    
     local thing = {objects={}}
     storage.hovered_things[player.index] = thing
-    if not rod.reactor then
-        return
-    end
-    local reactor = rod.reactor
-    if not reactor then
-        return 
-    end
     if rod.visualization_mode == "none" then
         return
     elseif rod.visualization_mode == "simple" then
-        simple_draw_fuel_rod(rod, reactor, thing)
+        simple_draw_fuel_rod(rod, thing)
     elseif rod.visualization_mode == "complex" then
         complex_draw_fuel_rod(player, rod, settings)
     end

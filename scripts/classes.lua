@@ -229,6 +229,7 @@
 ---@field heat_pipe LuaEntity?
 ---@field reflection_distance number
 ---@field bounce_limit number
+---@field angle number?
 
 ---@class (exact) ReactorReassemblyFailure
 ---@field interface Interface

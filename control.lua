@@ -26,7 +26,7 @@ Explorer = require("__control-your-rods__.scripts.formula-explorer")
 Hover = require("__control-your-rods__.scripts.hover")
 require("__control-your-rods__.scripts.remote")
 
----@type CYR.Storage
+---@type CYR.Storage    
 storage = storage --[[@as CYR.Storage]]
 
 --TODO: allow ctrl-c ctrl-v to save fuel request config.

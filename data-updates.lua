@@ -1,4 +1,4 @@
-NUCLEARCRAFT_ALLOWED_FUELS = NUCLEARCRAFT_ALLOWED_FUELS or {}
+local NUCLEARCRAFT_ALLOWED_FUELS = require("__control-your-rods__.scripts.formula").fuels
 
 local fuel_rod = data.raw["constant-combinator"]["fuel-rod"]
 local desc = {
@@ -10,11 +10,11 @@ local desc = {
 local working = desc
 for k, fuel in pairs(NUCLEARCRAFT_ALLOWED_FUELS) do
     local size = #working
-    if size >= 20 then
+    if size >= 18 then
         table.insert(working, {""})
         working = working[#working] --[[@as table]]
     end
-    table.insert(working, "[item="..tostring(fuel).."]")
+    table.insert(working, "[item="..tostring(fuel.item).."]")
     if next(NUCLEARCRAFT_ALLOWED_FUELS, k) then
         table.insert(working, "\n")
     end

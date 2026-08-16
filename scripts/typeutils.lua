@@ -77,6 +77,24 @@ function CREATE_ENTITY_WITH_PARENT(parent, surf, cfg, extracfg)
     return entity
 end
 
+---@param val any
+---@return boolean
+function ISINT(val)
+    if type(val) ~= "number" then
+        return false
+    end
+    return math.floor(val) == math.ceil(val)
+end
+
+---@param a SimplePos
+---@param b SimplePos
+---@return number
+function VEC2DISTANCE(a, b)
+    a = TOVEC2(a)
+    b = TOVEC2(b)
+    return math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
+end
+
 ---@param lstrs LocalisedString[]
 ---@param limit int?
 ---@param limit_value LocalisedString?

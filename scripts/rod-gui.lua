@@ -798,6 +798,21 @@ function rod_gui.player_clicked_gui(event, player)
         if not fuel then
             return
         end
+        if event.shift then
+            local inv = player.get_inventory(defines.inventory.character_main)
+            if not inv then return end
+            if fuel.buffered_out > 0 then
+                if not prototypes.item[fuel.burnt_item] then return end
+                local inserted = inv.insert({name=fuel.burnt_item, count=fuel.buffered_out} --[[@as ItemStackDefinition]])
+                fuel.buffered_out = fuel.buffered_out - inserted
+                if inserted > 0 then
+                    player.play_sound{path="utility/inventory_move"}
+                else
+                    player.play_sound{path="utility/cannot_build"} 
+                end
+            end
+            return
+        end
         if not player.is_cursor_empty() then
             local cursor_stack = player.cursor_stack
             if cursor_stack and cursor_stack.name and cursor_stack.name == fuel.burnt_item then
@@ -838,6 +853,24 @@ function rod_gui.player_clicked_gui(event, player)
     elseif event.element.name == "burning_fuel" then
         local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
         local fuel = rod.fuel
+        if event.shift then
+            if not fuel then
+                return
+            end
+            local inv = player.get_inventory(defines.inventory.character_main)
+            if not inv then return end
+            if fuel.buffered > 0 then
+                if not prototypes.item[fuel.item] then return end
+                local inserted = inv.insert({name=fuel.item, count=fuel.buffered} --[[@as ItemStackDefinition]])
+                fuel.buffered = fuel.buffered - inserted
+                if inserted > 0 then
+                    player.play_sound{path="utility/inventory_move"}
+                else
+                    player.play_sound{path="utility/cannot_build"} 
+                end
+            end
+            return
+        end
         if not fuel then
             if not player.is_cursor_empty() then
                 local cursor_stack = player.cursor_stack
@@ -857,6 +890,7 @@ function rod_gui.player_clicked_gui(event, player)
                         buffered = cursor_stack.count - 1,
                         buffered_out = 0,
                     }
+                    Rods.add_fuel_consumption_statistic(rod)
                     Rods.on_fuel_changed(rod)
                     cursor_stack.clear()
                     rod_gui.update(player)
@@ -1017,7 +1051,7 @@ function rod_gui.update(player)
             else
                 fuel_flow.fuel_remaining.tooltip = nil
                 fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel"}
-                status.status_label.caption = {"nuclearcraft.no-fuel"}    
+                status.status_label.caption = {"nuclearcraft.no-fuel"}
             end
             fuel_flow.burning_fuel.sprite = "item."..rod.wants_fuel
             fuel_flow.burnt_fuel.sprite = nil
@@ -1054,6 +1088,11 @@ function rod_gui.update(player)
     end
     rod_gui.update_flux_bars(root, rod, "in", flux_percentage_in)
     rod_gui.update_flux_bars(root, rod, "out", flux_percentage_out)
+    if fuel and rod.paused and fuel.fuel_remaining <= 0 then
+        fuel_flow.fuel_remaining.tooltip = nil
+        fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel"}
+        status.status_label.caption = {"nuclearcraft.no-fuel"}
+    end
     local wasted_ff = 1.0
     if rod.fast_flux > 0 then
         wasted_ff = (rod.extra_ff or 0) / rod.fast_flux

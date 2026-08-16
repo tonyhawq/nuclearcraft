@@ -36,12 +36,29 @@ return {
             conversion = 0.8,
         }
     },
+---@class (exact) ReflectorRodPrototype
+---@field name string
+---@field bounce_limit int
+---@field reflection_distance int
+---@field scattering number
+---@field directional bool
+---@field angle int?
+    ---@type table<string, ReflectorRodPrototype>
     reflector_rods = {
         ["reflector-rod"] = {
             name = "reflector-rod",
             reflection_distance = 5,
             bounce_limit = 2,
+            directional = true,
             scattering = 0.9,
+        },
+        ["directional-reflector-rod"] = {
+            name = "directional-reflector-rod",
+            reflection_distance = 5,
+            bounce_limit = 2,
+            scattering = 0.9,
+            directional = true,
+            angle = 90,
         }
     },
     source_rods = {

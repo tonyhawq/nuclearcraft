@@ -5,7 +5,11 @@ Date: 2026-8-3
     - Rods that are paused (have no fuel / are making no power) are skipped and don't recieve (and waste) any neutron flux passing into them.
     - Open fuel rods have no collision
     - Open fuel rods are automatically marked for deconstruction
+    - Adds a hover visualization for fuel rod affectable distance
     - Control rods now absorb a fixed amount of flux and a small percentage of flux. Control rods absorb from 0-50 flat flux, and between 0-5% of incoming flux, determined by insertion. A uranium reactor surrounded by 4 control rods, 4 moderators, and 4 reflectors can now generate a maximum of 640MW before becoming unstable.
+    - Uranium and thorium cycle cells produce less power at high flux.
+    - Non-cycle thorium cells produce a linear amount of power at any flux level, equivilent to behavior in 1.0
+    - Changes high temperature heat pipe icon
   Bugfixes:
     - Fixes absurdly high flux input/output target in fuel rod gui
     - Entity ghosts keep the settings of what they died from
@@ -25,6 +29,8 @@ Date: 2026-8-3
     - Adds descriptions to different fuels in the formula explorer
     - Adds non-power generating cells. Non-power generating cells run out faster with higher flux.
     - Adds scattering neutron cells, a cell that doesn't create power or flux but just splits it equally in four directions.
+    - Adds uranium starter cells, a uranium fuel cell with only 150MJ of energy intended for starting high power thorium reactors.
+    - Adds production/consumption stats from fuel rods
 ---------------------------------------------------------------------------------------------------
 Version: 1.0.0
 Date: 2026-8-1
