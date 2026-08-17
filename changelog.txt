@@ -20,6 +20,9 @@ Date: 2026-8-3
     - Fuel rod buffered output now respects stack sizes instead of being a hard 50
     - Fixes waste not being requested on reactor creation until another waste was generated
     - Group controller checkbox sticks to the right side of the gui
+    - Fixes neutron path nil reference
+    - Fixes formula page shortcuts not opening the explorer
+    - Page shortcuts don't show up on the toolbar
   Features:
     - Fuel rods now have an ID that shows up in the label bar
     - The status indicator in the interface gui has tooltips when waste/fuel is requested

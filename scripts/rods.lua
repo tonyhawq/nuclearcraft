@@ -2218,6 +2218,7 @@ function rods.has_required_fields_and_fix(rod)
     isnil(rod.affectable_distance) or
     isnil(rod.delta_flux) or
     isnil(rod.requested) or
+    isnil(rod.neutron_paths) or
     isnil(rod.requested_waste) then
         valid = false
         local reactor = rod.reactor

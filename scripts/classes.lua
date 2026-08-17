@@ -476,6 +476,16 @@
 ---@alias LumpStoredRod FuelRod|ControlRod|Source
 ---@alias TaggedROO FuelRod|ControlRod|Interface
 
+---@class (exact) EnableShortcutAction
+---@field player_index int
+---@field shortcut string
+---@field type "enable"
+
+---@class (exact) DisableShortcutAction
+---@field player_index int
+---@field shortcut string
+---@field type "disable"
+
 ---@namespace CYR
 ---@class (exact) Storage 
 ---@field hovered_things table<int, RenderedHoveredThings>
@@ -506,3 +516,4 @@
 ---@field loaded_fuel_characteristics table<string, FuelCharacteristicPrototype>
 ---@field ownedobject_by_unit_number table<int, ReactorOwnedObject>
 ---@field parents_to_kill table<int, LuaEntity>
+---@field shortcut_actions table<uint, EnableShortcutAction|DisableShortcutAction>?

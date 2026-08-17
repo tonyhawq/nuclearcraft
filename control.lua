@@ -49,17 +49,34 @@ script.on_init(function()
     Cameras.setup()
     Hover.setup()
     Formula.setup()
+    Explorer.setup()
 end)
 
 script.on_load(function ()
     Cameras.on_load()
     Formula.on_load()
+    Explorer.on_load()
 end)
 
 script.on_nth_tick(15, function (_)
     for _, player in pairs(game.connected_players) do
         InterfaceGUI.update(player)
         ControlRodGUI.update(player)
+    end
+    if storage.shortcut_actions then
+        for _, action in pairs(storage.shortcut_actions) do
+            local player = game.players[action.player_index]
+            if not prototypes.shortcut[action.shortcut] then
+                goto continue
+            end
+            if action.type == "enable" then
+                player.set_shortcut_available(action.shortcut, true)
+            elseif action.type == "disable" then
+                player.set_shortcut_available(action.shortcut, false)
+            end
+            ::continue::
+        end 
+        storage.shortcut_actions = {}
     end
 end)
 
@@ -71,6 +88,7 @@ script.on_configuration_changed(function(event)
     Remnants.setup()
     Cooling.setup()
     Hover.setup()
+    Explorer.setup()
 end)
 
 script.on_event(defines.events.on_lua_shortcut, function (event)
@@ -227,11 +245,21 @@ local shortcuts_to_remove = {
 }
 
 script.on_event(defines.events.on_player_created, function(event)
-    local player = game.players[event.player_index]    
+    storage.shortcut_actions = storage.shortcut_actions or {}    
+    local player = game.players[event.player_index]
     for _, shortcut in pairs(shortcuts_to_remove) do
         -- this is so stupid
         player.set_shortcut_available(shortcut, false)
-        player.set_shortcut_available(shortcut, true)
+        -- sometimes it doesn't work if I reset available to true so we need another hack
+    end
+    for _, name in pairs(shortcuts_to_remove) do
+        ---@type EnableShortcutAction
+        local action = {
+            player_index = player.index,
+            shortcut = name,
+            type = "enable"
+        }
+        table.insert(storage.shortcut_actions, action)
     end
 end)
 

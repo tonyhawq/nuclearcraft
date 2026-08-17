@@ -1299,9 +1299,15 @@ explorer.pages = {
     ["reactor-interface"] = explorer.interface_tab,
 }
 
-for name, _ in pairs(Formula.characteristics) do
-    explorer.pages["formula-"..name] = function(root)
-        explorer.explore_certain_formula(root, "explore-certain-formula-"..name)
+function explorer.setup()
+    explorer.on_load()    
+end
+
+function explorer.on_load()
+    for name, _ in pairs(Formula.characteristics) do
+        explorer.pages["formula-"..name] = function(root)
+            explorer.explore_certain_formula(root, "explore-certain-formula-"..name)
+        end
     end
 end
 
