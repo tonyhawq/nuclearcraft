@@ -110,10 +110,10 @@ end
 
 ---@type table<string, FuelCharacteristic>
 formula.characteristics = {}
-
 function formula.on_load()
+    log("formula.on_load")
     formula.characteristics = {}
-    for name, prototype in pairs(storage.loaded_fuel_characteristics) do
+    for name, prototype in pairs(storage.loaded_fuel_characteristics or {}) do
         if name == formula.reserved_character_name then
             error("Attempted to create a characteristic with name \""..tostring(name).."\", which is reserved.") 
         end
@@ -160,11 +160,13 @@ function formula.get_sorted_characteristics()
 end
 
 function formula.setup()
+    log("formula.setup")
     local loaded = prototypes.mod_data["cyr-characters"].data
     storage.loaded_fuel_characteristics = {}
     for name, proto in pairs(loaded) do
         storage.loaded_fuel_characteristics[name] = ASSERT_NO_LUAFUNCTIONS(proto, "FuelCharacteristicPrototypes cannot contain lua functions.") --[[@as FuelCharacteristicPrototype]]
     end
+    log("calling formula.on_load from formula.setup")
     formula.on_load()
 end
 
