@@ -804,7 +804,7 @@ function interface_gui.update(player)
         root.frame.stats_flow.temp_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
         root.frame.stats_flow.efficiency_stats_flow.label.caption = {"nuclearcraft.not-applicable"}
     end
-    root["label-flow"]["interface-gui-label"].caption = {gui_caption[1], reactor_id}
+    root["label-flow"]["interface-gui-label"].caption = {gui_caption[1], tostring(reactor_id)}
     local status = root.frame.status_flow
     root.frame.switch_flow.checkbox_flow.group_controller_flow.is_group_controller.state = interface.controller
     local reactor = interface.reactor

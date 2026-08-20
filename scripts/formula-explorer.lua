@@ -697,8 +697,8 @@ function explorer.on_gui_selection_state_changed(elem)
             y=graph.y_axis_name
         } --[[@as Graph.rename_graph_axis_cfg]])
         local max_slider_flow = elem.parent.parent[elem_type.."_x_max_flow"] --[[@as LuaGuiElement]] ---@diagnostic disable-line -- TODO: reenable diagnostics 
-        local slider = max_slider_flow[elem_type.."_x_max"]
-        local textfield = max_slider_flow[elem_type.."_x_max_textfield"]
+        local slider = max_slider_flow[elem_type.."_x_max"] --[[@as LuaGuiElement]]
+        local textfield = max_slider_flow[elem_type.."_x_max_textfield"] --[[@as LuaGuiElement]]
         local xmax_default, xmax_max = explorer.expected_maximum_for(character, elem.selected_index --[[@as IntegrationArgDropdownIndicies]])
         local slider_name = slider.name
         local textfield_name = textfield.name
@@ -1328,6 +1328,10 @@ function explorer.open_page(name, player)
     end
     explorer.open(player)
     local gui = player.gui.screen[explorer.root]
+    if not gui then
+        WARN("Expected player.gui.screen[explorer.root] to be non-nil")
+        return
+    end
     -- has_page above asserts that explorer.pages[name] is non-nil
     explorer.pages[name]--[[@as fun(root: LuaGuiElement)]](gui)
 end

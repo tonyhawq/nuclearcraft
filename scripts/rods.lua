@@ -1771,7 +1771,7 @@ function rods.create_reactor(source, iteration)
         for _, interface in pairs(reactor.interfaces) do
             if interface.update_rate then
                 reactor.update_rate = interface.update_rate
-                game.print({"nuclearcraft.multiple-update-rates-chose", reactor.update_rate, TOGPSTAG(reactor.position), TOGPSTAG(interface.position)})
+                game.print({"nuclearcraft.multiple-update-rates-chose", tostring(reactor.update_rate), TOGPSTAG(reactor.position), TOGPSTAG(interface.position)})
                 break
             end
         end

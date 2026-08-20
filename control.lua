@@ -221,11 +221,13 @@ script.on_event(defines.events.on_selected_entity_changed, function(event)
 end)
 
 script.on_event("cyroverride-copy-entity-settings", function(event)
-    local player = game.players[event.player_index] ---@diagnostic disable-line
+    ---@cast event EventData.CustomInputEvent
+    local player = game.players[event.player_index]
     Rods.on_copy_entity_settings(player)
 end)
 
 script.on_event("cyroverride-pes", function(event)
+    ---@cast event EventData.CustomInputEvent
     local player = game.players[event.player_index] ---@diagnostic disable-line
     Rods.on_paste_entity_settings(player)
 end)

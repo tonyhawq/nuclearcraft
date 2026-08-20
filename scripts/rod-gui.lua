@@ -1147,14 +1147,19 @@ end
 function rod_gui.update_flux_bars(root, rod, mode, flux_percentage)
     local minibar_width = rod_gui.bar_width --[[@as number]]
     local min_width = rod_gui.bar_min_width
-    local flux_root = root.flow.frame["flux_"..mode.."put"]
+    local flux_root
+    if mode == "in" then
+        flux_root = root.flow.frame.flux_input
+    else
+        flux_root = root.flow.frame.flux_output
+    end
     local in_flux = flux_root.fast_slow
     local real_flux_percentage = 1.0
     local slow_flux
     local fast_flux
     if mode == "in" then
-        slow_flux = rod[mode.."_slow_flux"] --[[@as number]]
-        fast_flux = rod[mode.."_fast_flux"] --[[@as number]]
+        slow_flux = rod.in_slow_flux
+        fast_flux = rod.in_fast_flux
     else
         slow_flux = fake_value_for(rod, "osf", rod.slow_flux)
         fast_flux = fake_value_for(rod, "off", rod.fast_flux)
