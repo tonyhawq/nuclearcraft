@@ -7,7 +7,7 @@ data:extend({
         type = "recipe",
         name = "cyr-nuclear-waste-disposal",
         energy_required = 10,
-        category = "crafting-with-fluid",
+       categories = {"crafting-with-fluid"},
         subgroup = "nuclear-waste",
         order = "zzz",
         enabled = false,
@@ -58,7 +58,7 @@ data:extend({
         {
             volume = 200,
             pipe_covers = pipecoverspictures(),
-            pipe_picture = assembler2pipepictures(),
+            pipe_picture = require("__base__.prototypes.entity.assembler-pictures").assembler2pipepictures,
             pipe_connections =
             {
                 { flow_direction = "input-output", direction = defines.direction.south, position = {-0.5, 3.5} },
@@ -66,8 +66,8 @@ data:extend({
             },
             production_type = "input",
             filter = "steam",
-            minimum_temperature = 100.0
         },
+        minimum_input_temperature = 500,
         energy_source =
         {
             type = "electric",

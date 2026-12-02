@@ -1,7 +1,7 @@
 {
     "name": "control-your-rods",
-    "version": "1.1.1",
-    "factorio_version": "2.0",
+    "version": "2.0.0",
+    "factorio_version": "2.1",
     "title": "Control Your Rods",
     "author": "unfunnyjoke27",
     "description": "Nuclear overhaul. Build modular reactors with control, moderator and fuel rods.",
@@ -11,6 +11,7 @@
       "Krastorio2Assets",
       "? Krastorio2",
       "? nixie-tubes",
+      "! control-your-rods-fork",
       "space-exploration-graphics",
       "space-exploration-graphics-3"
     ]

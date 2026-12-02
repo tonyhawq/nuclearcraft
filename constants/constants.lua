@@ -18,6 +18,7 @@ return {
 ---@field name string
 ---@field minimum_absorption number
 ---@field maximum_absorption number
+---@field moderation number
 ---@field minimum_relative_absorption number
 ---@field maximum_relative_absorption number
     ---@type table<string, ControlRodPrototype>
@@ -28,7 +29,16 @@ return {
             maximum_absorption = 50,
             minimum_relative_absorption = 0,
             maximum_relative_absorption = 5,
-        }
+            moderation = 0,
+        },
+        ["moderating-control-rod"] = {
+            name = "moderating-control-rod",
+            minimum_absorption = 0,
+            maximum_absorption = 35,
+            minimum_relative_absorption = 0,
+            maximum_relative_absorption = 5,
+            moderation = 0.7
+        },
     },
     moderator_rods = {
         ["moderator-rod"] = {
@@ -55,7 +65,7 @@ return {
         ["directional-reflector-rod"] = {
             name = "directional-reflector-rod",
             reflection_distance = 5,
-            bounce_limit = 2,
+            bounce_limit = 4,
             scattering = 0.9,
             directional = true,
             angle = 90,

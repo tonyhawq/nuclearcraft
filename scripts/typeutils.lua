@@ -30,6 +30,26 @@ function SHALLOW_COPY(val)
     return val
 end
 
+---@param a number|integer
+---@param b number|integer|nil
+---@return number|integer
+function MAXornil(a, b)
+    if b then
+        return math.max(a,b)
+    end
+    return a
+end
+
+---@param a number|integer
+---@param b number|integer|nil
+---@return number|integer
+function MINornil(a, b)
+    if b then
+        return math.min(a, b) 
+    end
+    return a
+end
+
 ---@param tbl any
 ---@param errormsg string
 ---@param visited table<table, bool>

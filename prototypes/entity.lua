@@ -99,6 +99,52 @@ data:extend({
         }
     },
     {
+        type = "constant-combinator",
+        name = "moderating-control-rod",
+        flags = {"placeable-neutral", "player-creation"},
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/cyr-regulating-moderator-icon.png",
+                icon_size = 64,
+            }
+        },
+        collision_mask = mask,
+        activity_led_light_offsets = table.deepcopy(data.raw["constant-combinator"]["constant-combinator"].activity_led_light_offsets),
+        circuit_wire_connection_points = table.deepcopy(data.raw["constant-combinator"]["constant-combinator"].circuit_wire_connection_points),
+        circuit_wire_max_distance = 16,
+        max_health = 500,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        map_color = {255,255,40},
+        minable = {result="moderating-control-rod",mining_time=0.5},
+        integration_patch = {
+            north = {
+                filename = "__control-your-rods__/graphics/entity/moderating-control-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            east = {
+                filename = "__control-your-rods__/graphics/entity/moderating-control-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            south = {
+                filename = "__control-your-rods__/graphics/entity/moderating-control-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            west = {
+                filename = "__control-your-rods__/graphics/entity/moderating-control-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+        }
+    },
+    {
         type = "simple-entity-with-owner",
         name = "connector-rod",
         flags = {"placeable-neutral", "player-creation"},
@@ -216,25 +262,25 @@ data:extend({
         collision_mask = mask,
         integration_patch = {
             north = {
-                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-north.png",
+                filename = "__control-your-rods__/graphics/entity/control-your-rods-fork/directional-reflector-rod-north.png",
                 width = 64,
                 height = 64,
                 scale = 0.5,
             },
             south = {
-                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-south.png",
+                filename = "__control-your-rods__/graphics/entity/control-your-rods-fork/directional-reflector-rod-south.png",
                 width = 64,
                 height = 64,
                 scale = 0.5,
             },
             east = {
-                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-east.png",
+                filename = "__control-your-rods__/graphics/entity/control-your-rods-fork/directional-reflector-rod-east.png",
                 width = 64,
                 height = 64,
                 scale = 0.5,
             },
             west = {
-                filename = "__control-your-rods__/graphics/entity/directional-reflector-rod-west.png",
+                filename = "__control-your-rods__/graphics/entity/control-your-rods-fork/directional-reflector-rod-west.png",
                 width = 64,
                 height = 64,
                 scale = 0.5,
@@ -386,6 +432,7 @@ end
 
 make_composite(data.raw["constant-combinator"]["fuel-rod"])
 make_composite(data.raw["constant-combinator"]["control-rod"])
+make_composite(data.raw["constant-combinator"]["moderating-control-rod"])
 make_composite(data.raw["simple-entity-with-owner"]["moderator-rod"])
 make_composite(data.raw["simple-entity-with-owner"]["source-rod"])
 make_composite(data.raw["simple-entity-with-owner"]["reflector-rod"])

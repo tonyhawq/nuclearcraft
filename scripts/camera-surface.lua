@@ -577,7 +577,7 @@ function csurf.get_or_create(entity)
         if not created then
             return {position={0,0}, zoom=1.5, entity=nil}
         end
-        created.active = false
+        created.disabled_by_script = false
         if not created.selection_box.right_bottom or not created.selection_box.right_bottom.x or not created.selection_box.left_top or not created.selection_box.left_top.x then
             error("Unreachable (created.selection_box.right_bottom or\ncreated.selection_box.right_bottom.x or\ncreated.selection_box.left_top or\ncreated.selection_box.left_top.x is nil")
         end
@@ -613,6 +613,7 @@ function csurf.get_or_create_structure(structure_name, structure)
         end
         local width = maxx - minx
         local height = maxy - miny
+        ---@type Vec2
         local pos = {x=storage.current_camera_x + math.abs(minx), y=0}
         local surf = storage.camera_surface
         if not surf then
@@ -627,7 +628,26 @@ function csurf.get_or_create_structure(structure_name, structure)
                 )
         end
         if structure.on_created then
-            structure.on_created(entities)
+            ---@param opos_given SimplePos
+            ---@return Vec2
+            local function to_relative(opos_given)
+                local opos = TOVEC2(opos_given)
+                return {x=pos.x + opos.x, y=pos.y + opos.y}
+            end
+            ---@param opos SimplePos
+            ---@return Vec2
+            local function to_relative_center(opos)
+                local newpos = to_relative(opos)
+                newpos.x = newpos.x + 0.5
+                newpos.y = newpos.y + 0.5
+                return newpos
+            end
+            ---@type CameraHelpers
+            local helpers = {
+                to_relative = to_relative,
+                to_relative_center = to_relative_center,
+            }
+            structure.on_created(entities, helpers)
         end
         storage.cameras_by_structure[structure_name] = {position={pos.x + 0.5, pos.y + 0.5}, entities = entities, zoom=1.5 / (width ^ 0.5)}
         storage.current_camera_x = storage.current_camera_x + math.abs(minx) + csurf.structure_increment

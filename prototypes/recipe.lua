@@ -47,7 +47,7 @@ data:extend({
         type = "recipe",
         name = "cyr-high-temperature-heat-pipe",
         enabled = false,
-        category = "crafting-with-fluid",
+        categories = {"crafting-with-fluid"},
         main_product = "cyr-high-temperature-heat-pipe",
         ingredients = {
             {type="item", name="heat-pipe", amount=1},
@@ -134,6 +134,20 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "moderating-control-rod",
+        enabled = false,
+        main_product = "moderating-control-rod",
+        ingredients = {
+            {type="item", name="moderator-rod", amount=1},
+            {type="item", name="control-rod", amount=1},
+            {type="item", name="connector-rod", amount=1},
+        },
+        results = {
+            {type="item", name="moderating-control-rod", amount=1}
+        }
+    },
+    {
+        type = "recipe",
         name = "reflector-rod",
         enabled = false,
         main_product = "reflector-rod",
@@ -146,6 +160,18 @@ data:extend({
         },
         results = {
             {type="item", name="reflector-rod", amount=1}
+        }
+    },
+    {
+        type = "recipe",
+        name = "directional-reflector-rod",
+        enabled = false,
+        main_product = "directional-reflector-rod",
+        ingredients = {
+            {type="item", name="reflector-rod", amount=1},
+        },
+        results = {
+            {type="item", name="directional-reflector-rod", amount=1}
         }
     },
     {
@@ -165,7 +191,7 @@ data:extend({
     {
         type = "recipe",
         name = "nc-steam-cooling",
-        category = "water-cooling",
+        categories = {"water-cooling"},
         enabled = true,
         hidden = true,
         energy_required = 0.1,
@@ -185,7 +211,7 @@ data:extend({
     {
         type = "recipe",
         name = "thorium-232",
-        category = "chemistry",
+       categories = {"chemistry"},
         enabled = false,
         energy_required = 2,
         icons = {
@@ -202,8 +228,8 @@ data:extend({
         },
         results =
         {
-            {type="item", name="thorium-232", amount=1, probability=0.1},
-            {type="item", name="stone", amount=1, probability=0.25},
+            {type="item", name="thorium-232", amount=1, shared_probability={min=0, max=0.1}},
+            {type="item", name="stone", amount=1, shared_probability={min=0.25, max=1}},
             {type="fluid", name="water", amount=50},
         },
         icon_size = 64,
@@ -213,7 +239,7 @@ data:extend({
     {
         type = "recipe",
         name = "scattering-neutron-cell",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         main_product = "scattering-neutron-cell",
@@ -230,7 +256,7 @@ data:extend({
     {
         type = "recipe",
         name = "uranium-starter-cell",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         main_product = "uranium-starter-cell",
@@ -247,7 +273,7 @@ data:extend({
     {
         type = "recipe",
         name = "mox-fuel-cell",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         icons = {
@@ -273,7 +299,7 @@ data:extend({
     {
         type = "recipe",
         name = "plutonium-fuel-cell",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         icons = {
@@ -299,7 +325,7 @@ data:extend({
     {
         type = "recipe",
         name = "americium-fuel-cell",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         icons = {
@@ -327,7 +353,7 @@ data:extend({
     {
         type = "recipe",
         name = "thorium-fuel-cycle-cell",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         main_product = "",
@@ -356,7 +382,7 @@ data:extend({
     {
         type = "recipe",
         name = "thorium-fuel-cycle-cell-2",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         main_product = "",
@@ -385,7 +411,7 @@ data:extend({
     {
         type = "recipe",
         name = "thorium-fuel-cell",
-        category = "crafting",
+       categories = {"crafting"},
         enabled = false,
         energy_required = 2,
         icons = {
@@ -412,7 +438,7 @@ data:extend({
     {
         type = "recipe",
         name = "thorium-fuel-cycle-cell-reprocessing",
-        category = "centrifuging",
+       categories = {"centrifuging"},
         enabled = false,
         energy_required = 15,
         icons = {
@@ -442,7 +468,7 @@ data:extend({
     {
         type = "recipe",
         name = "thorium-fuel-cell-reprocessing",
-        category = "centrifuging",
+       categories = {"centrifuging"},
         enabled = false,
         energy_required = 15,
         icons = {
@@ -463,7 +489,7 @@ data:extend({
         results =
         {
             {type="item", name="uranium-232", amount=1},
-            {type="item", name="uranium-233", amount=1, probability=0.5},
+            {type="item", name="uranium-233", amount=1, independent_probability=0.5},
         },
         icon_size = 64,
         subgroup = "fuel-reprocessing",
@@ -472,7 +498,7 @@ data:extend({
     {
         type = "recipe",
         name = "mox-fuel-cell-reprocessing",
-        category = "centrifuging",
+       categories = {"centrifuging"},
         enabled = false,
         energy_required = 15,
         icons = {
@@ -493,8 +519,8 @@ data:extend({
         results =
         {
             {type="item", name="uranium-238", amount=1},
-            {type="item", name="plutonium-240", amount=1, probability=0.5},
-            {type="item", name="uranium-233", amount=1, probability=0.5},
+            {type="item", name="plutonium-240", amount=1, independent_probability=0.5},
+            {type="item", name="uranium-233", amount=1, independent_probability=0.5},
         },
         icon_size = 64,
         subgroup = "fuel-reprocessing",
@@ -503,7 +529,7 @@ data:extend({
     {
         type = "recipe",
         name = "plutonium-fuel-cell-reprocessing",
-        category = "centrifuging",
+       categories = {"centrifuging"},
         enabled = false,
         energy_required = 15,
         icons = {
@@ -524,7 +550,7 @@ data:extend({
         results =
         {
             {type="item", name="uranium-232", amount=1},
-            {type="item", name="americium-241", amount=1, probability=0.1},
+            {type="item", name="americium-241", amount=1, independent_probability=0.1},
         },
         icon_size = 64,
         subgroup = "fuel-reprocessing",
@@ -533,7 +559,7 @@ data:extend({
     {
         type = "recipe",
         name = "americium-fuel-cell-reprocessing",
-        category = "centrifuging",
+       categories = {"centrifuging"},
         enabled = false,
         energy_required = 15,
         icons = {
@@ -610,7 +636,7 @@ local function make_waste_recipe(name, amount)
     data:extend({recipe})
 
 end
-make_waste_recipe("uranium-238", 5)
+make_waste_recipe("uranium-238", 15)
 make_waste_recipe("uranium-235", 5)
 make_waste_recipe("plutonium-239", 5)
 make_waste_recipe("plutonium-240", 5)
@@ -624,8 +650,8 @@ local reprocessing = data.raw.recipe["nuclear-fuel-reprocessing"]
 reprocessing.ingredients = {{type="item", name="depleted-uranium-fuel-cell", amount=1}}
 reprocessing.results = {
     {type="item", name="uranium-238", amount=1},
-    {type="item", name="plutonium-239", amount=1, probability=0.25},
-    {type="item", name="plutonium-240", amount=1, probability=0.25},
+    {type="item", name="plutonium-239", amount=1, independent_probability=0.25},
+    {type="item", name="plutonium-240", amount=1, independent_probability=0.25},
 }
 reprocessing.energy_required = 15
 reprocessing.subgroup = "fuel-reprocessing"

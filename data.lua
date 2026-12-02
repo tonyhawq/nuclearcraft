@@ -7,6 +7,9 @@ local connector = {
     collision_box = {{-0.5, -0.5}, {0.5, 0.5}},
     selection_box = {{-0.5, -0.5}, {0.5, 0.5}},
 }
+if data.raw.fluid["steam"].max_temperature < 1500 then
+    data.raw.fluid["steam"].max_temperature = 1500 
+end
 local function apply_flags(thing)
     local flags = {"not-on-map", "not-deconstructable", "not-blueprintable", "hide-alt-info", "not-upgradable"}
     thing.flags = flags
@@ -227,8 +230,8 @@ local characters = {
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "t",
-                max_fast_flux = 999,
-                max_slow_flux = 999,
+                max_fast_flux = 10,
+                max_slow_flux = 10,
                 max_efficiency = 15,
                 max_power = 40,
                 name = "scattercell",
@@ -245,6 +248,39 @@ data:extend({
         name = "cyr-characters",
         data = characters
     }
+})
+---@param stage integer
+local function deactivated_fuel_rod_sprite(stage)
+    data:extend({{
+        type = "sprite",
+        name = "cyr-deactivated-fuel-rod-"..stage,
+        filename = "__control-your-rods__/graphics/entity/deactivated-fuel-rod-"..stage..".png",
+        x = 0,
+        y = 0,
+        width = 64,
+        height = 94
+    }})
+end
+
+for _, i in pairs({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29}) do
+    deactivated_fuel_rod_sprite(i)
+end
+
+data:extend({
+    {
+        type = "sound",
+        name = "cyr-fuel-rod-open",
+        filename = "__base__/sound/open-close/silo-open.ogg",
+        min_speed = 0.9,
+        max_speed = 1.1
+    },
+    {
+        type = "sound",
+        name = "cyr-fuel-rod-close",
+        filename = "__base__/sound/open-close/silo-close.ogg",
+        min_speed = 0.9,
+        max_speed = 1.1
+    },
 })
 
 data:extend({{

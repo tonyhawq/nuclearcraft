@@ -61,6 +61,23 @@ local function fake_value_for(rod, name, val)
     return interp.cache_val
 end
 
+---@param rod LumpStoredRod
+function rod_gui.on_object_destroyed(rod)
+    for _, player in pairs(game.connected_players) do
+        local gui = player.gui.screen[rod_gui.root]
+        if not gui then
+            goto continue
+        end
+        if not gui.tags.id then
+            goto continue 
+        end
+        if storage.rods[gui.tags.id] == rod then
+            rod_gui.close(player) 
+        end
+        ::continue::
+    end
+end
+
 ---@param event EventData.on_gui_closed
 ---@param player LuaPlayer
 function rod_gui.on_close(event, player)

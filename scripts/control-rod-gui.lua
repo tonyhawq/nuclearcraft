@@ -31,7 +31,7 @@ end
 ---@param player LuaPlayer
 ---@param entity LuaEntity
 function rod_gui.open(player, entity)
-    if not entity or entity.name ~= "control-rod" then
+    if not entity or not Rods.control_rods[entity.name] then
         return
     end
     if not rod_gui.close(player, false) then
@@ -296,8 +296,8 @@ function rod_gui.player_clicked_gui(event, player)
             return
         end
         if not rod.reactor then
-            player.play_sound{path="utility/cannot_build"}
-            player.create_local_flying_text{text={"nuclearcraft.no-reactor"}, create_at_cursor=true}
+            rod.group = root.frame.group_flow.tags.cached_groupid --[[@as integer]]
+            rod_gui.update(player)
             return
         end
         if not Rods.group_id_exists(rod.reactor, root.frame.group_flow.tags.cached_groupid --[[@as integer]]) then

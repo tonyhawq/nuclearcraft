@@ -36,6 +36,20 @@ commands.add_command("dbgcyr", "Debug mode", function ()
     game.print((storage.debug and "Enabling" or "Disabling").." debug mode.")
 end)
 
+commands.add_command("debugrodgui", "logs the state of the currently opened fuel rod gui", function(data)
+    if not data.player_index then
+        return
+    end
+    local player = game.players[data.player_index]
+    local root = player.gui.screen[RodGUI.root]
+    if not root or not root.tags or not root.tags.id then
+        game.print("No opened gui found.")
+        return
+    end
+    local rod = storage.rods[root.tags.id]
+    log(serpent.block(rod))
+end)
+
 commands.add_command("cyrerr", "Enable/disable warnings being errors", function ()
     storage.WARN_DOES_ERROR = not (storage.WARN_DOES_ERROR or false)
     game.print((storage.WARN_DOES_ERROR and "Warnings will be treated as errors." or "Warnings will be ignored."))
@@ -135,33 +149,40 @@ script.on_event(defines.events.on_tick, function(event)
     Remnants.update()
     Cooling.update()
     for _, reactor in pairs(storage.reactors) do
-        ---@cast reactor Reactor
-        if next(reactor.fuel_rods) then
-            local score = reactor.score
-            score = score + reactor.add_score
-            if score > 0 then
-                local k = reactor.k
-                local v
-                local fuel_rods = reactor.fuel_rods
-                while score > 0 do
-                    score = score - 1
-                    k, v = next(fuel_rods, k)
-                    if not v then
-                        update_reactor_rods(reactor)
-                        k, v = next(fuel_rods, k)
-                    end
-                    ---@cast v FuelRod
-                    -- because this code only runs if fuel_rods contains something, v is guaranteed to have a value.
-                    Rods.update_fuel_rod(v)
-                    if reactor.melting_down then
-                        break
-                    end
-                end
-                reactor.k = k
+        if reactor.fission_paused then
+            if game.tick - reactor.last_tick > 1 then
+                reactor.last_tick = game.tick
+                Rods.update_reactor_pause_animation(reactor)
             end
-            reactor.score = score
-        elseif game.tick - reactor.last_tick > 15 then
-            update_reactor_rods(reactor)
+        else
+            ---@cast reactor Reactor
+            if next(reactor.fuel_rods) then
+                local score = reactor.score
+                score = score + reactor.add_score
+                if score > 0 then
+                    local k = reactor.k
+                    local v
+                    local fuel_rods = reactor.fuel_rods
+                    while score > 0 do
+                        score = score - 1
+                        k, v = next(fuel_rods, k)
+                        if not v then
+                            update_reactor_rods(reactor)
+                            k, v = next(fuel_rods, k)
+                        end
+                        ---@cast v FuelRod
+                        -- because this code only runs if fuel_rods contains something, v is guaranteed to have a value.
+                        Rods.update_fuel_rod(v)
+                        if reactor.melting_down then
+                            break
+                        end
+                    end
+                    reactor.k = k
+                end
+                reactor.score = score
+            elseif game.tick - reactor.last_tick > 15 then
+                update_reactor_rods(reactor)
+            end
         end
     end
 end)

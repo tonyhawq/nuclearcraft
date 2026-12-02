@@ -7,6 +7,23 @@ end
 
 interface_gui.root = "nc-reactor-interface"
 
+---@param interface Interface
+function interface_gui.on_object_destroyed(interface)
+    for _, player in pairs(game.connected_players) do
+        local gui = player.gui.relative[interface_gui.root]
+        if not gui then
+            goto continue
+        end
+        if not gui.tags.id then
+            goto continue 
+        end
+        if storage.interfaces[gui.tags.id] == interface then
+            interface_gui.close(player) 
+        end
+        ::continue::
+    end
+end
+
 ---@param player LuaPlayer
 function interface_gui.close(player)
     local gui = player.gui.relative[interface_gui.root]
@@ -122,6 +139,16 @@ function interface_gui.open(player, entity)
         style = "red_button",
         caption = {"nuclearcraft.reactor-disassemble"},
     } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "left"
+    button_flow.add{
+        type = "empty-widget"
+    } --[[@as LuaGuiElement.add_param]].style.horizontally_stretchable = true
+    button_flow.add{
+        type = "button",
+        name = "reactor-pause-unpause",
+        style = "red_button",
+        caption = {"nuclearcraft.reactor-pause"},
+        tooltip = {"nuclearcraft.reactor-pause-tooltip"}
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontal_align = "center"
     button_flow.add{
         type = "empty-widget"
     } --[[@as LuaGuiElement.add_param]].style.horizontally_stretchable = true
@@ -814,6 +841,18 @@ function interface_gui.update(player)
         end
     end
     if reactor then
+        if reactor.fission_paused and reactor.opening_state then
+            if reactor.opening_state.max_extraction_percetange < 0.9 or reactor.opening_state.attempting_action == "close" then
+                root.frame.button_flow["reactor-pause-unpause"].style = "button"
+                root.frame.button_flow["reactor-pause-unpause"].caption = {"nuclearcraft.reactor-unpause-moving"}
+            else
+                root.frame.button_flow["reactor-pause-unpause"].style = "green_button"
+                root.frame.button_flow["reactor-pause-unpause"].caption = {"nuclearcraft.reactor-unpause"}
+            end
+        else
+            root.frame.button_flow["reactor-pause-unpause"].style = "red_button"
+            root.frame.button_flow["reactor-pause-unpause"].caption = {"nuclearcraft.reactor-pause"}
+        end
         if interface.input then
             if reactor.need_fuel > 0 then
                 status.status_led.sprite = "utility.status_working"
@@ -876,6 +915,8 @@ function interface_gui.update(player)
             status.status_label.tooltip = nil
         end
     else
+        root.frame.button_flow["reactor-pause-unpause"].style = "red_button"
+        root.frame.button_flow["reactor-pause-unpause"].caption = {"nuclearcraft.reactor-pause"}
         status.status_led.sprite = "utility.status_inactive"
         status.status_label.caption = {"nuclearcraft.no-reactor"}
         status.status_label.tooltip = nil
@@ -958,9 +999,13 @@ function interface_gui.player_clicked_gui(event, player)
     if not root or not root.tags or not root.tags.id then
         return
     end
+    local interface = storage.interfaces[root_tags_id(root)]
+    if not interface then
+        return
+    end
     if event.element.name == "reactor-assemble" then
-        local had_reactor = storage.interfaces[root_tags_id(root)].reactor and true or false
-        local result = Rods.create_reactor(storage.interfaces[root_tags_id(root)])
+        local had_reactor = interface.reactor and true or false
+        local result = Rods.create_reactor(interface)
         interface_gui.update(player)
         if result then
             if had_reactor then
@@ -973,7 +1018,7 @@ function interface_gui.player_clicked_gui(event, player)
             player.play_sound{path="utility/cannot_build"}
         end
     elseif event.element.name == "reactor-disassemble" then
-        local reactor = storage.interfaces[root_tags_id(root)].reactor
+        local reactor = interface.reactor
         if reactor then
             Rods.destroy_reactor(reactor)
             player.create_local_flying_text{text={"nuclearcraft.reactor-disassembly-succeded"}, create_at_cursor=true}
@@ -982,8 +1027,22 @@ function interface_gui.player_clicked_gui(event, player)
             player.create_local_flying_text{text={"nuclearcraft.no-reactor"}, create_at_cursor=true}
         end
         interface_gui.update(player)
+    elseif event.element.name == "reactor-pause-unpause" then
+        local reactor = interface.reactor
+        if reactor then
+            if reactor.fission_paused then
+                Rods.resume_reactor_fission(reactor)
+                player.create_local_flying_text{text={"nuclearcraft.reactor-fission-resumed"}, create_at_cursor=true}
+            else
+                Rods.pause_reactor_fission(reactor)
+                player.create_local_flying_text{text={"nuclearcraft.reactor-fission-paused"}, create_at_cursor=true}
+            end
+        else
+            player.play_sound{path="utility/cannot_build"}
+            player.create_local_flying_text{text={"nuclearcraft.no-reactor"}, create_at_cursor=true}
+        end
+        interface_gui.update(player)
     elseif event.element.name == "reactor-autoassemble" then
-        local interface = storage.interfaces[root_tags_id(root)]
         interface.autoassemble = event.element.state
         if interface.autoassemble then
             local success = Rods.create_reactor(interface)
@@ -995,7 +1054,6 @@ function interface_gui.player_clicked_gui(event, player)
             end
         end
     elseif event.element.name == "is_group_controller" then
-        local interface = storage.interfaces[root_tags_id(root)]
         if event.element.state then
             interface.controller = true
             interface_gui.create_circuit_flow(root)
@@ -1007,11 +1065,9 @@ function interface_gui.player_clicked_gui(event, player)
             Rods.unset_interface_group(interface)
         end
     elseif event.element.name == "show_stats_pane" then
-        local interface = storage.interfaces[root_tags_id(root)]
         interface.show_statistics_pane = event.element.state
         interface_gui.update(player)
     elseif event.element.name == "is_update_controller" then
-        local interface = storage.interfaces[root_tags_id(root)]
         if event.element.state then
             if interface.reactor then
                 interface.update_rate = interface.reactor.update_rate
@@ -1024,7 +1080,6 @@ function interface_gui.player_clicked_gui(event, player)
             interface_gui.destroy_update_rate_flow(root)
         end
     elseif event.element.name == "group_confirm" then
-        local interface = storage.interfaces[root_tags_id(root)]
         local worked = interface_gui.confirm_text(root, root.frame.circuit_flow.buttons.group_selector_textbox, player)
         if not worked then
             return
@@ -1034,7 +1089,6 @@ function interface_gui.player_clicked_gui(event, player)
         end
         Rods.set_interface_group(interface, root.frame.circuit_flow.tags.cached_groupid --[[@as integer]])
     elseif event.element.name == "rate_confirm" then
-        local interface = storage.interfaces[root_tags_id(root)]
         local worked, rate = interface_gui.confirm_rate(root, root.frame.update_rate_flow.buttons.update_rate_textbox, player)
         if not worked or not rate then
             return
@@ -1047,7 +1101,6 @@ function interface_gui.player_clicked_gui(event, player)
             player.create_local_flying_text{text={"nuclearcraft.updated-local-rate"}, create_at_cursor=true}
         end
     elseif event.element.name == "cyr-debug-reactor-explode" then
-        local interface = storage.interfaces[root_tags_id(root)]
         if not interface.reactor then
             game.print("Not assembled.")
             return

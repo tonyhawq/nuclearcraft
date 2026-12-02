@@ -400,6 +400,7 @@ function rods.on_control_rod_built(entity, tags)
         reactor = nil,
         id = id,
         group = nil,
+        moderation = 0,
         useg = false,
         beep_noise = {end_tick = 0, spec = rods.beepy_sound, position=TOMP(entity.position)},
         position = TOVEC2(entity.position),
@@ -407,6 +408,7 @@ function rods.on_control_rod_built(entity, tags)
         relative_absorption = 0,
         prototype = rods.control_rods[entity.name]
     } --[[@as ControlRod]]
+    control_rod.moderation = control_rod.prototype.moderation
     rods.set_reactor(control_rod, nil)
     storage.rods[id] = control_rod
     rods.create_connector(connector, control_rod)
@@ -736,8 +738,12 @@ function rods.on_destroyed(event)
         return
     end
     if storage.rods[id] then
+        RodGUI.on_object_destroyed(storage.rods[id])
         local rod = storage.rods[id] --[[@as FuelRod|ControlRod|Source]]
         rods.on_obj_destroyed(rod)
+        if rod.opened_sprite then
+            rod.opened_sprite.destroy()
+        end
         if rod.fuel_icon then
             rods.unset_fuel_icon(rod --[[@as FuelRod]])
         end
@@ -808,6 +814,7 @@ function rods.on_destroyed(event)
         check_rebuildability(moderator)
         storage.moderators[id] = nil
     elseif storage.interfaces[id] then
+        InterfaceGUI.on_object_destroyed(storage.interfaces[id])
         local interface = storage.interfaces[id] --[[@as Interface]]
         rods.on_obj_destroyed(interface)
         if interface.connector and interface.connector.valid then
@@ -1253,10 +1260,14 @@ function rods.update_fuel_rod(rod)
         log("rods.update_fuel_rod was called while rod.entity was invalid")
         return 
     end
+    local temperature = rod.interface.temperature --[[@as number]]
+    if temperature > meltdown_temperature and not storage.debug then
+        rods.meltdown(rod)
+        return
+    end
     local reactor = rod.reactor --[[@as Reactor]]
     local dt = 1 / reactor.update_rate
     local fuel = rod.fuel
-    local temperature = rod.interface.temperature --[[@as number]]
     local _last_slow = rod.in_slow_flux
     local _last_fast = rod.in_fast_flux
     local grid_in_slow = 0.0
@@ -1277,10 +1288,6 @@ function rods.update_fuel_rod(rod)
     rod.in_fast_flux = in_fast
     rod.cslow = 0
     rod.cfast = 0
-    if temperature > meltdown_temperature and not storage.debug then
-        rods.meltdown(rod)
-        return
-    end
     if not fuel then
         if rod.wants_fuel and (rod.wants_min or 0) > 0 then
             request_fuel(rod)
@@ -1510,34 +1517,6 @@ function rods.update_controller(interface, reactor)
     group_insertion.val = min(max(interface.insertion / 1000, 0), 1)
 end
 
----@param reactor Reactor
-function rods.update_reactor(reactor)
-    reactor.fuels = {}
-    reactor.dumps = {}
-    if reactor.need_fuel > 0 and first(reactor.inputs) then
-        rods.get_available_fuels(reactor)
-    end
-    if reactor.need_waste > 0 and first(reactor.outputs) then
-        rods.get_available_dumps(reactor)
-    end
-    if reactor.group_controllers then
-        for _, controller in pairs(reactor.controllers) do
-            controller.insertion = controller.entity.get_signal(controller.gsig, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red)
-            reactor.insertions[controller.group].val = min(max(controller.insertion / 1000, 0), 1)
-        end
-    end
-    local fuel_rods = reactor.fuel_rods
-    for _, rod in pairs(fuel_rods) do
-        rods.update_fuel_rod(rod)
-        if reactor.melting_down then
-            break
-        end
-    end
-    for _, control_rod in pairs(reactor.control_rods) do
-        rods.update_control_rod(control_rod)
-    end
-end
-
 ---@class (exact) AddConnectorToReactorParam
 ---@field interface fun(connector: Connector, reactor: Reactor)
 ---@field control fun(connector: Connector, reactor: Reactor)
@@ -1579,7 +1558,11 @@ rods.add_connector_to_reactor = {
         local rod = connector.owner --[[@as FuelRod]]
         reactor.fuel_rods[rod.id] = rod
         if rod.fuel and rod.fuel.buffered_out and rod.fuel.buffered_out > 0 then
-            request_waste(rod) 
+            request_waste(rod)
+        end
+        if rod.opening_state and rod.opening_state > 0 then
+            reactor.fission_paused = true
+            reactor.opening_state = {attempting_action = "open", min_extraction_percentage=0.0, max_extraction_percetange=0.0} 
         end
     end,
     source = function (connector, reactor)
@@ -1779,6 +1762,13 @@ function rods.create_reactor(source, iteration)
     rods.create_affectors(reactor)
     storage.reactors[reactor.id] = reactor
     rods.set_reactor_update_rate(reactor, reactor.update_rate --[[@as integer]])
+    if reactor.opening_state then
+        for _, rod in pairs(reactor.fuel_rods) do
+            if not rod.opening_state then
+                rod.opening_state = math.random(-7, 0)
+            end
+        end
+    end
     return true
 end
 
@@ -1929,7 +1919,7 @@ function rods.shallow_copy(tabl)
     return out
 end
 
----@param moderators Moderator[]
+---@param moderators ModeratorLike[]
 ---@return number
 function rods.get_moderation_from_moderators(moderators)
     local value = 1.0
@@ -1953,6 +1943,120 @@ local function distance(p1,p2)
     return math.sqrt((p1.x - p2.x)^2+(p1.y - p2.y)^2)
 end
 
+---@param rod FuelRod
+local function remove_opened_sprite(rod)
+    if rod.opened_sprite then
+        rod.opened_sprite.destroy()
+    end
+    rod.opened_sprite = nil
+end
+
+---@param reactor Reactor
+function rods.update_reactor_pause_animation(reactor)
+    if not reactor.opening_state then
+        WARN("Reactor had no opening_state while attempting to update pause animation, unpausing reactor and continuing.")
+        reactor.fission_paused = false
+        for _, rod in pairs(reactor.fuel_rods) do
+            remove_opened_sprite(rod) 
+        end
+        reactor.opening_state = nil
+        return
+    end
+    for _, player in pairs(game.connected_players) do
+        InterfaceGUI.update(player)
+    end
+    local action = reactor.opening_state.attempting_action
+    local max_state = nil
+    local min_state = nil
+    for _, rod in pairs(reactor.fuel_rods) do
+        local state = rod.opening_state
+        if not state then
+            rod.opening_state = 0
+            state = 0
+        end
+        remove_opened_sprite(rod)
+        if state >= 1 then
+            rod.opened_sprite = rendering.draw_sprite{
+                sprite="cyr-deactivated-fuel-rod-"..(30-math.floor(state)),
+                surface = rod.surface,
+                target = TOMP(VEC2ADD(rod.position, {0, -(15/64)})),
+                x_scale = 0.5,
+                y_scale = 0.5,
+                render_layer = "object"
+            }
+        end
+        if action == "close" then
+            if rod.opening_pause and rod.opening_pause > 0 then
+                rod.opening_pause = rod.opening_pause - 1
+            else
+                rod.opening_pause = nil
+                local speed = 0.25 + 1.25 * (state / 29)
+                rod.opening_state = max(state - speed, -3)
+            end
+        else
+            local speed = 0.25 + 1.25 * ((29 - state) / 29)
+            rod.opening_state = min(state + speed, 29)
+        end
+        if rod.opening_state > 2 and state < 2 then
+            reactor.surface.play_sound{path="cyr-fuel-rod-open"}
+        end
+        max_state = MAXornil(state, max_state)
+        min_state = MINornil(state, min_state)
+    end
+    reactor.opening_state.min_extraction_percentage = min_state or 1
+    reactor.opening_state.max_extraction_percetange = (max_state and (max_state / 29)) or 1
+    if action == "close" and math.floor(min_state or 0) <= 0 and math.floor(max_state or 0) <= 0 then
+        reactor.surface.play_sound{path="cyr-fuel-rod-close"}
+        reactor.fission_paused = false
+        for _, rod in pairs(reactor.fuel_rods) do
+            remove_opened_sprite(rod)
+            rod.opening_state = nil
+            rod.opening_pause = nil
+        end
+        reactor.opening_state = nil
+        return
+    end
+end
+
+---@param reactor Reactor
+function rods.pause_reactor_fission(reactor)
+    if reactor.opening_state then
+        for _, rod in pairs(reactor.fuel_rods) do
+            rod.opening_pause = nil
+        end
+        reactor.opening_state.attempting_action = "open"
+        return 
+    end
+    for _, rod in pairs(reactor.fuel_rods) do
+        remove_opened_sprite(rod)
+        rod.opening_state = math.random(-7, 1)
+        pause_rod(rod)
+        rod.cslow = 0
+        rod.cfast = 0
+        rod.fast_flux = 0
+        rod.slow_flux = 0
+        rod.in_fast_flux = 0
+        rod.in_slow_flux = 0
+    end
+    reactor.fission_paused = true
+    reactor.opening_state = {attempting_action = "open", min_extraction_percentage=0, max_extraction_percetange=0}
+end
+
+---@param reactor Reactor
+function rods.resume_reactor_fission(reactor)
+    if reactor.opening_state then
+        for _, rod in pairs(reactor.fuel_rods) do
+            rod.opening_pause = math.random(0, 7)
+        end
+        reactor.opening_state.attempting_action = "close"
+        return 
+    end
+    for _, rod in pairs(reactor.fuel_rods) do
+        remove_opened_sprite(rod)
+    end
+    reactor.fission_paused = false
+end
+
 ---@param reactor Reactor
 function rods.create_affectors(reactor)
     local function matches_reactor_filter(entity)
@@ -1971,7 +2075,9 @@ function rods.create_affectors(reactor)
             local path = {nodes={}}
             rod.neutron_paths[i] = path
             rod.affects[i] = {}
+            ---@type ControlRod[]
             local visited_control_rods = {}
+            ---@type ModeratorLike[]
             local visited_moderators = {}
             local affects = rod.affects[i]
             local connectors = rods.find_in_line{source=rod.entity, angle=i * math.pi / 2, length=rod.affectable_distance, condition=matches_reactor_filter}
@@ -1998,6 +2104,9 @@ function rods.create_affectors(reactor)
                     table.insert(path.nodes, {type="control", rod=owner})
                     ---@cast owner ControlRod
                     table.insert(visited_control_rods, owner)
+                    if owner.moderation > 0 then
+                        table.insert(visited_moderators, {conversion=owner.moderation})
+                    end
                 elseif owner.type == "mod" then
                     table.insert(path.nodes, {type="moderator", rod=owner})
                     ---@cast owner Moderator

@@ -133,6 +133,9 @@
 ---@field extra_ff number?
 ---@field extra_sf number?
 ---@field hid int
+---@field opening_state number?
+---@field opening_pause number?
+---@field opened_sprite LuaRenderObject?
 ---@field paused boolean?
 ---@field interpolated table<string, Interpolation>
 ---@field idle_sound PlayingSound
@@ -200,8 +203,12 @@
 ---@field useg boolean
 ---@field flat_absorption number
 ---@field relative_absorption number
+---@field moderation number
 ---@field prototype ControlRodPrototype
 ---@field group int?
+
+---@class ModeratorLike
+---@field conversion number
 
 ---@class (exact) Moderator: ReactorOwnedObject
 ---@field type "mod"
@@ -281,8 +288,15 @@
 ---@field fast_from Vec2?
 ---@field slow_from Vec2?
 
+---@class (exact) ReactorOpeningState
+---@field attempting_action "open"|"close"
+---@field min_extraction_percentage number
+---@field max_extraction_percetange number
+
 ---@class (exact) Reactor
 ---@field next_hid int
+---@field opening_state ReactorOpeningState?
+---@field fission_paused boolean?
 ---@field last_tick int
 ---@field update_rate int
 ---@field connectors table<int, Connector>
@@ -456,10 +470,14 @@
 
 ---@alias Structure.Entity Structure.NamedFieldsEntity|Structure.ArrEntity
 
+---@class (exact) CameraHelpers
+---@field to_relative fun(pos: SimplePos): Vec2
+---@field to_relative_center fun(pos: SimplePos): Vec2
+
 ---@class (exact) Structure
 ---@field prefab_name string
 ---@field entities table<any, Structure.Entity>
----@field on_created fun(entities: LuaEntity[])?
+---@field on_created fun(entities: LuaEntity[], helpers: CameraHelpers)?
 
 ---@class (exact) Camera
 ---@field entities table<any, LuaEntity>?

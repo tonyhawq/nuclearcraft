@@ -20,9 +20,94 @@ local function disable_flash_on(ent)
 end
 
 ---@type Structure
+explorer.reflector_structure = {
+    prefab_name = "ReflectorStructure",
+    on_created = function (entities, helpers)
+        ---@type LuaSurface
+        local surface = ({next(entities)})[2].surface ---@diagnostic disable-line
+        for _, entity in pairs(entities) do
+            local id = script.register_on_object_destroyed(entity)
+            local obj = Rods.get_any_ReactorOwnedObject(id)
+            if obj then
+                Rods.disable_flasher(obj)
+            end
+        end
+        local head = VEC2ADD(helpers.to_relative_center{1, -3}, {0, -0.25}) 
+        rendering.draw_line{
+            surface=surface,
+            from=TOMP(VEC2ADD(helpers.to_relative_center{-1, -3}, {0, -0.25})),
+            to=TOMP(head),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {-0.25, -0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {-0.25, 0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_circle{
+            surface = surface,
+            target = TOMP(head),
+            filled = true,
+            radius = 1.5 / 32,
+            color = {64, 255, 64}
+        }
+        head = helpers.to_relative_center{1, 3} 
+        rendering.draw_line{
+            surface=surface,
+            from=TOMP(helpers.to_relative_center{-1, 3}),
+            to=TOMP(head),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {-0.25, -0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {-0.25, 0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_circle{
+            surface = surface,
+            target = TOMP(head),
+            filled = true,
+            radius = 1.5 / 32,
+            color = {64, 255, 64}
+        }
+    end,
+    entities = {
+        {"fuel-rod", {-1, -3}},
+        {"connector-rod", {0, -3}},
+        {"reflector-rod", {1, -3}},
+
+        {"fuel-rod", {-1, 3}},
+        {"connector-rod", {0, 3}},
+        {"directional-reflector-rod", {1, 3}},
+        {"connector-rod", {1, 2}},
+        {"fuel-rod", {1, 1}},
+    }
+}
+
+---@type Structure
 explorer.reactor_structure = {
     prefab_name = "ReactorStructure",
-    on_created = function (entities)
+    on_created = function (entities, helpers)
         for _, entity in pairs(entities) do
             local id = script.register_on_object_destroyed(entity)
             local obj = Rods.get_any_ReactorOwnedObject(id)
@@ -1019,14 +1104,17 @@ function explorer.reflector_tab(root)
         name = "camera_frame",
         style = "inside_deep_frame",
     } --[[@as LuaGuiElement.add_param.base]]
+    local structure = Cameras.get_or_create_structure(
+        explorer.reflector_structure.prefab_name, 
+        explorer.reflector_structure
+        )
     local camera = camera_frame.add{
         type = "camera",
         name = "reflector_rod_camera",
         surface_index = storage.camera_surface_index,
-        position = Cameras.get_or_create("reflector-rod").position,
-        zoom = Cameras.get_or_create("reflector-rod").zoom,
+        position = structure.position,
+        zoom = 2,
     } --[[@as LuaGuiElement.add_param.base]]
-    disable_flash_on(Cameras.get_or_create("reflector-rod").entity)
     camera.style.horizontally_stretchable = true
     camera.style.vertically_stretchable = true
     camera.style.natural_height = explorer.camera_natural_height

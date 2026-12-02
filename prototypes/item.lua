@@ -138,6 +138,19 @@ data:extend({
     },
     {
         type = "item",
+        name = "moderating-control-rod",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/cyr-regulating-moderator-icon.png",
+            }
+        },
+        place_result = "moderating-control-rod",
+        subgroup = "reactor-infrastructure",
+        order = "d[b]",
+        stack_size = 50,
+    },
+    {
+        type = "item",
         name = "moderator-rod",
         icons = {
             {
@@ -266,7 +279,7 @@ data:extend({
         order = "ab",
         stack_size = 50,
         fuel_value = "12GJ",
-        fuel_category = "nuclear",
+        fuel_categories = {"nuclear"},
         burnt_result = "depleted-thorium-fuel-cycle-cell",
     },
     {
@@ -293,7 +306,7 @@ data:extend({
         order = "ac",
         stack_size = 50,
         fuel_value = "12GJ",
-        fuel_category = "nuclear",
+        fuel_categories = {"nuclear"},
         burnt_result = "depleted-thorium-fuel-cell",
     },
     {
@@ -320,7 +333,7 @@ data:extend({
         order = "ae",
         stack_size = 50,
         fuel_value = "20GJ",
-        fuel_category = "nuclear",
+        fuel_categories = {"nuclear"},
         burnt_result = "depleted-plutonium-fuel-cell",
     },
     {
@@ -347,7 +360,7 @@ data:extend({
         order = "ad",
         stack_size = 50,
         fuel_value = "20GJ",
-        fuel_category = "nuclear",
+        fuel_categories = {"nuclear"},
         burnt_result = "depleted-mox-fuel-cell",
     },
     {
@@ -374,7 +387,7 @@ data:extend({
         order = "af",
         stack_size = 50,
         fuel_value = "5GJ",
-        fuel_category = "nuclear",
+        fuel_categories = {"nuclear"},
         burnt_result = "depleted-americium-fuel-cell",
     },
     {
@@ -403,7 +416,7 @@ data:extend({
         order = "aab",
         stack_size = 50,
         fuel_value = "150MJ",
-        fuel_category = "nuclear",
+        fuel_categories = {"nuclear"},
         burnt_result = "cyr-nuclear-waste",
     },
     {
@@ -436,7 +449,7 @@ data:extend({
         order = "aza",
         stack_size = 50,
         fuel_value = "1GJ",
-        fuel_category = "irradiable",
+        fuel_categories = {"irradiable"},
         burnt_result = "cyr-nuclear-waste",
     },
     {
@@ -627,7 +640,7 @@ data:extend({
         order = "azzz",
         stack_size = 50,
         fuel_value = "0.2GJ",
-        fuel_category = "nuclear",
+        fuel_categories = {"nuclear"},
         burnt_result = "depleted-uranium-fuel-cell",
     },
 })
