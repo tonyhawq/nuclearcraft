@@ -123,4 +123,22 @@ data:extend({
             {type="item", name="reactor-interface", amount=1}
         }
     },
+    {
+        type = "recipe",
+        name = "lithium-target",
+        categories = {"chemistry"},
+        enabled = false,
+        energy_required = 2,
+        main_product = "lithium-target",
+        ingredients =
+        {
+            {type="item", name="lithium", amount=5},
+            {type="item", name="steel-plate", amount=5},
+            {type="item", name="glass", amount=5},
+        },
+        results =
+        {
+            {type="item", name="lithium-target", amount=1},
+        },
+    },
 })

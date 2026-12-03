@@ -272,6 +272,24 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "lithium-target",
+       categories = {"chemistry"},
+        enabled = false,
+        energy_required = 2,
+        main_product = "lithium-target",
+        ingredients =
+        {
+            {type="item", name="stone", amount=15},
+            {type="item", name="steel-plate", amount=5},
+            {type="fluid", name="sulfuric-acid", amount=15},
+        },
+        results =
+        {
+            {type="item", name="lithium-target", amount=1},
+        },
+    },
+    {
+        type = "recipe",
         name = "mox-fuel-cell",
        categories = {"crafting"},
         enabled = false,
@@ -585,6 +603,32 @@ data:extend({
         icon_size = 64,
         subgroup = "fuel-reprocessing",
         order = "f"
+    },
+    {
+        type = "recipe",
+        name = "depleted-lithium-target-reprocessing",
+        categories = {"centrifuging"},
+        enabled = false,
+        energy_required = 15,
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/depleted-lithium-target.png",
+            },
+            {
+                icon = "__control-your-rods__/graphics/icons/arrow.png",
+            },
+        },
+        ingredients =
+        {
+            {type="item", name="depleted-lithium-target", amount=1},
+        },
+        results =
+        {
+            {type="item", name="tritium", amount=1},
+        },
+        icon_size = 64,
+        subgroup = "fuel-reprocessing",
+        order = "g"
     },
 })
 

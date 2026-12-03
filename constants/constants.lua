@@ -34,9 +34,9 @@ return {
         ["moderating-control-rod"] = {
             name = "moderating-control-rod",
             minimum_absorption = 0,
-            maximum_absorption = 35,
+            maximum_absorption = 15,
             minimum_relative_absorption = 0,
-            maximum_relative_absorption = 5,
+            maximum_relative_absorption = 2.5,
             moderation = 0.7
         },
     },

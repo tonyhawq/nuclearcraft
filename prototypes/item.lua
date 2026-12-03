@@ -1,3 +1,7 @@
+
+---@type table<string, FuelCharacteristicPrototype>
+local cprototypes = data.raw["mod-data"]["cyr-characters"].data ---@diagnostic disable-line
+
 data:extend({
     {
         type = "item-subgroup",
@@ -271,6 +275,7 @@ data:extend({
             {"nuclearcraft.character-uthor-flux"},
             {"nuclearcraft.character-uthor-power"},
             {"nuclearcraft.character-thorium-cycle-efficiency"},
+            tostring(cprototypes["thorium-cycle"].slow_coeff * 100), tostring(cprototypes["thorium-cycle"].fast_coeff * 100),
             {"nuclearcraft.not-self-starting"},
             "[item=depleted-thorium-fuel-cycle-cell]",
             "[shortcut=cyr-explorer-shortcut-formula-thorium-cycle] [color=#55adff]See in explorer..[/color]"
@@ -298,6 +303,7 @@ data:extend({
             {"nuclearcraft.character-uthor-flux"},
             {"nuclearcraft.character-uthor-power"},
             {"nuclearcraft.character-thorium-efficiency"},
+            tostring(cprototypes.thorium.slow_coeff * 100), tostring(cprototypes.thorium.fast_coeff * 100),
             {"nuclearcraft.not-self-starting"},
             "[item=depleted-thorium-fuel-cell]",
             "[shortcut=cyr-explorer-shortcut-formula-thorium] [color=#55adff]See in explorer..[/color]"
@@ -325,6 +331,7 @@ data:extend({
             {"nuclearcraft.character-plutonium-flux"},
             {"nuclearcraft.character-plutonium-power"},
             {"nuclearcraft.character-plutonium-efficiency"},
+            tostring(cprototypes.plutonium.slow_coeff * 100), tostring(cprototypes.plutonium.fast_coeff * 100),
             {"nuclearcraft.self-starting"},
             "[item=depleted-plutonium-fuel-cell]",
             "[shortcut=cyr-explorer-shortcut-formula-plutonium] [color=#55adff]See in explorer..[/color]"
@@ -352,6 +359,7 @@ data:extend({
             {"nuclearcraft.character-mox-flux"},
             {"nuclearcraft.character-mox-power"},
             {"nuclearcraft.character-mox-efficiency"},
+            tostring(cprototypes.mox.slow_coeff * 100), tostring(cprototypes.mox.fast_coeff * 100),
             {"nuclearcraft.self-starting"},
             "[item=depleted-mox-fuel-cell]",
             "[shortcut=cyr-explorer-shortcut-formula-mox] [color=#55adff]See in explorer..[/color]"
@@ -379,6 +387,7 @@ data:extend({
             {"nuclearcraft.character-americium-flux"},
             {"nuclearcraft.character-americium-power"},
             {"nuclearcraft.character-americium-efficiency"},
+            tostring(cprototypes.americium.slow_coeff * 100), tostring(cprototypes.americium.fast_coeff * 100),
             {"nuclearcraft.self-starting"},
             "[item=depleted-americium-fuel-cell]",
             "[shortcut=cyr-explorer-shortcut-formula-americium] [color=#55adff]See in explorer..[/color]"
@@ -407,6 +416,7 @@ data:extend({
                 {"nuclearcraft.character-uthor-flux"},
                 {"nuclearcraft.character-uthor-power"},
                 {"nuclearcraft.character-uranium-efficiency"},
+                tostring(cprototypes.uranium.slow_coeff * 100), tostring(cprototypes.uranium.fast_coeff * 100),
                 {"nuclearcraft.self-starting"},
                 "[item=cyr-nuclear-waste]",
                 "[shortcut=cyr-explorer-shortcut-formula-uranium] [color=#55adff]See in explorer..[/color]"
@@ -440,18 +450,79 @@ data:extend({
                 {"nuclearcraft.character-scattercell-flux"},
                 {"nuclearcraft.character-scattercell-power"},
                 {"nuclearcraft.character-scattercell-efficiency"},
+                tostring(cprototypes.scattercell.slow_coeff * 100), tostring(cprototypes.scattercell.fast_coeff * 100),
                 {"nuclearcraft.not-self-starting"},
                 "[item=cyr-nuclear-waste]",
                 ""
             }
         },
         subgroup = "fuel-cells",
-        order = "aza",
+        order = "azz",
         stack_size = 50,
-        fuel_value = "1GJ",
+        fuel_value = "0.5GJ",
         fuel_categories = {"irradiable"},
         burnt_result = "cyr-nuclear-waste",
     },
+    {
+        type = "item",
+        name = "lithium-target",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/lithium-target.png",
+            },
+        },
+        localised_description = {
+            "",
+            {"item-description.lithium-target"},
+            "\n",
+            {
+                "nuclearcraft.fuel-description",
+                {"nuclearcraft.character-lithium-flux"},
+                {"nuclearcraft.character-lithium-power"},
+                {"nuclearcraft.character-lithium-efficiency"},
+                tostring(cprototypes.lithium.slow_coeff * 100), tostring(cprototypes.lithium.fast_coeff * 100),
+                {"nuclearcraft.not-self-starting"},
+                "[item=depleted-lithium-target]",
+                ""
+            }
+        },
+        subgroup = "fuel-cells",
+        order = "azb",
+        stack_size = 50,
+        fuel_value = "0.25GJ",
+        fuel_categories = {"irradiable"},
+        burnt_result = "depleted-lithium-target",
+    },
+    {
+        type = "item",
+        name = "depleted-lithium-target",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/depleted-lithium-target.png",
+            },
+        },
+        subgroup = "depleted-fuel-cells",
+        order = "zz",
+        stack_size = 50,
+    },
+})
+if not data.raw.item.tritium then
+data:extend({
+    {
+        type = "item",
+        name = "tritium",
+        icons = {
+            {
+                icon = "__Krastorio2Assets__/icons/items/tritium.png",
+            },
+        },
+        subgroup = "isotopes",
+        order = "z[other]-a[tritium]",
+        stack_size = 50,
+    },
+})
+end
+data:extend({
     {
         type = "item",
         name = "depleted-thorium-fuel-cycle-cell",
@@ -606,11 +677,13 @@ data:extend({
         stack_size = 50,
     },
 })
+
 data.raw.item["uranium-fuel-cell"].localised_description = {
     "nuclearcraft.fuel-description",
     {"nuclearcraft.character-uthor-flux"},
     {"nuclearcraft.character-uthor-power"},
     {"nuclearcraft.character-uranium-efficiency"},
+    tostring(cprototypes.uranium.slow_coeff * 100), tostring(cprototypes.uranium.fast_coeff * 100),
     {"nuclearcraft.self-starting"},
     "[item=depleted-uranium-fuel-cell]",
     "[shortcut=cyr-explorer-shortcut-formula-uranium] [color=#55adff]See in explorer..[/color]"
@@ -632,6 +705,7 @@ data:extend({
             {"nuclearcraft.character-uthor-flux"},
             {"nuclearcraft.character-uthor-power"},
             {"nuclearcraft.character-uranium-efficiency"},
+            tostring(cprototypes.uranium.slow_coeff * 100), tostring(cprototypes.uranium.fast_coeff * 100),
             {"nuclearcraft.self-starting"},
             "[item=depleted-uranium-fuel-cell]",
             "[shortcut=cyr-explorer-shortcut-formula-uranium] [color=#55adff]See in explorer..[/color]"

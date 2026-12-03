@@ -251,7 +251,7 @@ data:extend({
         collision_box = {{-0.4,-0.4},{0.4,0.4}},
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {0,255,0},
-        localised_description = {"nuclearcraft.reflector-description", "5", "2"},
+        localised_description = {"nuclearcraft.reflector-description", "5", "4"},
         minable = {result="directional-reflector-rod", mining_time=0.5},
         icons = {
             {

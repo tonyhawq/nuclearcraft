@@ -81,12 +81,14 @@ end
 ---@param chunk string
 ---@return function
 local function _safeload(chunk)
-    local func = load(add_libs(chunk))
+    local func, errmsg = load(add_libs(chunk))
     if not func then
-        error("loader was nil")
+        log("loader was nil (error "..tostring(errmsg)..") when trying to load chunk "..tostring(chunk))
+        error("Loader was nil in _safeload: "..tostring(errmsg))
     end
     local got = func()
     if type(got) ~= "function" then
+        log("got a value of type "..type(got).." when loading chunk "..tostring(chunk))
         error("Couldn't load \""..chunk.."\", wrong load type: "..type(got))
     end
     return got
@@ -287,7 +289,16 @@ formula.fuels = {
         total_fuel = 500,
         buffered = 0,
         buffered_out = 0,
-    }
+    },
+    ["lithium-target"] = {
+        item = "lithium-target",
+        burnt_item = "depleted-lithium-target",
+        character_name = "lithium",
+        fuel_remaining = 250,
+        total_fuel = 250,
+        buffered = 0,
+        buffered_out = 0,
+    },
 }
 
 ---@type table<string, BurntFuel>
@@ -319,6 +330,10 @@ formula.burnt_items = {
     ["cyr-nuclear-waste"] = {
         item = "cyr-nuclear-waste",
         from = {"scattering-neutron-cell", "uranium-starter-cell"}
+    },
+    ["depleted-lithium-target"] = {
+        item = "depleted-lithium-target",
+        from = {"lithium-target"}
     }
 }
 

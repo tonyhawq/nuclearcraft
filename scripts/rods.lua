@@ -269,11 +269,13 @@ function rods.on_fuel_rod_built(entity, tags)
         type = "fuel",
         hid = -1,
         power = 0,
-        fast_coeff = spec.fast_cross_section,
-        slow_coeff = spec.slow_cross_section,
+        fast_coeff = 0,
+        slow_coeff = 0,
         idle_sound = {end_tick = 0, spec = rods.fuel_idle_sound, position=TOMP(entity.position)},
         cslow = 0,
         cfast = 0,
+        base_slow_coeff = spec.slow_cross_section,
+        base_fast_coeff = spec.fast_cross_section,
         fast_flux = 0,
         slow_flux = 0,
         in_slow_flux = 0,
@@ -881,6 +883,23 @@ function rods.update_control_rod(rod)
 end
 
 ---@param rod FuelRod
+---@param count number
+---@return LuaRenderObject
+local function create_count_text(rod, count)
+    return rendering.draw_text{
+        text=string.format("%.0f", count),
+        surface=rod.surface,
+        target=rod.entity,
+        only_in_alt_mode=true,
+        color = {1,1,1,1},
+        scale = 0.5,
+        render_layer = "entity-info-icon",
+    }
+end
+
+rods.create_count_text = create_count_text
+
+---@param rod FuelRod
 ---@param item string
 ---@param count number
 function rods.set_fuel_icon(rod, item, count)
@@ -897,15 +916,9 @@ function rods.set_fuel_icon(rod, item, count)
             only_in_alt_mode=true,
             x_scale=0.5,
             y_scale=0.5,
+            render_layer = "entity-info-icon",
         },
-        count_icon = rendering.draw_text{
-            text=string.format("%.0f", count),
-            surface=surface,
-            target=rod.entity,
-            only_in_alt_mode=true,
-            color = {1,1,1,1},
-            scale = 0.5,
-        },
+        count_icon = create_count_text(rod, count),
         item = item,
         count = count,
     }
@@ -917,17 +930,26 @@ function rods.unset_fuel_icon(rod)
         return
     end
     local icon = rod.fuel_icon --[[@as FuelIcon]]
-    icon.icon.destroy()
-    icon.count_icon.destroy()
+    if icon.icon then
+        icon.icon.destroy()
+    end
+    if icon.count_icon then
+        icon.count_icon.destroy()
+    end
     rod.fuel_icon = nil
 end
 
 ---@param rod FuelRod
 function rods.on_fuel_changed(rod)
     if rod.fuel then
+        local character = Formula.characteristics[rod.fuel.character_name]
+        rod.slow_coeff = character.prototype.slow_coeff * (rod.base_slow_coeff or 0.5)
+        rod.fast_coeff = character.prototype.fast_coeff * (rod.base_fast_coeff or 0.5)
         rod.fuel.burnt_item_stack_size = (prototypes.item[rod.fuel.burnt_item] or {}).stack_size
         rods.set_fuel_icon(rod, rod.fuel.item, rod.fuel.buffered + 1)
     else
+        rod.slow_coeff = 0
+        rod.fast_coeff = 0
         rods.unset_fuel_icon(rod)
     end
 end
@@ -1044,6 +1066,12 @@ function rods.update_fuel_rod_fuel(rod, reactor)
         want_fuel.count = want_fuel.count - count
         fuel.buffered = fuel.buffered + count --[[@as integer]]
         fuel.spent_fuel = true
+        if rod.fuel_icon then
+            if rod.fuel_icon.count_icon then
+                rod.fuel_icon.count_icon.destroy()
+            end
+            rod.fuel_icon.count_icon = create_count_text(rod, fuel.buffered)
+        end
     else
         local count = math.floor(min(want_fuel.count, rod.wants_max + 1))
         want_fuel.inventory.remove{name=swants_fuel, count=count} --[[@as ItemStackDefinition]]
@@ -1253,6 +1281,17 @@ function rods.meltdown(rod)
     rod.entity.destroy()
 end
 
+---@param last number
+---@param target number
+---@param dt number 
+---@return number
+local function blend(last, target, dt)
+    if last < 1e-9 then return target end          -- startup
+    if target < 1e-9 then target = 1e-9 end        -- fixes flux snapping to 0
+    local v = last ^ (1 - dt) * target ^ dt
+    return v < 1e-6 and 0 or v
+end
+
 ---@param rod FuelRod
 function rods.update_fuel_rod(rod)
     rod.updated_at = game.tick
@@ -1268,22 +1307,8 @@ function rods.update_fuel_rod(rod)
     local reactor = rod.reactor --[[@as Reactor]]
     local dt = 1 / reactor.update_rate
     local fuel = rod.fuel
-    local _last_slow = rod.in_slow_flux
-    local _last_fast = rod.in_fast_flux
-    local grid_in_slow = 0.0
-    if rod.cslow > 1e-5 and _last_slow > 1e-5 then
-        grid_in_slow = (_last_slow ^ (1 - dt)) * (rod.cslow ^ dt)
-    else
-        grid_in_slow = rod.cslow -- Fallback for startup from 0
-    end
-    local grid_in_fast = 0.0
-    if rod.cfast > 1e-5 and _last_fast > 1e-5 then
-        grid_in_fast = (_last_fast ^ (1 - dt)) * (rod.cfast ^ dt)
-    else
-        grid_in_fast = rod.cfast
-    end
-    local in_slow = grid_in_slow + rod.base_slow_flux * dt
-    local in_fast = grid_in_fast + rod.base_fast_flux * dt
+    local in_slow = blend(rod.in_slow_flux, rod.cslow + rod.base_slow_flux, dt)
+    local in_fast = blend(rod.in_fast_flux, rod.cfast + rod.base_fast_flux, dt)
     rod.in_slow_flux = in_slow
     rod.in_fast_flux = in_fast
     rod.cslow = 0
@@ -1367,13 +1392,22 @@ function rods.update_fuel_rod(rod)
         end
     end
     if fuel.buffered_out > (fuel.burnt_item_stack_size or 50) or fuel.fuel_remaining <= 0 then
+        if fuel.fuel_remaining <= 0 and fuel.buffered <= 0 then
+            rods.unset_fuel_icon(rod)
+        end
         pause_rod(rod)
         return
     end
     rod.paused = false
     local character = Formula.characteristics[fuel.character_name]
     local out_slow, out_fast = character.flux(in_slow, in_fast, temperature, dt)
-    local power = character.power(out_slow, out_fast, temperature)
+    local generates_power = character.generates_power
+    local power
+    if generates_power then
+        power = character.power(out_slow, out_fast, temperature)
+    else
+        power = character.power(in_slow, in_fast, temperature)
+    end
     local efficiency = character.efficiency(out_slow, out_fast, temperature)
     local sound_freq = min(max(power / 40, 0.4), 1.5)
     local sound_volume = min(max(power / 40, 0.1), 0.8)
@@ -1386,18 +1420,21 @@ function rods.update_fuel_rod(rod)
     rod.efficiency = efficiency
     rod.delta_flux = out_slow + out_fast - last_slow - last_fast
     fuel.fuel_remaining = max(fuel.fuel_remaining - (power / efficiency) * dt, 0)
-    if character.generates_power then
+    if generates_power then
         rod.interface.set_heat_setting{mode="add", temperature=power / heat_interface_capacity / 60}
     else
         rod.interface.set_heat_setting{mode="add", temperature = 0}
     end
-    local remaining_ff = 0.0
-    local remaining_sf = 0.0
+    local wasted_ff = 0.0 -- emitted fast, wasted as fast
+    local wasted_sf = 0.0 -- emitted slow, wasted as slow
+    local wasted_cf = 0.0 -- emitted fast, moderated to slow, then wasted
     for _, dir in pairs(rod.affects) do
         local sf = out_slow / 4
+        local cf = 0.0
         local ff = out_fast / 4
         for _, affects in pairs(dir) do
-            if sf == 0 and ff == 0 then
+            ---@cast affects Affects
+            if sf + cf < 0.01 and ff < 0.01 then
                 break
             end
             local relative = 1.0
@@ -1406,30 +1443,39 @@ function rods.update_fuel_rod(rod)
                 relative = relative * (1 - crod.relative_absorption)
                 flat = flat + crod.flat_absorption
                 if relative == 0 then
+                    sf, cf, ff = 0, 0, 0
                     goto fullbreak
                 end
             end
-            ---@cast affects Affects
-            sf = max(((sf + ff * affects.conversion) * relative) - flat, 0)
-            ff = max(((ff * (1-affects.conversion)) * relative) - flat, 0)
-            local arod = affects.affects
-            if arod.paused then
-                goto continue
+            local converted = ff * affects.conversion
+            ff = ff - converted
+            cf = cf + converted
+            local slow_total = sf + cf
+            if slow_total > 0 then
+                local scale = max(slow_total * relative - flat, 0) / slow_total
+                sf = sf * scale
+                cf = cf * scale
             end
-            local slow_coeff = arod.slow_coeff
-            local fast_coeff = arod.fast_coeff            
-            arod.cslow = arod.cslow + slow_coeff * sf
-            arod.cfast = arod.cfast + fast_coeff * ff
-            sf = sf - sf * slow_coeff
-            ff = ff - ff * fast_coeff
-            ::continue::
+            ff = max(ff * relative - flat, 0)
+            local arod = affects.affects
+            if not arod.paused then
+                local slow_coeff = arod.slow_coeff
+                local fast_coeff = arod.fast_coeff
+                arod.cslow = arod.cslow + slow_coeff * (sf + cf)
+                arod.cfast = arod.cfast + fast_coeff * ff
+                sf = sf * (1 - slow_coeff)
+                cf = cf * (1 - slow_coeff)
+                ff = ff * (1 - fast_coeff)
+            end
         end
         ::fullbreak::
-        remaining_ff = remaining_ff + ff
-        remaining_sf = remaining_sf + sf
+        wasted_ff = wasted_ff + ff
+        wasted_sf = wasted_sf + sf
+        wasted_cf = wasted_cf + cf
     end
-    rod.extra_sf = remaining_sf
-    rod.extra_ff = remaining_ff
+    rod.extra_sf = wasted_sf
+    rod.extra_ff = wasted_ff
+    rod.extra_cf = wasted_cf
     if rod.networked and rod.csection then
         if not rod.csection.valid then
             rod.csection = rod.entity.get_control_behavior()--[[@as LuaConstantCombinatorControlBehavior]].add_section()
@@ -1509,7 +1555,10 @@ function rods.update_controller(interface, reactor)
         log("rods.update_controller called while interface.entity was invalid: "..serpent.block(interface))
         return
     end
-    interface.insertion = interface.entity.get_signal(interface.gsig, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red)
+    interface.insertion = max(
+        interface.entity.get_signal(interface.gsig, defines.wire_connector_id.circuit_green, defines.wire_connector_id.circuit_red),
+        0
+    )
     local group_insertion = reactor.insertions[interface.group]
     if not group_insertion then
         WARN("Expected a GroupInsertion to already have been created for group \""..tostring(interface.group).."\" before an update_controller call.")
@@ -1815,7 +1864,7 @@ function rods.set_reactor_update_rate(reactor, rate)
     -- UNUSED
     local control_rods = table_size(reactor.control_rods)
     reactor.add_cscore = max(control_rods, 1) / 15
-    reactor.add_iscore = math.max(table_size(reactor.controllers), 1) / 15
+    reactor.add_iscore = max(table_size(reactor.controllers), 1) / 15
 end
 
 ---@param entity LuaEntity
@@ -1969,6 +2018,7 @@ function rods.update_reactor_pause_animation(reactor)
     local max_state = nil
     local min_state = nil
     for _, rod in pairs(reactor.fuel_rods) do
+        rod.updated_at = game.tick
         local state = rod.opening_state
         if not state then
             rod.opening_state = 0
@@ -2099,6 +2149,7 @@ function rods.create_affectors(reactor)
                             conversion=rods.get_moderation_from_moderators(visited_moderators),
                             }--[[@as Affects]])
                         visited_control_rods = {}
+                        visited_moderators = {}
                     end
                 elseif owner.type == "control" then
                     table.insert(path.nodes, {type="control", rod=owner})
@@ -2204,6 +2255,7 @@ function rods.set_reactor(obj, reactor)
             surface = obj.entity.surface,
             target = obj.entity.position,
             blink_interval = 45,
+            render_layer = "entity-info-icon-above",
             only_in_alt_mode = true
         }
     end

@@ -880,6 +880,12 @@ function rod_gui.player_clicked_gui(event, player)
                 if not prototypes.item[fuel.item] then return end
                 local inserted = inv.insert({name=fuel.item, count=fuel.buffered} --[[@as ItemStackDefinition]])
                 fuel.buffered = fuel.buffered - inserted
+                if rod.fuel_icon then
+                    if rod.fuel_icon.count_icon then
+                        rod.fuel_icon.count_icon.destroy()
+                    end
+                    rod.fuel_icon.count_icon = Rods.create_count_text(rod, fuel.buffered + 1)
+                end
                 if inserted > 0 then
                     player.play_sound{path="utility/inventory_move"}
                 else
@@ -921,6 +927,12 @@ function rod_gui.player_clicked_gui(event, player)
                 local to_give = math.min(cursor_stack.prototype.stack_size - fuel.buffered, cursor_stack.count)
                 if to_give > 0 then
                     fuel.buffered = fuel.buffered + to_give
+                    if rod.fuel_icon then
+                        if rod.fuel_icon.count_icon then
+                            rod.fuel_icon.count_icon.destroy()
+                        end
+                        rod.fuel_icon.count_icon = Rods.create_count_text(rod, fuel.buffered + 1)
+                    end
                     local item_name = cursor_stack.name
                     if helpers.is_valid_sound_path("item-drop/"..item_name) then
                         player.play_sound{path="item-drop/"..item_name}
@@ -952,6 +964,12 @@ function rod_gui.player_clicked_gui(event, player)
             player.cursor_stack.set_stack{name=fuel.item, count=to_remove} --[[@as ItemStackDefinition]]
         end
         fuel.buffered = fuel.buffered - to_remove
+        if rod.fuel_icon then
+            if rod.fuel_icon.count_icon then
+                rod.fuel_icon.count_icon.destroy()
+            end
+            rod.fuel_icon.count_icon = Rods.create_count_text(rod, fuel.buffered + 1)
+        end
         rod_gui.update(player)
     elseif event.element.name == "fuel_rod_gui_close" then
         rod_gui.close(player)
@@ -1038,6 +1056,7 @@ function rod_gui.update(player)
         end
         status.status_led.sprite = "utility.status_working"
         status.status_label.caption = {"nuclearcraft.working"}
+        status.status_label.tooltip = nil
         local fuel_remaining = fake_value_for(rod, "furm", fuel.fuel_remaining)
         fuel_flow.fuel_remaining.value = fuel_remaining / fuel.total_fuel
         local fuel_number, fuel_unit = select_unit(fuel_remaining * 1000000, fuel_postfix)
@@ -1065,10 +1084,12 @@ function rod_gui.update(player)
                 fuel_flow.fuel_remaining.tooltip = nil
                 fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel-requested"}
                 status.status_label.caption = {"nuclearcraft.no-fuel-requested"}
+                status.status_label.tooltip = {"nuclearcraft.no-fuel-requested-solution"}
             else
                 fuel_flow.fuel_remaining.tooltip = nil
                 fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel"}
                 status.status_label.caption = {"nuclearcraft.no-fuel"}
+                status.status_label.tooltip = nil
             end
             fuel_flow.burning_fuel.sprite = "item."..rod.wants_fuel
             fuel_flow.burnt_fuel.sprite = nil
@@ -1079,6 +1100,7 @@ function rod_gui.update(player)
             inside_frame.efficiency_penalty.value = 1 - rod.base_efficiency
             status.status_led.sprite = "utility.status_not_working"
             status.status_label.caption = {"nuclearcraft.no-fuel-selected"}
+            status.status_label.tooltip = {"nuclearcraft.no-fuel-selected-solution"}
             fuel_flow.burning_fuel.sprite = nil
             fuel_flow.burnt_fuel.sprite = nil
             fuel_flow.fuel_selection.elem_value = nil
@@ -1109,6 +1131,11 @@ function rod_gui.update(player)
         fuel_flow.fuel_remaining.tooltip = nil
         fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel"}
         status.status_label.caption = {"nuclearcraft.no-fuel"}
+        status.status_label.tooltip = nil
+    end
+    if rod.opening_state then
+        status.status_label.caption = {"nuclearcraft.rod-fission-paused"}
+        status.status_label.tooltip = {"nuclearcraft.rod-fission-paused-solution"}
     end
     local wasted_ff = 1.0
     if rod.fast_flux > 0 then
@@ -1154,6 +1181,7 @@ function rod_gui.update(player)
     if not rod.reactor then
         status.status_led.sprite = "utility.status_inactive"
         status.status_label.caption = {"nuclearcraft.no-reactor"}
+        status.status_label.tooltip = {"nuclearcraft.no-reactor-solution"}
     end
 end
 

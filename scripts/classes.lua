@@ -34,6 +34,8 @@
 ---@field max_fast_flux number
 ---@field max_efficiency number
 ---@field max_power number
+---@field slow_coeff number
+---@field fast_coeff number
 ---@field self_starting bool
 ---@field order string
 ---@field description LocalisedString
@@ -131,8 +133,11 @@
 ---@class (exact) FuelRod: ReactorOwnedObject
 ---@field updated_at integer
 ---@field extra_ff number?
+---@field extra_cf number?
 ---@field extra_sf number?
 ---@field hid int
+---@field base_fast_coeff number
+---@field base_slow_coeff number
 ---@field opening_state number?
 ---@field opening_pause number?
 ---@field opened_sprite LuaRenderObject?

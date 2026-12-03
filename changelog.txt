@@ -1,20 +1,26 @@
 ---------------------------------------------------------------------------------------------------
 Version: 2.0.0
-Date: 2026-12-1
+Date: 2026-12-2
   Features:
     - 2.1 release!
-    - Adds cobalt-60 & tritium from Control Your Reactor
+    - Adds tritium, bred from lithium targets
     - Adds directional reflector graphics from Control Your Reactor
     - Adds a better explanatory picture to the reflector rod page in the explorer
     - Adds moderating control rods from Control Your Reactor
     - You can pause fissioning with the interface GUI
     - Adds a command to debug fuel rods
+    - Adds a slow_coeff and fast_coeff to fuels
   Changes:
     - High temperature steam turbines require 500 degree steam at a minimum
     - Thorium 232 recipe creates either thorium or stone, not both
     - Groups can be set on unassembled control rods
+    - If the propogating flux drops below 0.01, cancel the rest of flux propogation
   Bugfixes:
     - Interface, fuel rod, and control rod guis close after the associated object is destroyed
+    - Fixes flux conversion factor applying multiple times when multiple fuel rods and moderator rods are affected by one fuel rod
+    - Fixes flux dropping to zero instantly no matter the update rate
+    - Flux is not deleted if it's not used in a fuel's characteristic
+    - Fixes fuel alt icon not updating correctly
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.1
 Date: 2026-8-19

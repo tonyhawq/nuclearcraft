@@ -16,8 +16,15 @@ table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="directional-r
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="connector-rod"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cooling-tower"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="scattering-neutron-cell"})
-table.insert(data.raw.technology["uranium-processing"].effects or {}, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-235"})
-table.insert(data.raw.technology["uranium-processing"].effects or {}, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-238"})
+data.raw.technology["uranium-processing"].effects = data.raw.technology["uranium-processing"].effects or {}
+table.insert(data.raw.technology["uranium-processing"].effects, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-235"})
+table.insert(data.raw.technology["uranium-processing"].effects, {type="unlock-recipe", recipe = "cyr-nuclear-waste-from-uranium-238"})
+data.raw.technology["atomic-bomb"].effects = data.raw.technology["atomic-bomb"].effects or {}
+table.insert(data.raw.technology["atomic-bomb"].effects, 1, {type="unlock-recipe", recipe = "depleted-lithium-target-reprocessing"})
+table.insert(data.raw.technology["atomic-bomb"].effects, 1, {type="unlock-recipe", recipe = "lithium-target"})
+
+table.insert(data.raw.recipe["atomic-bomb"].ingredients or {}, {type="item", name="tritium", amount=5})
+
 data:extend({
     {
         prerequisites = {"nuclear-power"},

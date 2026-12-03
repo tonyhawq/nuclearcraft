@@ -69,13 +69,15 @@ local uthor_explorer_settings = {
 local characters = {
             ["uranium"] = {
                 flux = [[return function (s, f, t, dt)
-                    local output = math.max(s*2.5, 0.1)
-                    return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
+                    local output = max((s+f)*2.5, 0.1)
+                    return min(output * 0.1, 1000000), min(output * 0.9, 1000000)
                 end]],
                 power = uthor_power,
                 efficiency = [[local log = math.log return function (slow_flux, fast_flux, temperature)
                     return min(max(13.36 * log(temperature / 151, 10), max(0.1, temperature / 330)), 15)
                 end]],
+                slow_coeff = 1,
+                fast_coeff = 0.1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "t",
@@ -95,15 +97,17 @@ local characters = {
                     if s < 0.5 then
                         return 0, 0
                     end
-                    local output = s * 2.5
-                    return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
+                    local output = (s+f) * 2.5
+                    return min(output * 0.1, 1000000), min(output * 0.9, 1000000)
                 end]],
                 power = [[return function (s, f, t)
                     return s + f
                 end]],
                 efficiency = [[return function (slow_flux, fast_flux, temperature)
-                    return math.max(1000/math.max(temperature - 200, 41.65) + 1, 1)
+                    return max(1000/max(temperature - 200, 41.65) + 1, 1)
                 end]],
+                slow_coeff = 1,
+                fast_coeff = 0.1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "t",
@@ -123,13 +127,15 @@ local characters = {
                     if s < 0.5 then
                         return 0, 0
                     end
-                    local output = s * 2.5
-                    return math.min(output * 0.1, 1000000), math.min(output * 0.9, 1000000)
+                    local output = (s+f) * 2.5
+                    return min(output * 0.1, 1000000), min(output * 0.9, 1000000)
                 end]],
                 power = uthor_power,
                 efficiency = [[return function (slow_flux, fast_flux, temperature)
-                    return math.max(2000/math.max(temperature - 200, 41.65) + 1, 1)
+                    return max(2000/max(temperature - 200, 41.65) + 1, 1)
                 end]],
+                slow_coeff = 1,
+                fast_coeff = 0.1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "t",
@@ -154,11 +160,13 @@ local characters = {
                 efficiency = [[return function (slow_flux, fast_flux, temperature)
                     return 1
                 end]],
+                slow_coeff = 1,
+                fast_coeff = 0.1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "t",
-                max_fast_flux = 999,
-                max_slow_flux = 999,
+                max_fast_flux = 10,
+                max_slow_flux = 10,
                 max_efficiency = 1,
                 max_power = 60,
                 name = "americium",
@@ -170,14 +178,16 @@ local characters = {
             },
             ["plutonium"] = {
                 flux = [[return function (s, f, t, dt)
-                    return 0, math.max(s * 2.5, 0.1)
+                    return max(s * 2.5 + 0.1, 0.1), 0
                 end]],
                 power = [[return function (slow_flux, fast_flux)
                     return slow_flux + fast_flux
                 end]],
                 efficiency = [[return function (s, f, t)
-                    return math.max(-f/(s+0.1) + 15, 0.5)
+                    return max(-f/(s+0.1) + 15, 0.5)
                 end]],
+                slow_coeff = 1,
+                fast_coeff = 1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "f",
@@ -194,7 +204,7 @@ local characters = {
             },
             ["mox"] = {
                 flux = [[return function (s, f, t, dt)
-                    local output = math.max((s+f) * 1.5, 0.1)
+                    local output = max((s+f) * 1.5, 0.1)
                     return output / 2, output / 2
                 end]],
                 power = [[return function (slow_flux, fast_flux)
@@ -203,6 +213,8 @@ local characters = {
                 efficiency = [[return function (s, f, t)
                     return math.max(-s/(f+0.1) + 15, 0.5)
                 end]],
+                slow_coeff = 1,
+                fast_coeff = 1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "s",
@@ -227,6 +239,8 @@ local characters = {
                 efficiency = [[return function (s, f, t)
                     return max((t/-100)+15, 0.5)
                 end]],
+                slow_coeff = 1,
+                fast_coeff = 1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
                 efficiency_significant_variable = "t",
@@ -239,6 +253,37 @@ local characters = {
                 generates_power = false,
                 order = "g",
                 description = {"nuclearcraft.character-description-scattercell"},
+                explorer_settings = {},
+            },
+            ["lithium"] = {
+                flux = [[return function (s, f, t, dt)
+                    return 0, f
+                end]],
+                power = [[return function (slow_flux, fast_flux)
+                    return slow_flux * 0.9 + fast_flux * 0.1
+                end]],
+                efficiency = [[local sqrt = math.sqrt
+                return function (s, f, t)
+                    if t > 300 then
+                        return min(sqrt((t-300)/8)+1, 15)
+                    else
+                        return 1
+                    end
+                end]],
+                slow_coeff = 0.5,
+                fast_coeff = 0.1,
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "t",
+                max_fast_flux = 10,
+                max_slow_flux = 10,
+                max_efficiency = 15,
+                max_power = 40,
+                name = "lithium",
+                self_starting = false,
+                generates_power = false,
+                order = "f",
+                description = {"nuclearcraft.character-description-lithium"},
                 explorer_settings = {},
             },
 }
