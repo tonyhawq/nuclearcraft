@@ -107,7 +107,9 @@ function interface_gui.open(player, entity)
         name = "interface_mode",
         allow_none_state = true,
         left_label_caption = {"nuclearcraft.input-switch-state"},
+        left_label_tooltip = {"nuclearcraft.input-switch-state-tooltip"},
         right_label_caption = {"nuclearcraft.output-switch-state"},
+        right_label_tooltip = {"nuclearcraft.output-switch-state-tooltip"},
     } --[[@as LuaGuiElement.add_param.base]]
     inside_frame.add{
         type = "line",

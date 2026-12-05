@@ -30,6 +30,53 @@ data:extend({
     }
 })
 table.insert(data.raw.technology["nuclear-power"].effects or {}, {type="unlock-recipe", recipe="cyr-nuclear-waste-disposal"})
+local horizontal_pictures = {
+  layers = {
+    {
+      filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-H.png",
+      width = 469,
+      height = 270,
+      frame_count = 6,
+      shift = { 0, -0.2 },
+      line_length = 2,
+      scale = 0.5,
+    },
+    {
+      filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-sh-H.png",
+      width = 514,
+      height = 225,
+      frame_count = 6,
+      shift = { 0.575, 0.25 },
+      line_length = 3,
+      scale = 0.5,
+      draw_as_shadow = true,
+    },
+  },
+}
+
+local vertical_pictures = {
+  layers = {
+    {
+      filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-V.png",
+      width = 330,
+      height = 500,
+      frame_count = 6,
+      line_length = 6,
+      shift = { 0.26, 0 },
+      scale = 0.5,
+    },
+    {
+      filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-sh-V.png",
+      width = 350,
+      height = 425,
+      frame_count = 6,
+      line_length = 6,
+      shift = { 0.48, 0.36 },
+      scale = 0.5,
+      draw_as_shadow = true,
+    },
+  },
+}
 data:extend({
     {
         type = "generator",
@@ -52,17 +99,16 @@ data:extend({
             percent = 70
         }
         },
-        collision_box = {{-2, -3.8}, {2, 3.8}},
-        selection_box = {{-2, -4}, {2, 4}},
+        collision_box = { { -2.25, -3.25 }, { 2.25, 3.25 } },
+        selection_box = { { -2.5, -3.5 }, { 2.5, 3.5 } },
         fluid_box =
         {
             volume = 200,
             pipe_covers = pipecoverspictures(),
-            pipe_picture = require("__base__.prototypes.entity.assembler-pictures").assembler2pipepictures,
             pipe_connections =
             {
-                { flow_direction = "input-output", direction = defines.direction.south, position = {-0.5, 3.5} },
-                { flow_direction = "input-output", direction = defines.direction.north, position = {-0.5, -3.5} }
+                { flow_direction = "input-output", direction = defines.direction.south, position = {0, 3} },
+                { flow_direction = "input-output", direction = defines.direction.north, position = {0, -3} }
             },
             production_type = "input",
             filter = "steam",
@@ -73,81 +119,11 @@ data:extend({
             type = "electric",
             usage_priority = "secondary-output"
         },
-        horizontal_animation =
-        {
-            layers =
-            {
-                {
-                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-H.png",
-                    width = 469,
-                    height = 270,
-                    frame_count = 6,
-                    line_length = 2,
-                    run_mode = "backward",
-                    scale = 0.58,
-                    shift = util.by_pixel(0, -16)
-                },
-                {
-                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-mask-H.png",
-                    width = 469,
-                    height = 270,
-                    frame_count = 6,
-                    line_length = 2,
-                    tint = {156, 137, 104},
-                    run_mode = "backward",
-                    scale = 0.58,
-                    shift = util.by_pixel(0, -16)
-                },
-                {
-                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-sh-H.png",
-                    width = 514,
-                    height = 225,
-                    frame_count = 6,
-                    line_length = 3,
-                    draw_as_shadow = true,
-                    shift = util.by_pixel(16, 32),
-                    run_mode = "backward",
-                    scale = 0.5
-                }
-            }
-        },
-        vertical_animation =
-        {
-            layers =
-            {
-                {
-                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-V.png",
-                    width = 330,
-                    height = 500,
-                    frame_count = 6,
-                    line_length = 6,
-                    shift = util.by_pixel(0.0, 0.0),
-                    run_mode = "backward",
-                    scale = 0.54
-                },
-                {
-                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-mask-V.png",
-                    width = 330,
-                    height = 500,
-                    frame_count = 6,
-                    line_length = 6,
-                    tint = {156, 137, 104},
-                    shift = util.by_pixel(0.0, 0.0),
-                    run_mode = "backward",
-                    scale = 0.54
-                },
-                {
-                    filename = "__Krastorio2Assets__/buildings/advanced-steam-turbine/advanced-steam-turbine-sh-V.png",
-                    width = 350,
-                    height = 425,
-                    frame_count = 6,
-                    line_length = 6,
-                    draw_as_shadow = true,
-                    shift = util.by_pixel(32,32),
-                    run_mode = "backward",
-                    scale = 0.5
-                }
-            }
+        pictures = {
+            north={animation = vertical_pictures},
+            south={animation = vertical_pictures},
+            east={animation=horizontal_pictures},
+            west={animation=horizontal_pictures},
         },
         smoke =
         {

@@ -1,9 +1,16 @@
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.0
 Date: 2026-12-4
+  Features:
+    - Adds a slider to the fuel rod GUI which allows you to change the cross section of a fuel rod
+    - Adds tooltips to input/output toggle in interface gui and min/max slider in fuel rod gui
+  Changes:
+    - The high temperature steam turbine now matches the high temperature steam turbine from krastorio in dimensions and graphics size
   Bugfixes:
     - Fixes reactors not functioning on space platforms
     - Removes deprecated fields from fuel rod data
+    - The min/max sliders update correctly when choosing a new fuel
+    - Fuel rod fission pause open/close sound is position-based
 ---------------------------------------------------------------------------------------------------
 Version: 2.0.0
 Date: 2026-12-2

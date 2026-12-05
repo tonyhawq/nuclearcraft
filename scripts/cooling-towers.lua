@@ -35,7 +35,7 @@ function cooling.update()
     storage.coolk = coolk
     local smoke = cooler.smoke --[[@as LuaEntity?]]
     local entity = cooler.entity --[[@as LuaEntity]]
-    if not entity then
+    if not entity or not entity.valid then
         return
     end
     if smoke and not smoke.valid then

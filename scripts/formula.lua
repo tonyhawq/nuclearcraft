@@ -8,7 +8,7 @@ local sqrt= math.sqrt
 local pow = math.pow
 local mlog = math.log
 
-local placeholder = 1
+-- possible fuel efficiency formula \min\left(\max\left(-\left(\frac{x}{100}^{2}\right)+15,0\right)+\max\left(\left(\frac{x-500}{700}\right)^{3},1\right),15\right)
 
 formula.return_labels = {
     flux = {{"nuclearcraft.slow-flux"}, {"nuclearcraft.fast-flux"}},

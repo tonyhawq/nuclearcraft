@@ -2058,7 +2058,7 @@ function rods.update_reactor_pause_animation(reactor)
             rod.opening_state = min(state + speed, 29)
         end
         if rod.opening_state > 2 and state < 2 then
-            reactor.surface.play_sound{path="cyr-fuel-rod-open"}
+            reactor.surface.play_sound{path="cyr-fuel-rod-open", position=TOMP(rod.position)}
         end
         max_state = MAXornil(state, max_state)
         min_state = MINornil(state, min_state)
@@ -2066,7 +2066,7 @@ function rods.update_reactor_pause_animation(reactor)
     reactor.opening_state.min_extraction_percentage = min_state or 1
     reactor.opening_state.max_extraction_percetange = (max_state and (max_state / 29)) or 1
     if action == "close" and math.floor(min_state or 0) <= 0 and math.floor(max_state or 0) <= 0 then
-        reactor.surface.play_sound{path="cyr-fuel-rod-close"}
+        reactor.surface.play_sound{path="cyr-fuel-rod-close", position=TOMP(reactor.position)}
         reactor.fission_paused = false
         for _, rod in pairs(reactor.fuel_rods) do
             remove_opened_sprite(rod)

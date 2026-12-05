@@ -568,8 +568,11 @@ function rod_gui.player_changed_elem(event, player)
         end
         local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
         Rods.set_fuel_request(rod, item_name, 1, 1)
-        root.flow.frame.maximum_slider_flow.tags.value = 1
-        root.flow.frame.minimum_slider_flow.tags.value = 1
+        root.flow.frame.maximum_slider_flow.tags = {value = 1}
+        root.flow.frame.minimum_slider_flow.tags = {value = 1}
+        root.flow.frame.minimum_slider_flow.minimum_fuel_request_slider.slider_value = 1
+        rod_gui.update_minimum_slider(root)
+        rod_gui.update_slider_textboxes(root)
         rod_gui.update(player)
     elseif names_to_values[event.element.name] then
         local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
@@ -604,7 +607,8 @@ function rod_gui.create_slider_flow(As, root, minimum, maximum, value, step_size
         type = "label",
         name = "slider-"..As.."-label",
         style = "subheader_caption_label",
-        caption = {"nuclearcraft."..As},
+        caption = {"nuclearcraft.fuel-request-slider-"..As},
+        tooltip = {"nuclearcraft.fuel-request-slider-"..As.."-tooltip"}
     } --[[@as LuaGuiElement.add_param.base]]
     root.flow.frame[As.."imum_slider_flow"].add{
         type = "slider",
