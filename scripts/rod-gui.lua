@@ -115,6 +115,9 @@ function rod_gui.open(player, entity)
     end
     local gui = player.gui.screen
     local rod = storage.rods[script.register_on_object_destroyed(entity)]
+    if rod.type ~= "fuel" then
+        return
+    end
     local container = gui.add{
         type = "frame",
         name=rod_gui.root,
@@ -189,7 +192,7 @@ function rod_gui.open(player, entity)
     circuit_frame.add{
         type = "label",
         name = "circuit_network_label",
-        style = "semibold_label",
+        style = "subheader_caption_label",
         caption = {"nuclearcraft.enable-circuit-network"},
     } --[[@as LuaGuiElement.add_param.base]]
     circuit_frame.add{
@@ -205,7 +208,7 @@ function rod_gui.open(player, entity)
     } --[[@as LuaGuiElement.add_param.base]]
     circuit_frame.add{
         type = "label",
-        style = "semibold_label",
+        style = "subheader_caption_label",
         caption = {"nuclearcraft.select-circuits"}
     } --[[@as LuaGuiElement.add_param.base]]
     local slot_frame = circuit_frame.add{
@@ -326,6 +329,50 @@ function rod_gui.open(player, entity)
         type = "line",
         style = "line",
     } --[[@as LuaGuiElement.add_param.base]]
+    local cross_section_header_flow = inside_frame.add{
+        type = "flow",
+        direction = "horizontal",
+        name = "cross_section_header_flow"
+    }
+    cross_section_header_flow.add{
+        type = "label",
+        style = "subheader_caption_label",
+        caption = {"nuclearcraft.cross-section-modifier-label"}
+    }
+    cross_section_header_flow.add{
+        type = "empty-widget"
+    }.style.horizontally_stretchable = true
+    cross_section_header_flow.add{
+        type = "label",
+        name = "total_cross_section",
+        tooltip = {"nuclearcraft.total-cross-section-tooltip"},
+        caption = {"nuclearcraft.total-cross-section-values", string.format("%.0f", rod.fast_coeff * 100), string.format("%.0f", rod.slow_coeff)}
+    }.style.horizontal_align = "right"
+    local cross_section_modifier_flow = inside_frame.add{
+        type = "flow",
+        direction = "horizontal",
+        name = "cross_section_modifier_flow"
+    }
+    cross_section_modifier_flow.style.vertical_align = "center"
+    local csms = cross_section_modifier_flow.add{
+        type = "slider",
+        maximum_value = rod.prototype.maximum_cross_section_modifier,
+        minimum_value = rod.prototype.minimum_cross_section_modifier,
+        name = "cross_section_modifier_slider"
+    }
+    csms.style.horizontally_stretchable = true
+    csms.slider_value = rod.flux_coeff_modifier
+    local csmt = cross_section_modifier_flow.add{
+        type = "textfield",
+        style = "slider_value_textfield",
+        name = "cross_section_modifier_textbox"
+    }
+    csmt.style.horizontal_align = "right"
+    csmt.text = tostring(rod.flux_coeff_modifier)
+    inside_frame.add{
+        type = "line",
+        style = "line",
+    } --[[@as LuaGuiElement.add_param.base]]
     local power = inside_frame.add{
         type = "progressbar",
         name = "power",
@@ -359,7 +406,7 @@ function rod_gui.open(player, entity)
     flux_output_label_flow.add{
         type = "label",
         name = "flux-output-label",
-        style = "bold_label",
+        style = "subheader_caption_label",
         caption = {"nuclearcraft.flux-output"},
     } --[[@as LuaGuiElement.add_param.base]]
     flux_output_label_flow.add{
@@ -413,7 +460,7 @@ function rod_gui.open(player, entity)
     inside_frame.add{
         type = "label",
         name = "flux-input-label",
-        style = "bold_label",
+        style = "subheader_caption_label",
         caption = {"nuclearcraft.flux-input"},
     } --[[@as LuaGuiElement.add_param.base]]
     local in_frame = inside_frame.add{
@@ -458,7 +505,7 @@ function rod_gui.open(player, entity)
     inside_frame.add{
         type = "label",
         name = "efficiency-label",
-        style = "bold_label",
+        style = "subheader_caption_label",
         caption = {"nuclearcraft.efficiency"},
     } --[[@as LuaGuiElement.add_param.base]]
     local efficiency = inside_frame.add{
@@ -470,7 +517,7 @@ function rod_gui.open(player, entity)
     inside_frame.add{
         type = "label",
         name = "penalty-label",
-        style = "bold_label",
+        style = "subheader_caption_label",
         caption = {"nuclearcraft.efficiency-penalty"},
     } --[[@as LuaGuiElement.add_param.base]]
     local penalty = inside_frame.add{
@@ -521,6 +568,8 @@ function rod_gui.player_changed_elem(event, player)
         end
         local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
         Rods.set_fuel_request(rod, item_name, 1, 1)
+        root.flow.frame.maximum_slider_flow.tags.value = 1
+        root.flow.frame.minimum_slider_flow.tags.value = 1
         rod_gui.update(player)
     elseif names_to_values[event.element.name] then
         local rod = storage.rods[root_tags_id(root)]--[[@as FuelRod]]
@@ -534,14 +583,14 @@ function rod_gui.player_changed_elem(event, player)
             event.element.elem_value = Rods.default_signal[names_to_values[event.element.name]]
         end
         if rod_gui.signal_present(rod, event.element.elem_value --[[@as SignalID]]) then
-        event.element.elem_value = rod[names_to_values[event.element.name]]
-        player.play_sound{path="utility/cannot_build"}
-        player.create_local_flying_text{text={"nuclearcraft.signal-present"}, create_at_cursor=true}
-        return
+            event.element.elem_value = rod[names_to_values[event.element.name]]
+            player.play_sound{path="utility/cannot_build"}
+            player.create_local_flying_text{text={"nuclearcraft.signal-present"}, create_at_cursor=true}
+            return
+        end
+        Rods.set_signal(rod, names_to_values[event.element.name], event.element.elem_value--[[@as SignalID]])
+        rod_gui.update(player)
     end
-    Rods.set_signal(rod, names_to_values[event.element.name], event.element.elem_value--[[@as SignalID]])
-    rod_gui.update(player)
-end
 end
 
 ---@param As "min"|"max"
@@ -554,7 +603,7 @@ function rod_gui.create_slider_flow(As, root, minimum, maximum, value, step_size
     root.flow.frame[As.."imum_slider_flow"].add{
         type = "label",
         name = "slider-"..As.."-label",
-        style = "semibold_label",
+        style = "subheader_caption_label",
         caption = {"nuclearcraft."..As},
     } --[[@as LuaGuiElement.add_param.base]]
     root.flow.frame[As.."imum_slider_flow"].add{
@@ -680,6 +729,26 @@ function rod_gui.gui_text_changed(elem, player)
             rod_gui.update_slider_textboxes(root)
         end
         root.flow.frame.minimum_slider_flow.minimum_fuel_request_slider_textbox.focus()
+    elseif elem.name == "cross_section_modifier_textbox" then
+        local num = tonumber(elem.text)
+        if not num then
+            return
+        end
+        ---@cast num number
+        local slider = root.flow.frame.cross_section_modifier_flow.cross_section_modifier_slider
+        ---@cast slider LuaGuiElement
+        local maximum = slider.get_slider_maximum()
+        local minimum = slider.get_slider_minimum()
+        num = math.max(math.min(num, maximum), minimum)
+        slider.slider_value = num
+        local rod = storage.rods[root.tags.id]
+        if not rod or rod.type ~= "fuel" then
+            return
+        end
+        ---@cast rod FuelRod
+        rod.flux_coeff_modifier = num
+        Rods.on_coeff_modifier_changed(rod)
+        rod_gui.update(player)
     end
 end
 
@@ -697,6 +766,15 @@ function rod_gui.value_changed(event, player)
     elseif event.element.name == "maximum_fuel_request_slider" then
         root.flow.frame.maximum_slider_flow.tags = {value=event.element.slider_value}
         rod_gui.update_slider_textboxes(root)
+    elseif event.element.name == "cross_section_modifier_slider" then
+        local rod = storage.rods[root.tags.id]
+        if not rod or rod.type ~= "fuel" then
+            return
+        end
+        rod.flux_coeff_modifier = event.element.slider_value
+        root.flow.frame.cross_section_modifier_flow.cross_section_modifier_textbox.text = string.format("%.2f", rod.flux_coeff_modifier)
+        Rods.on_coeff_modifier_changed(rod)
+        rod_gui.update(player)
     end
 end
 
@@ -1004,6 +1082,7 @@ function rod_gui.update(player)
         return
     end
     local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
+    root.flow.frame.cross_section_header_flow.total_cross_section.caption = {"nuclearcraft.total-cross-section-values", string.format("%.0f", rod.fast_coeff * 100), string.format("%.0f", rod.slow_coeff * 100)}
     local efficiency = fake_value_for(rod, "eff", rod.efficiency)
     local temperature = fake_value_for(rod, "temp", rod.interface.temperature or 0.0)
     local power = fake_value_for(rod, "pow", rod.power)

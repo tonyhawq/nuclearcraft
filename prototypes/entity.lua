@@ -62,6 +62,7 @@ data:extend({
                 icon_size = 64,
             }
         },
+        cyr = {},
         collision_mask = mask,
         activity_led_light_offsets = table.deepcopy(data.raw["constant-combinator"]["constant-combinator"].activity_led_light_offsets),
         circuit_wire_connection_points = table.deepcopy(data.raw["constant-combinator"]["constant-combinator"].circuit_wire_connection_points),
@@ -430,6 +431,7 @@ local function make_composite(thing)
     }
 end
 
+make_composite(data.raw["simple-entity-with-owner"]["connector-rod"])
 make_composite(data.raw["constant-combinator"]["fuel-rod"])
 make_composite(data.raw["constant-combinator"]["control-rod"])
 make_composite(data.raw["constant-combinator"]["moderating-control-rod"])

@@ -27,7 +27,6 @@ local max = math.max
 local function isnil(v)
     return type(v) == "nil"
 end
-
 local function first(tabl)
     local _, v = next(tabl)
     return v
@@ -274,8 +273,7 @@ function rods.on_fuel_rod_built(entity, tags)
         idle_sound = {end_tick = 0, spec = rods.fuel_idle_sound, position=TOMP(entity.position)},
         cslow = 0,
         cfast = 0,
-        base_slow_coeff = spec.slow_cross_section,
-        base_fast_coeff = spec.fast_cross_section,
+        flux_coeff_modifier = 1,
         fast_flux = 0,
         slow_flux = 0,
         in_slow_flux = 0,
@@ -310,10 +308,7 @@ function rods.on_fuel_rod_built(entity, tags)
         force = entity.force --[[@as LuaForce]],
         position = TOVEC2(entity.position),
         surface = entity.surface,
-        fast_window = {},
-        slow_window = {},
-        fws = 2,
-        sws = 2,
+        prototype = spec,
     } --[[@as FuelRod]]
     rods.set_reactor(fuel_rod, nil)
     storage.rods[id] = fuel_rod
@@ -423,6 +418,9 @@ end
 ---@param entity LuaEntity
 function rods.on_connector_rod_built(entity, _)
     local id = script.register_on_object_destroyed(entity)
+    if storage.connector_rods[id] then
+        return
+    end
     local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
     local heat_pipe = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_pipe_name, position=entity.position, force=entity.force}, {destructible = false})
     ---@type ConnectorRod
@@ -940,11 +938,23 @@ function rods.unset_fuel_icon(rod)
 end
 
 ---@param rod FuelRod
+function rods.on_coeff_modifier_changed(rod)
+    if rod.fuel then
+        local character = Formula.characteristics[rod.fuel.character_name]
+        rod.slow_coeff = character.prototype.slow_coeff * rod.prototype.slow_cross_section * rod.flux_coeff_modifier
+        rod.fast_coeff = character.prototype.fast_coeff * rod.prototype.fast_cross_section * rod.flux_coeff_modifier
+    else
+        rod.slow_coeff = 0
+        rod.fast_coeff = 0
+    end
+end
+
+---@param rod FuelRod
 function rods.on_fuel_changed(rod)
     if rod.fuel then
         local character = Formula.characteristics[rod.fuel.character_name]
-        rod.slow_coeff = character.prototype.slow_coeff * (rod.base_slow_coeff or 0.5)
-        rod.fast_coeff = character.prototype.fast_coeff * (rod.base_fast_coeff or 0.5)
+        rod.slow_coeff = character.prototype.slow_coeff * rod.prototype.slow_cross_section * rod.flux_coeff_modifier
+        rod.fast_coeff = character.prototype.fast_coeff * rod.prototype.fast_cross_section * rod.flux_coeff_modifier
         rod.fuel.burnt_item_stack_size = (prototypes.item[rod.fuel.burnt_item] or {}).stack_size
         rods.set_fuel_icon(rod, rod.fuel.item, rod.fuel.buffered + 1)
     else

@@ -206,7 +206,9 @@ script.on_event(defines.events.on_robot_built_entity, function (event)
 end)
 
 script.on_event(defines.events.on_script_trigger_effect, function(event)
+    game.print("script trigger")
     if event.effect_id == "built" then
+        game.print("built")
         if not event.source_entity then
             WARN("Expected event on_script_trigger_effect to have a source_entity since effect_id was type built")
             return

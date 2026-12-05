@@ -136,8 +136,7 @@
 ---@field extra_cf number?
 ---@field extra_sf number?
 ---@field hid int
----@field base_fast_coeff number
----@field base_slow_coeff number
+---@field flux_coeff_modifier number
 ---@field opening_state number?
 ---@field opening_pause number?
 ---@field opened_sprite LuaRenderObject?
@@ -189,6 +188,7 @@
 ---@field ffsig SignalID
 ---@field dfsig SignalID
 ---@field networked boolean
+---@field prototype FuelRodPrototype
 
 ---@class (exact) HoverSettings
 ---@field enable_controlrod bool

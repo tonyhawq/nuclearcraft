@@ -4,6 +4,8 @@ return {
 ---@field slow_cross_section number
 ---@field fast_cross_section number
 ---@field affectable_distance number
+---@field minimum_cross_section_modifier number
+---@field maximum_cross_section_modifier number
     ---@type table<string, FuelRodPrototype>
     fuel_rods = {
         ["fuel-rod"] = {
@@ -11,6 +13,8 @@ return {
             slow_cross_section = 0.5,
             fast_cross_section = 0.5,
             affectable_distance = 10,
+            minimum_cross_section_modifier = 0.5,
+            maximum_cross_section_modifier = 1
             -- base_efficiency = 1,
         },
     },
