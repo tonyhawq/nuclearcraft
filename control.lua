@@ -293,7 +293,7 @@ script.on_event(defines.events.on_player_created, function(event)
 end)
 
 script.on_event(defines.events.on_entity_settings_pasted, function(event)
-    Rods.on_paste(event.source, event.destination)
+    Rods.on_paste(event.source, event.destination, game.get_player(event.player_index) --[[@as LuaPlayer]])
 end)
 
 script.on_event(defines.events.on_gui_value_changed, function (event)

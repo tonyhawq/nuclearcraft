@@ -76,8 +76,12 @@
 ---@field affector FuelRod|Source
 ---@field moderation number
 
+---@class VariableConverter
+---@field conversion number
+
 ---@class (exact) Affects
 ---@field control_rods table<int, ControlRod>
+---@field variable_converters table<int, VariableConverter>
 ---@field affects FuelRod
 ---@field conversion number
 
@@ -139,6 +143,7 @@
 ---@field connector LuaEntity
 ---@field circuit_volume number
 ---@field volume number
+---@field fluid_flasher LuaRenderObject?
 
 ---@class (exact) SteamChannel: ReactorOwnedObject
 ---@field type "steam_channel"

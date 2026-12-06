@@ -1526,7 +1526,7 @@ function rods.update_fuel_rod(rod)
         local ff = out_fast / 4
         for _, affects in pairs(dir) do
             ---@cast affects Affects
-            if sf + cf < 0.01 and ff < 0.01 then
+            if sf + cf < 0.005 and ff < 0.005 then
                 break
             end
             local relative = 1.0
@@ -1539,7 +1539,7 @@ function rods.update_fuel_rod(rod)
                     goto fullbreak
                 end
             end
-            local converted = ff * affects.conversion
+            local converted = ff * (1-(1-affects.conversion) * (1-rods.get_moderation_from_moderators(affects.variable_converters)))
             ff = ff - converted
             cf = cf + converted
             local slow_total = sf + cf
@@ -1858,6 +1858,31 @@ function rods.find_conflicting_fluid_circuits(interfaces)
     return found
 end
 
+---@param interface ReactorFluidInterface
+---@param mode "on"|"off"
+function rods.set_fluid_flasher(interface, mode)
+    if interface.fluid_flasher then
+        interface.fluid_flasher.destroy()
+        interface.fluid_flasher = nil 
+    end
+    if mode ~= "on" then
+        return
+    end
+    if not interface.entity.valid then
+        return
+    end
+    interface.fluid_flasher = rendering.draw_sprite{
+        x_scale = 0.3,
+        y_scale = 0.3,
+        sprite = "utility/fluid_icon",
+        surface = interface.entity.surface,
+        target = interface.entity.position,
+        blink_interval = 45,
+        render_layer = "entity-info-icon-above",
+        only_in_alt_mode = true
+    }
+end
+
 ---@class (exact) UsedCircuitInterfaces
 ---@field input ReactorFluidInterface?
 ---@field output ReactorFluidInterface?
@@ -1866,6 +1891,7 @@ end
 ---@return boolean, "multiple-input"|"multiple-output"|"none"
 function rods.connect_fluid_circuits(reactor)
     for _, interface in pairs(reactor.fluid_interfaces) do
+        rods.set_fluid_flasher(interface, "off")
         interface.linked_channels = {}
         interface.linked_channel_count = 0
         interface.entity.remove_fluid_box_linked_connection(1)
@@ -1896,8 +1922,12 @@ function rods.connect_fluid_circuits(reactor)
         local used = used_circuits[interface.fluid_circuit_id or tostring(id)]
         if used then
             if used.input and interface.mode == "input" then
+                rods.set_fluid_flasher(used.input, "on")
+                rods.set_fluid_flasher(interface, "on")
                 return false, "multiple-input"
             elseif used.output and interface.mode == "output" then
+                rods.set_fluid_flasher(used.output, "on")
+                rods.set_fluid_flasher(interface, "on")
                 return false, "multiple-output"
             end
             if interface.mode == "input" or interface.mode == "output" then
@@ -2071,8 +2101,6 @@ function rods.create_reactor(source, iteration)
     end
     local fluid_circuits_success, reason = rods.connect_fluid_circuits(reactor)
     if not fluid_circuits_success then
-        is_valid_reactor = false
-        iteration = rods.maximum_reactor_creation_iterations * 2
         local conflicting = rods.find_conflicting_fluid_circuits(reactor.fluid_interfaces)
         ---@param version "input"|"output"
         local function do_print(version)
@@ -2268,7 +2296,7 @@ function rods.shallow_copy(tabl)
     return out
 end
 
----@param moderators ModeratorLike[]
+---@param moderators ModeratorLike[]|table<int,VariableConverter>
 ---@return number
 function rods.get_moderation_from_moderators(moderators)
     local value = 1.0
@@ -2303,7 +2331,7 @@ function rods.update_steam_channel(channel)
     if total == 0 then
         channel.conversion = 0
     else
-        channel.conversion = channel.max_conversion + (channel.min_conversion - channel.max_conversion) * (output_amount / total)
+        channel.conversion = (channel.max_conversion + (channel.min_conversion - channel.max_conversion) * (output_amount / total)) * input_amount
     end
 end
 
@@ -2444,6 +2472,8 @@ function rods.create_affectors(reactor)
             local visited_control_rods = {}
             ---@type ModeratorLike[]
             local visited_moderators = {}
+            ---@type VariableConverter[]
+            local visited_converters = {}
             local affects = rod.affects[i]
             local connectors = rods.find_in_line{source=rod.entity, angle=i * math.pi / 2, length=rod.affectable_distance, condition=matches_reactor_filter}
             for _, connector in pairs(connectors) do
@@ -2461,10 +2491,12 @@ function rods.create_affectors(reactor)
                         table.insert(affects, {
                             affects=owner,
                             control_rods=visited_control_rods,
+                            variable_converters = visited_converters,
                             conversion=rods.get_moderation_from_moderators(visited_moderators),
                             }--[[@as Affects]])
                         visited_control_rods = {}
                         visited_moderators = {}
+                        visited_converters = {}
                     end
                 elseif owner.type == "control" then
                     table.insert(path.nodes, {type="control", rod=owner})
@@ -2477,6 +2509,10 @@ function rods.create_affectors(reactor)
                     table.insert(path.nodes, {type="moderator", rod=owner})
                     ---@cast owner Moderator
                     table.insert(visited_moderators, owner)
+                elseif owner.type == "steam_channel" then
+                    table.insert(path.nodes, {type="steam_channel", rod=owner})
+                    ---@cast owner SteamChannel
+                    table.insert(visited_converters, owner)
                 elseif owner.type == "source" then
                     ---@cast owner Source
                     if distance_sqr(owner.entity.position --[[@as Vec2]], rod.entity.position --[[@as Vec2]]) <= 1 then
@@ -2619,6 +2655,7 @@ function rods.destroy_reactor(reactor)
         fluid_interface.circuit_volume = fluid_interface.volume
         fluid_interface.linked_channels = {}
         fluid_interface.linked_channel_count = 0
+        rods.set_fluid_flasher(fluid_interface, "off")
     end
     for _, rod in pairs(reactor.fuel_rods) do
         clear_reactor_from(rod)
@@ -2911,6 +2948,7 @@ end
 
 ---@param from FuelRod
 ---@param to Interface
+---@return boolean?
 function rods.on_paste_from_rod_to_interface(from, to)
     if not to.output then
         return
@@ -2918,13 +2956,79 @@ function rods.on_paste_from_rod_to_interface(from, to)
     if not from.fuel then
         return
     end
+    local was_output_item = to.output_item
     to.output_item = from.fuel.burnt_item
+    return was_output_item ~= to.output_item
+end
+
+---@param from ReactorFluidInterface
+---@param to SteamChannel
+---@return boolean?
+function rods.on_paste_from_fluid_interface_to_channel(from, to)
+    local was = to.fluid_circuit_id
+    to.fluid_circuit_id = from.fluid_circuit_id
+    if to.reactor then
+        rods.connect_fluid_circuits(to.reactor)
+    end
+    if from.reactor and from.reactor ~= to.reactor then
+        rods.connect_fluid_circuits(from.reactor)
+    end
+    return to.fluid_circuit_id ~= was
+end
+
+---@param from SteamChannel
+---@param to ReactorFluidInterface
+---@param player LuaPlayer
+---@return boolean?
+function rods.on_paste_from_channel_to_fluid_interface(from, to, player)
+    local should_change = to.fluid_circuit_id ~= from.fluid_circuit_id
+    to.fluid_circuit_id = from.fluid_circuit_id
+    if to.mode == "none" then
+        if from.input_parent and not from.output_parent then
+            to.mode = "output"
+            player.create_local_flying_text{create_at_cursor=true, text={"nuclearcraft.copy-set-fluid-interface-mode-output"}}
+            should_change = true
+        elseif from.output_parent and not from.input_parent then
+            to.mode = "input"
+            player.create_local_flying_text{create_at_cursor=true, text={"nuclearcraft.copy-set-fluid-interface-mode-input"}}
+            should_change = true
+        elseif not from.input_parent and not from.output_parent then
+            to.mode = "input"
+            player.create_local_flying_text{create_at_cursor=true, text={"nuclearcraft.copy-set-fluid-interface-mode-input"}}
+            should_change = true
+        end
+    end
+    if to.reactor then
+        rods.connect_fluid_circuits(to.reactor)
+    end
+    if from.reactor and from.reactor ~= to.reactor then
+        rods.connect_fluid_circuits(from.reactor)
+    end
+    return should_change
+end
+
+---@param from SteamChannel
+---@param to SteamChannel
+---@return boolean?
+function rods.on_paste_from_channel_to_channel(from, to)
+    local was = to.fluid_circuit_id
+    to.fluid_circuit_id = from.fluid_circuit_id
+    if to.reactor then
+        rods.connect_fluid_circuits(to.reactor)
+    end
+    if from.reactor and from.reactor ~= to.reactor then
+        rods.connect_fluid_circuits(from.reactor)
+    end
+    return was ~= to.fluid_circuit_id
 end
 
 ---@param from Interface
 ---@param to Interface
+---@return boolean?
 function rods.on_paste_interface(from, to)
+    local should_change = false
     if from.output then
+        should_change = should_change or (not to.output)
         if to.reactor then
             to.reactor.inputs[to.id] = nil
             to.reactor.outputs[to.id] = to
@@ -2932,6 +3036,7 @@ function rods.on_paste_interface(from, to)
         to.input = false
         to.output = true
     elseif from.input then
+        should_change = should_change or (not to.input)
         if to.reactor then
             to.reactor.outputs[to.id] = nil
             to.reactor.inputs[to.id] = to
@@ -2939,6 +3044,7 @@ function rods.on_paste_interface(from, to)
         to.input = true
         to.output = false
     else
+        should_change = should_change or (to.output or to.input)
         to.input = false
         to.output = false
         if to.reactor then
@@ -2947,10 +3053,12 @@ function rods.on_paste_interface(from, to)
         end
     end
     if from.autoassemble and not to.autoassemble then
+        should_change = true
         if to.entity.valid then
             local _ = Rods.create_reactor(to) 
         end
     end
+    should_change = should_change or (to.autoassemble ~= from.autoassemble) or (to.connector ~= from.controller) or (to.group ~= from.group) or (from.update_rate ~= to.update_rate)
     to.autoassemble = from.autoassemble
     to.controller = from.controller
     to.group = from.group
@@ -2962,20 +3070,26 @@ function rods.on_paste_interface(from, to)
             InterfaceGUI.on_update_rate_changed(to.reactor, to, from.update_rate)
         end
     end
+    return should_change
 end
 
 ---@param from Interface
 ---@param to ControlRod
+---@return boolean?
 function rods.on_paste_from_interface_to_control_rod(from, to)
+    local should_change = from.group and (from.group ~= to.group or (not to.useg))
     if from.group then
         to.useg = true
         to.group = from.group
     end
+    return should_change
 end
 
 ---@param from FuelRod
 ---@param to FuelRod
+---@return boolean?
 function rods.on_paste_rod(from, to)
+    local should_change = to.wants_fuel ~= from.wants_fuel or to.wants_min ~= from.wants_min or to.wants_max ~= from.wants_max or to.networked ~= from.networked
     to.wants_fuel = from.wants_fuel
     to.wants_min = from.wants_min
     to.wants_max = from.wants_max
@@ -2990,13 +3104,17 @@ function rods.on_paste_rod(from, to)
         to[choose_signal_buttons[i][3]] = from[choose_signal_buttons[i][3]]
     end
     to.networked = from.networked
+    return should_change
 end
 
 ---@param from ControlRod
 ---@param to ControlRod
+---@return boolean?
 function rods.on_paste_control_rod(from, to)
+    local should_change = to.useg ~= from.useg or to.group ~= from.group
     to.useg = from.useg
     to.group = from.group
+    return should_change
 end
 
 ---@param player LuaPlayer
@@ -3009,8 +3127,11 @@ function rods.on_paste_entity_settings(player)
         return
     end
     local source = player.entity_copy_source
-    if rods.interface_name == source.name and rods.control_rods[selected.name] then
-        rods.on_paste(source, selected)
+    if (rods.interface_name == source.name and rods.control_rods[selected.name]) or
+        (rods.fuel_rods[source.name] and rods.interface_name == selected.name) or
+        ("cyr-reactor-fluid-interface" == source.name and rods.steam_channels[selected.name]) or
+        (rods.steam_channels[source.name] and "cyr-reactor-fluid-interface" == selected.name) then
+        rods.on_paste(source, selected, player)
     end
 end
 
@@ -3020,25 +3141,38 @@ end
 
 ---@param from_ent LuaEntity
 ---@param to_ent LuaEntity
-function rods.on_paste(from_ent, to_ent)
+---@param player LuaPlayer
+function rods.on_paste(from_ent, to_ent, player)
     -- TODO: FIX THIS
     local from_id = script.register_on_object_destroyed(from_ent)
     local to_id = script.register_on_object_destroyed(to_ent)
-    local from = storage.rods[from_id] or storage.interfaces[from_id]
-    local to = storage.rods[to_id] or storage.interfaces[to_id]
+    ---@type LumpStoredRod|Interface|ReactorFluidInterface|SteamChannel
+    local from = storage.rods[from_id] or storage.interfaces[from_id] or storage.fluid_interfaces[from_id] or storage.steam_channels[from_id]
+    ---@type LumpStoredRod|Interface|ReactorFluidInterface|SteamChannel
+    local to = storage.rods[to_id] or storage.interfaces[to_id] or storage.fluid_interfaces[to_id] or storage.steam_channels[to_id]
     if not from or not to then
         return
     end
+    local play_sound = nil
     if from.type == "rod" and to.type == "interface" then
-        rods.on_paste_from_rod_to_interface(from --[[@as FuelRod]], to --[[@as Interface]])
+        play_sound = rods.on_paste_from_rod_to_interface(from --[[@as FuelRod]], to --[[@as Interface]])
     elseif from.type == "interface" and to.type == "control" then
-        rods.on_paste_from_interface_to_control_rod(from --[[@as Interface]], to --[[@as ControlRod]])
+        play_sound = rods.on_paste_from_interface_to_control_rod(from --[[@as Interface]], to --[[@as ControlRod]])
     elseif from.type == "interface" and to.type == "interface" then
-        rods.on_paste_interface(from --[[@as Interface]], to --[[@as Interface]])
+        play_sound = rods.on_paste_interface(from --[[@as Interface]], to --[[@as Interface]])
     elseif from.type == "control" and to.type == "control" then
-        rods.on_paste_control_rod(from --[[@as ControlRod]], to --[[@as ControlRod]])
+        play_sound = rods.on_paste_control_rod(from --[[@as ControlRod]], to --[[@as ControlRod]])
     elseif from.type == "fuel" and to.type == "fuel" then
-        rods.on_paste_rod(from --[[@as FuelRod]], to --[[@as FuelRod]])
+        play_sound = rods.on_paste_rod(from --[[@as FuelRod]], to --[[@as FuelRod]])
+    elseif from.type == "steam_channel" and to.type == "steam_channel" then
+        play_sound = rods.on_paste_from_channel_to_channel(from, to)
+    elseif from.type == "fluid_interface" and to.type == "steam_channel" then
+        play_sound = rods.on_paste_from_fluid_interface_to_channel(from, to)
+    elseif from.type == "steam_channel" and to.type == "fluid_interface" then
+        play_sound = rods.on_paste_from_channel_to_fluid_interface(from, to, player)
+    end
+    if play_sound then
+        player.play_sound{path="utility/entity_settings_pasted"} 
     end
 end
 

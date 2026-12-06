@@ -222,7 +222,6 @@ function fluid_port_gui.open(player, entity)
         caption = {"nuclearcraft.this-volume-caption"},
     } --[[@as LuaGuiElement.add_param.base]]
     this_volume.style.horizontally_stretchable = true
-    this_volume.style.vertically_stretchable = true
     this_volume.style.color = {1, 0.1, 0.1}
     this_volume_flow.add{
         type = "sprite-button",
@@ -323,10 +322,39 @@ function fluid_port_gui.update(player)
     if not interface.entity.valid then
         return
     end
+    local status = root.flow.frame.status_flow
+    if interface.reactor then
+        if interface.fluid_circuit_id then
+            if interface.fluid_flasher then
+                status.status_led.sprite = "utility.status_not_working"
+                status.status_label.caption = {"nuclearcraft.status-conflicting-fluid-circuit"}
+                status.status_label.tooltip = {"nuclearcraft.tooltip-conflicting-fluid-circuit"}
+            elseif interface.linked_channel_count > 0 then
+                status.status_led.sprite = "utility.status_working"
+                status.status_label.caption = {"nuclearcraft.working"}
+                status.status_label.tooltip = {"nuclearcraft.tooltip-x-linked-channels", interface.linked_channel_count}
+            else
+                status.status_led.sprite = "utility.status_not_working"
+                status.status_label.caption = {"nuclearcraft.status-no-linked-channels"}
+                status.status_label.tooltip = {"nuclearcraft.tooltip-no-linked-channels"}
+            end
+        else
+            status.status_led.sprite = "utility.status_not_working"
+            status.status_label.caption = {"nuclearcraft.status-no-fluid-circuit"}
+            status.status_label.tooltip = {"nuclearcraft.tooltip-no-linked-circuit-id"}
+        end
+    else
+        status.status_led.sprite = "utility.status_inactive"
+        status.status_label.caption = {"nuclearcraft.no-reactor"}
+        status.status_label.tooltip = {"nuclearcraft.no-reactor-solution"}
+    end
     local dropdown_status = root.flow.frame.dropdown_flow.dropdown_status
     if interface.reactor then
         if interface.fluid_circuit_id then
-            if TABLE_EMPTY(interface.linked_channels) then
+            if interface.fluid_flasher then
+                dropdown_status.sprite = "utility/rail_path_not_possible"
+                dropdown_status.tooltip = {"nuclearcraft.tooltip-conflicting-fluid-circuit"}
+            elseif TABLE_EMPTY(interface.linked_channels) then
                 dropdown_status.sprite = "utility/rail_path_not_possible"
                 dropdown_status.tooltip = {"nuclearcraft.tooltip-no-linked-channels"}
             else
@@ -394,6 +422,16 @@ function fluid_port_gui.player_clicked_gui(event, player)
             return
         end
         interface.entity.remove_fluid(1, interface.volume)
+        FluidPortGUI.update(player)
+    elseif event.element.name == "fluid_interface_flush_circuit_volume" then
+        if not interface.entity.valid then
+            return
+        end
+        if TABLE_EMPTY(interface.linked_channels) then
+            return
+        end
+        interface.entity.remove_fluid_segment_fluid(1, interface.circuit_volume + interface.volume)
+        FluidPortGUI.update(player)
     end
 end
 
