@@ -98,7 +98,7 @@ function rod_gui.close(player, playsound)
     if gui then
         gui.destroy()
         if playsound or playsound == nil then
-            player.play_sound{path="entity-close/fuel-rod"}
+            player.play_sound{path="entity-close/cyr-fuel-rod"}
         end
         return true
     end
@@ -107,11 +107,11 @@ end
 ---@param player LuaPlayer
 ---@param entity LuaEntity
 function rod_gui.open(player, entity)
-    if not entity or entity.name ~= "fuel-rod" then
+    if not entity or entity.name ~= "cyr-fuel-rod" then
         return
     end
     if not rod_gui.close(player, false) then
-        player.play_sound{path="entity-open/fuel-rod"}
+        player.play_sound{path="entity-open/cyr-fuel-rod"}
     end
     local gui = player.gui.screen
     local rod = storage.rods[script.register_on_object_destroyed(entity)]

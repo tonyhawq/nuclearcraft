@@ -6,14 +6,16 @@ for i, effect in pairs(nuclear_power.effects) do
         break
     end
 end
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="reactor-interface"})
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="fuel-rod"})
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="control-rod"})
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="moderating-control-rod"})
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="moderator-rod"})
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="reflector-rod"})
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="directional-reflector-rod"})
-table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="connector-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-reactor-interface"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-fuel-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-control-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-moderating-control-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-moderator-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-reflector-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-directional-reflector-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-connector-rod"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-reactor-fluid-interface"})
+table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cyr-steam-channel"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="cooling-tower"})
 table.insert(nuclear_power.effects, {type="unlock-recipe", recipe="scattering-neutron-cell"})
 data.raw.technology["uranium-processing"].effects = data.raw.technology["uranium-processing"].effects or {}

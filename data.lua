@@ -346,6 +346,15 @@ data:extend({{
     width = 64,
     height = 64
 }})
+data:extend({
+    {
+        type = "sprite",
+        name = "cyr-trash-sprite",
+        filename = "__core__/graphics/icons/mip/trash.png",
+        width = 32,
+        height = 32
+    }
+})
 data:extend({{
     type = "sprite",
     name = "cyr-red-selector-32x32",
@@ -448,3 +457,5 @@ if mods.Krastorio2 then
 else
     require("prototypes.vanilla-additions")
 end
+
+require("styles")

@@ -1,9 +1,9 @@
 local NUCLEARCRAFT_ALLOWED_FUELS = require("__control-your-rods__.scripts.formula").fuels
 
-local fuel_rod = data.raw["constant-combinator"]["fuel-rod"]
+local fuel_rod = data.raw["constant-combinator"]["cyr-fuel-rod"]
 local desc = {
     "",
-    {"entity-description.fuel-rod"},
+    {"entity-description.cyr-fuel-rod"},
     "\n",
     {"nuclearcraft.accepted-fuels-label"},
 }

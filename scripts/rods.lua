@@ -7,10 +7,11 @@ rods.control_rods = constants.control_rods
 rods.moderator_rods = constants.moderator_rods
 rods.reflector_rods = constants.reflector_rods
 rods.source_rods = constants.source_rods
+rods.steam_channels = constants.steam_channels
 
 rods.tickrate = 60
-rods.connector_rod_name = "connector-rod"
-rods.interface_name = "reactor-interface"
+rods.connector_rod_name = "cyr-connector-rod"
+rods.interface_name = "cyr-reactor-interface"
 rods.heat_interface_name = "nc-fuel-rod-heat"
 rods.circuit_interface_name = "nc-circuit-interface"
 rods.heat_pipe_name = "nc-heat-pipe"
@@ -124,6 +125,8 @@ function rods.setup()
     storage.connector_rods = storage.connector_rods or {}
     storage.ownedobject_by_unit_number = storage.ownedobject_by_unit_number or {}
     storage.parents_to_kill = storage.parents_to_kill or {}
+    storage.fluid_interfaces = storage.fluid_interfaces or {}
+    storage.steam_channels = storage.steam_channels or {}
 end
 
 ---@param rod any
@@ -141,7 +144,7 @@ local function safe_is_fuel_rod(rod)
 end
 
 ---@param connector LuaEntity
----@param owner FuelRod|ControlRod|Interface|Source|Reflector|Moderator|ConnectorRod
+---@param owner FuelRod|ControlRod|Interface|Source|Reflector|Moderator|ConnectorRod|SteamChannel|ReactorFluidInterface
 function rods.create_connector(connector, owner)
     storage.connectors[connector.unit_number --[[@as int]]] = {
         entity = connector,
@@ -441,6 +444,64 @@ end
 
 ---@param entity LuaEntity
 ---@param tags Tags?
+function rods.on_fluid_interface_built(entity, tags)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.fluid_interfaces[id] then
+        return 
+    end
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface, {name=rods.connector_name, position=entity.position, force=entity.force}, {destructible=false})
+    ---@type ReactorFluidInterface
+    local interface = {
+        type = "fluid_interface",
+        mode = "none",
+        fluid_circuit_id = nil,
+        entity = entity,
+        id = id,
+        linked_channel_count = 0,
+        linked_channels = {},
+        position = TOVEC2(entity.position),
+        connector = connector,
+        volume = entity.get_fluid_capacity(1),
+        circuit_volume = entity.get_fluid_capacity(1)
+    }
+    rods.set_reactor(interface, nil)
+    storage.fluid_interfaces[id] = interface
+    rods.create_connector(connector, interface)
+    rods.check_neighbors_for_autobuild(interface)
+end
+
+---@param entity LuaEntity
+---@param tags Tags?
+function rods.on_steam_channel_built(entity, tags)
+    local id = script.register_on_object_destroyed(entity)
+    if storage.steam_channels[id] then
+        return
+    end
+    local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface, {name=rods.connector_name, position=entity.position, force=entity.force}, {destructible=false})
+    local prototype = rods.steam_channels[entity.name]
+    ---@type SteamChannel
+    local channel = {
+        type = "steam_channel",
+        connector = connector,
+        entity = entity,
+        fluid_circuit_id = "A",
+        conversion = 0,
+        id = id,
+        position = TOVEC2(entity.position),
+        prototype = prototype,
+        in_volume = prototype.input_volume,
+        out_volume = prototype.output_volume,
+        max_conversion = prototype.max_moderation,
+        min_conversion = prototype.min_moderation
+    }
+    rods.set_reactor(channel, nil)
+    storage.steam_channels[id] = channel
+    rods.create_connector(connector, channel)
+    rods.check_neighbors_for_autobuild(channel)
+end
+
+---@param entity LuaEntity
+---@param tags Tags?
 function rods.on_interface_built(entity, tags)
     local id = script.register_on_object_destroyed(entity)
     if storage.interfaces[id] then
@@ -449,6 +510,7 @@ function rods.on_interface_built(entity, tags)
         if tags then
             rods.load_rod_settings(interface, tags)
         end
+        -- interface.autoassemble may be modified in rods.load_rod_settings, so was_autoassemble may not correspond to interface.autoassemble
         if interface.autoassemble and not was_autoassemble and interface.entity.valid then
             local _ = Rods.create_reactor(interface)
         end
@@ -572,8 +634,9 @@ end
 
 ---@type table<string, fun(entity: LuaEntity, tags: Tags?)>
 rods.on_built_by_name = {
-    ["reactor-interface"] = rods.on_interface_built,
-    ["connector-rod"] = rods.on_connector_rod_built
+    ["cyr-reactor-interface"] = rods.on_interface_built,
+    ["cyr-reactor-fluid-interface"] = rods.on_fluid_interface_built,
+    ["cyr-connector-rod"] = rods.on_connector_rod_built
 }
 
 rods.void = {}
@@ -594,6 +657,8 @@ function rods.on_built_fallback(entity, tags)
         rods.on_reflector_built(entity)
     elseif rods.source_rods[name] then
         rods.on_source_built(entity)
+    elseif rods.steam_channels[name] then
+        rods.on_steam_channel_built(entity, tags)
     end
 end
 
@@ -758,7 +823,7 @@ function rods.on_destroyed(event)
         end
         if rod.melted_down then
             local open_rod = rod.surface.create_entity{
-                name = "open-fuel-rod",
+                name = "cyr-open-fuel-rod",
                 position = TOMP(rod.position),
                 force = rod.force,
             }
@@ -822,6 +887,23 @@ function rods.on_destroyed(event)
         end
         check_rebuildability(interface)
         storage.interfaces[id] = nil
+    elseif storage.steam_channels[id] then
+        local channel = storage.steam_channels[id]
+        rods.on_obj_destroyed(channel)
+        if channel.connector and channel.connector.valid then
+            channel.connector.destroy()
+        end
+        check_rebuildability(channel)
+        storage.steam_channels[id] = nil
+    elseif storage.fluid_interfaces[id] then
+        FluidPortGUI.on_object_destroyed(storage.fluid_interfaces[id])
+        local interface = storage.fluid_interfaces[id]
+        rods.on_obj_destroyed(interface)
+        if interface.connector and interface.connector.valid then
+            interface.connector.destroy()
+        end
+        check_rebuildability(interface)
+        storage.fluid_interfaces[id] = nil
     end
 end
 
@@ -1228,7 +1310,7 @@ function rods.meltdown(rod)
         end
         Remnants.spawn(
         surface,
-        "entity.fuel-rod",
+        "entity.cyr-fuel-rod",
         position.x,
         position.y,
         xvel,
@@ -1492,7 +1574,7 @@ function rods.update_fuel_rod(rod)
         end
         local section = rod.csection --[[@as LuaLogisticSection]]
         local max_value = 1000000000
-        section.set_slot(1, {value={type="item", name="fuel-rod", quality="normal"}, min=1})
+        section.set_slot(1, {value={type="item", name="cyr-fuel-rod", quality="normal"}, min=1})
         section.set_slot(2, {value=rod.tsig, min=min(temperature, max_value)}) ---@diagnostic disable-line
         section.set_slot(3, {value=rod.psig, min=min(rod.power * 1000, max_value)}) ---@diagnostic disable-line
         section.set_slot(4, {value=rod.esig, min=min(rod.efficiency * 100, max_value)}) ---@diagnostic disable-line
@@ -1584,6 +1666,8 @@ end
 ---@field reflector fun(connector: Connector, reactor: Reactor)
 ---@field mod fun(connector: Connector, reactor: Reactor)
 ---@field connector_rod fun(connector: Connector, reactor: Reactor)
+---@field steam_channel fun(connector: Connector, reactor: Reactor)
+---@field fluid_interface fun(connector: Connector, reactor: Reactor)
 
 ---@type AddConnectorToReactorParam
 rods.add_connector_to_reactor = {
@@ -1643,6 +1727,20 @@ rods.add_connector_to_reactor = {
         reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
         rods.set_reactor(connector.owner, reactor)
     end,
+    steam_channel = function(connector, reactor)
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
+        rods.set_reactor(connector.owner, reactor)
+        local owner = connector.owner
+        ---@cast owner SteamChannel
+        reactor.steam_channels[owner.id] = owner
+    end,
+    fluid_interface = function(connector, reactor)
+        reactor.connectors[connector.entity.unit_number --[[@as int]]] = connector
+        rods.set_reactor(connector.owner, reactor)
+        local owner = connector.owner
+        ---@cast owner ReactorFluidInterface
+        reactor.fluid_interfaces[owner.id] = owner
+    end
 }
 
 ---@param interface Interface
@@ -1706,13 +1804,178 @@ function rods.unset_interface_group(interface)
     end
 end
 
+---@class (exact) ConflictingCircuitInterfaces
+---@field input table<int, ReactorFluidInterface>?
+---@field output table<int, ReactorFluidInterface>?
+---@field input_by_circuit table<string, ReactorFluidInterface[]>?
+---@field output_by_circuit table<string, ReactorFluidInterface[]>?
+
+---@param interfaces table<int, ReactorFluidInterface>
+---@return ConflictingCircuitInterfaces?
+function rods.find_conflicting_fluid_circuits(interfaces)
+    ---@type table<string, ReactorFluidInterface[]>
+    local inputs_by_circuit = {}
+    ---@type table<string, ReactorFluidInterface[]>
+    local outputs_by_circuit = {}
+    for _, interface in pairs(interfaces) do
+        if not interface.fluid_circuit_id then
+            -- pass
+        elseif interface.mode == "input" then
+            inputs_by_circuit[interface.fluid_circuit_id] = inputs_by_circuit[interface.fluid_circuit_id] or {}
+            table.insert(inputs_by_circuit[interface.fluid_circuit_id], interface)
+        elseif interface.mode == "output" then
+            outputs_by_circuit[interface.fluid_circuit_id] = outputs_by_circuit[interface.fluid_circuit_id] or {}
+            table.insert(outputs_by_circuit[interface.fluid_circuit_id], interface)
+        end
+    end
+    ---@type ConflictingCircuitInterfaces
+    local found = {}
+    for i, conflicting in pairs(inputs_by_circuit) do
+        if table_size(conflicting) == 1 then
+            inputs_by_circuit[i] = nil
+        else
+            for _, interface in pairs(conflicting) do
+                found.input = found.input or {}
+                found.input[interface.id] = interface
+            end
+        end
+    end
+    for i, conflicting in pairs(outputs_by_circuit) do
+        if table_size(conflicting) == 1 then
+            outputs_by_circuit[i] = nil
+        else
+            for _, interface in pairs(conflicting) do
+                found.output = found.output or {}
+                found.output[interface.id] = interface
+            end
+        end
+    end
+    if found.input == nil and found.input == nil then
+        return nil
+    end
+    found.input_by_circuit = inputs_by_circuit
+    found.output_by_circuit = outputs_by_circuit
+    return found
+end
+
+---@class (exact) UsedCircuitInterfaces
+---@field input ReactorFluidInterface?
+---@field output ReactorFluidInterface?
+
+---@param reactor Reactor
+---@return boolean, "multiple-input"|"multiple-output"|"none"
+function rods.connect_fluid_circuits(reactor)
+    for _, interface in pairs(reactor.fluid_interfaces) do
+        interface.linked_channels = {}
+        interface.linked_channel_count = 0
+        interface.entity.remove_fluid_box_linked_connection(1)
+    end
+    ---@type table<string, SteamChannel[]>    
+    local channels_by_circuit = {}
+    for _, channel in pairs(reactor.steam_channels) do
+        if not channel.fluid_circuit_id then
+            goto continue
+        end
+        channels_by_circuit[channel.fluid_circuit_id] = channels_by_circuit[channel.fluid_circuit_id] or {}
+        table.insert(channels_by_circuit[channel.fluid_circuit_id], channel)
+        channel.entity.remove_fluid_box_linked_connection(channel.prototype.input_fluidbox_a)
+        channel.entity.remove_fluid_box_linked_connection(channel.prototype.input_fluidbox_b)
+        channel.entity.remove_fluid_box_linked_connection(channel.prototype.output_fluidbox_a)
+        channel.entity.remove_fluid_box_linked_connection(channel.prototype.output_fluidbox_b)
+        channel.input_parent = nil
+        channel.output_parent = nil
+        if channel.fluid_flasher then
+            channel.fluid_flasher.destroy()
+            channel.fluid_flasher = nil
+        end
+        ::continue::
+    end
+    ---@type table<string, UsedCircuitInterfaces>
+    local used_circuits = {}
+    for id, interface in pairs(reactor.fluid_interfaces) do
+        local used = used_circuits[interface.fluid_circuit_id or tostring(id)]
+        if used then
+            if used.input and interface.mode == "input" then
+                return false, "multiple-input"
+            elseif used.output and interface.mode == "output" then
+                return false, "multiple-output"
+            end
+            if interface.mode == "input" or interface.mode == "output" then
+                used[interface.mode] = interface
+            end
+        elseif interface.mode == "input" or interface.mode == "output" then
+            used = {}
+            used[interface.mode] = interface
+            used_circuits[interface.fluid_circuit_id or tostring(id)] = used
+        end
+    end
+    ---@param channels SteamChannel[]
+    ---@param direction "input"|"output"
+    ---@param to ReactorFluidInterface
+    ---@return SteamChannel
+    local function link_chain(channels, direction, to)
+        ---@type SteamChannel?
+        local last_channel = nil
+        for _, channel in pairs(channels) do
+            if direction == "input" then
+                channel.input_parent = to
+                to.circuit_volume = to.circuit_volume + channel.prototype.input_volume
+            else
+                channel.output_parent = to
+                to.circuit_volume = to.circuit_volume + channel.prototype.output_volume
+            end
+            to.linked_channels[channel.id] = channel
+            if last_channel == nil then
+                last_channel = channel
+            else
+                local link_index_a
+                local link_index_b
+                if direction == "input" then
+                    link_index_a = last_channel.prototype.input_fluidbox_a
+                    link_index_b = channel.prototype.input_fluidbox_b
+                else
+                    link_index_a = last_channel.prototype.output_fluidbox_a
+                    link_index_b = channel.prototype.output_fluidbox_b
+                end
+                last_channel.entity.add_fluid_box_linked_connection(link_index_a, channel.entity, link_index_b)
+                last_channel = channel
+            end
+        end
+        return last_channel ---@diagnostic disable-line
+    end
+    for name, interfaces in pairs(used_circuits) do
+        local channels = channels_by_circuit[name]
+        if not channels or not next(channels) then
+            goto continue
+        end
+        if interfaces.output then
+            local interface = interfaces.output
+            interface.circuit_volume = interface.volume
+            local final = link_chain(channels, "output", interface)
+            final.entity.add_fluid_box_linked_connection(final.prototype.output_fluidbox_a, interface.entity, 1)
+            interface.linked_channel_count = table_size(interface.linked_channels)
+        end
+        if interfaces.input then
+            local interface = interfaces.input
+            interface.circuit_volume = interface.volume
+            local final = link_chain(channels, "input", interface)
+            final.entity.add_fluid_box_linked_connection(final.prototype.input_fluidbox_a, interface.entity, 1)
+            interface.linked_channel_count = table_size(interface.linked_channels)
+        end
+        ::continue::
+    end
+    return true, "none"
+end
+
+rods.maximum_reactor_creation_iterations = 10
+
 ---@param source Interface
 ---@param iteration number?
 ---@return boolean
 ---@nodiscard
 ---The source interface must be valid when this function is called.
 function rods.create_reactor(source, iteration)
-    if (iteration or 0) > 10 then
+    if (iteration or 0) > rods.maximum_reactor_creation_iterations then
         return false
     end
     if source.reactor then
@@ -1752,6 +2015,8 @@ function rods.create_reactor(source, iteration)
         sources = {},
         reflectors = {},
         moderators = {},
+        steam_channels = {},
+        fluid_interfaces = {},
         have_spent = {},
         fuels = {},
         need_fuel = 0,
@@ -1803,6 +2068,31 @@ function rods.create_reactor(source, iteration)
         end
         rods.add_connector_to_reactor[connector.owner.type](connector, reactor)
         ::continue::
+    end
+    local fluid_circuits_success, reason = rods.connect_fluid_circuits(reactor)
+    if not fluid_circuits_success then
+        is_valid_reactor = false
+        iteration = rods.maximum_reactor_creation_iterations * 2
+        local conflicting = rods.find_conflicting_fluid_circuits(reactor.fluid_interfaces)
+        ---@param version "input"|"output"
+        local function do_print(version)
+            for name, collected in pairs(conflicting[version.."_by_circuit"]) do ---@diagnostic disable-line
+                ---@cast name string
+                ---@cast collected ReactorFluidInterface[]
+                ---@type string[]
+                local positions = {}
+                for _, interface in pairs(collected) do
+                    table.insert(positions, "[gps="..interface.position.x..","..interface.position.y.."]")
+                end
+                game.print({"nuclearcraft.found-conflicting-fluid-"..version, name, table.concat(positions, ", ")}, {skip = defines.print_skip.never})
+            end
+        end
+        if conflicting and conflicting.input_by_circuit then
+            do_print("input")
+        end
+        if conflicting and conflicting.output_by_circuit then
+            do_print("output")
+        end
     end
     if not is_valid_reactor then
         return rods.create_reactor(source, (iteration or 0) + 1)
@@ -2000,6 +2290,21 @@ end
 ---@return number
 local function distance(p1,p2)
     return math.sqrt((p1.x - p2.x)^2+(p1.y - p2.y)^2)
+end
+
+---@param channel SteamChannel
+function rods.update_steam_channel(channel)
+    if not channel.entity.valid then
+        return 
+    end
+    local input_amount = min((channel.entity.get_fluid(1) or {amount=0}).amount / channel.prototype.input_volume, 1)
+    local output_amount = min((channel.entity.get_fluid(2) or {amount=0}).amount / channel.prototype.output_volume, 1)
+    local total = input_amount + output_amount
+    if total == 0 then
+        channel.conversion = 0
+    else
+        channel.conversion = channel.max_conversion + (channel.min_conversion - channel.max_conversion) * (output_amount / total)
+    end
 end
 
 ---@param rod FuelRod
@@ -2293,6 +2598,27 @@ function rods.destroy_reactor(reactor)
             end
         end
         rods.set_reactor(rod, nil)
+    end
+    for _, steam_channel in pairs(reactor.steam_channels) do
+        clear_reactor_from(steam_channel)
+        if steam_channel.entity.valid then
+            steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.input_fluidbox_a)
+            steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.input_fluidbox_b)
+            steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.output_fluidbox_a)
+            steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.output_fluidbox_b)
+        end
+        steam_channel.input_parent = nil
+        steam_channel.output_parent = nil
+        if steam_channel.fluid_flasher then
+            steam_channel.fluid_flasher.destroy()
+            steam_channel.fluid_flasher = nil
+        end
+    end
+    for _, fluid_interface in pairs(reactor.fluid_interfaces) do
+        clear_reactor_from(fluid_interface)
+        fluid_interface.circuit_volume = fluid_interface.volume
+        fluid_interface.linked_channels = {}
+        fluid_interface.linked_channel_count = 0
     end
     for _, rod in pairs(reactor.fuel_rods) do
         clear_reactor_from(rod)

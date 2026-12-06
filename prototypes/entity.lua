@@ -6,7 +6,7 @@ local sounds = require("__base__.prototypes.entity.sounds")
 data:extend({
     {
         type = "constant-combinator",
-        name = "fuel-rod",
+        name = "cyr-fuel-rod",
         flags = {"placeable-neutral", "player-creation"},
         icons = {
             {
@@ -24,7 +24,7 @@ data:extend({
         open_sound = { filename = "__base__/sound/metallic-chest-open.ogg", volume=0.43 },
         close_sound = { filename = "__base__/sound/metallic-chest-close.ogg", volume = 0.43 },    
         map_color = {94,140,99},
-        minable = {result="fuel-rod",mining_time=0.5},
+        minable = {result="cyr-fuel-rod",mining_time=0.5},
         integration_patch = {
             north = {
                 filename = "__control-your-rods__/graphics/entity/fuel-rod.png",
@@ -54,7 +54,7 @@ data:extend({
     },
     {
         type = "constant-combinator",
-        name = "control-rod",
+        name = "cyr-control-rod",
         flags = {"placeable-neutral", "player-creation"},
         icons = {
             {
@@ -71,7 +71,7 @@ data:extend({
         collision_box = {{-0.4,-0.4},{0.4,0.4}},
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {255,255,40},
-        minable = {result="control-rod",mining_time=0.5},
+        minable = {result="cyr-control-rod",mining_time=0.5},
         integration_patch = {
             north = {
                 filename = "__control-your-rods__/graphics/entity/control-rod.png",
@@ -101,7 +101,7 @@ data:extend({
     },
     {
         type = "constant-combinator",
-        name = "moderating-control-rod",
+        name = "cyr-moderating-control-rod",
         flags = {"placeable-neutral", "player-creation"},
         icons = {
             {
@@ -117,7 +117,7 @@ data:extend({
         collision_box = {{-0.4,-0.4},{0.4,0.4}},
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {255,255,40},
-        minable = {result="moderating-control-rod",mining_time=0.5},
+        minable = {result="cyr-moderating-control-rod",mining_time=0.5},
         integration_patch = {
             north = {
                 filename = "__control-your-rods__/graphics/entity/moderating-control-rod.png",
@@ -147,14 +147,14 @@ data:extend({
     },
     {
         type = "simple-entity-with-owner",
-        name = "connector-rod",
+        name = "cyr-connector-rod",
         flags = {"placeable-neutral", "player-creation"},
         inventory_size = 1,
         max_health = 500,
         collision_box = {{-0.4,-0.4},{0.4,0.4}},
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {128,128,128},
-        minable = {result="connector-rod", mining_time=0.5},
+        minable = {result="cyr-connector-rod", mining_time=0.5},
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/base-rod.png",
@@ -171,7 +171,7 @@ data:extend({
     },
     {
         type = "simple-entity-with-owner",
-        name = "moderator-rod",
+        name = "cyr-moderator-rod",
         flags = {"placeable-neutral", "player-creation"},
         inventory_size = 1,
         localised_description = {"nuclearcraft.moderator-description", "80"},
@@ -179,7 +179,7 @@ data:extend({
         collision_box = {{-0.4,-0.4},{0.4,0.4}},
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {255,0,255},
-        minable = {result="moderator-rod", mining_time=0.5},
+        minable = {result="cyr-moderator-rod", mining_time=0.5},
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/purple.png",
@@ -196,14 +196,14 @@ data:extend({
     },
     {
         type = "simple-entity-with-owner",
-        name = "source-rod",
+        name = "cyr-source-rod",
         flags = {"placeable-neutral", "player-creation"},
         inventory_size = 1,
         max_health = 500,
         collision_box = {{-0.4,-0.4},{0.4,0.4}},
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {255,0,0},
-        minable = {result="source-rod", mining_time=0.5},
+        minable = {result="cyr-source-rod", mining_time=0.5},
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/red.png",
@@ -220,7 +220,7 @@ data:extend({
     },
     {
         type = "simple-entity-with-owner",
-        name = "reflector-rod",
+        name = "cyr-reflector-rod",
         flags = {"placeable-neutral", "player-creation"},
         inventory_size = 1,
         max_health = 500,
@@ -228,7 +228,7 @@ data:extend({
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {0,255,0},
         localised_description = {"nuclearcraft.reflector-description", "5", "2"},
-        minable = {result="reflector-rod", mining_time=0.5},
+        minable = {result="cyr-reflector-rod", mining_time=0.5},
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/lime.png",
@@ -245,7 +245,7 @@ data:extend({
     },
     {
         type = "simple-entity-with-owner",
-        name = "directional-reflector-rod",
+        name = "cyr-directional-reflector-rod",
         flags = {"placeable-neutral", "player-creation"},
         inventory_size = 1,
         max_health = 500,
@@ -253,7 +253,7 @@ data:extend({
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {0,255,0},
         localised_description = {"nuclearcraft.reflector-description", "5", "4"},
-        minable = {result="directional-reflector-rod", mining_time=0.5},
+        minable = {result="cyr-directional-reflector-rod", mining_time=0.5},
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/halfgreen.png",
@@ -290,7 +290,7 @@ data:extend({
     },
     {
         type = "container",
-        name = "reactor-interface",
+        name = "cyr-reactor-interface",
         flags = {"placeable-neutral", "player-creation"},
         inventory_size = 10,
         circuit_wire_max_distance = 16,
@@ -301,7 +301,7 @@ data:extend({
         map_color = {0,0,255},
         open_sound = { filename = "__base__/sound/metallic-chest-open.ogg", volume=0.43 },
         close_sound = { filename = "__base__/sound/metallic-chest-close.ogg", volume = 0.43 },    
-        minable = {result="reactor-interface", mining_time=0.5},
+        minable = {result="cyr-reactor-interface", mining_time=0.5},
         icons = {
             {
                 icon = "__control-your-rods__/graphics/icons/reactor-interface.png",
@@ -338,7 +338,7 @@ data:extend({
 data:extend({
     {
         type = "simple-entity",
-        name = "open-fuel-rod",
+        name = "cyr-open-fuel-rod",
         icon = "__control-your-rods__/graphics/entity/base-rod.png",
         flags = {},
         minable = {mining_time=5},
@@ -388,6 +388,180 @@ data:extend({
         collision_mask = {layers={}},
     },
 })
+local steam_channel_picture = {
+                structure = {
+                    layers = {
+                        {
+                            filename = "__control-your-rods__/graphics/entity/steam-channel.png",
+                            width = 64,
+                            height = 64,
+                            scale = 0.5,
+                        }
+                    }
+                }
+            }
+data:extend({
+    {
+        type = "boiler",
+        name = "cyr-steam-channel",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/white.png",
+            }
+        },
+        flags = {"placeable-neutral", "player-creation"},
+        minable = {mining_time = 0.5, result = "cyr-steam-channel"},
+        max_health = 250,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        map_color = {0,255,0},
+        localised_description = {"nuclearcraft.reflector-description", "5", "4"},
+        impact_category = "metal",
+        mode = "output-to-separate-pipe",
+        damaged_trigger_effect = hit_effects.entity(),
+        collision_mask = mask,
+        burning_cooldown = 30,
+        target_temperature = 500,
+        fluid_box =
+        {
+            volume = 200,
+            pipe_connections =
+            {
+                { connection_type = "linked", linked_connection_id = 1 },
+                { connection_type = "linked", linked_connection_id = 2 },
+            },
+            production_type = "input",
+            filter = "water"
+        },
+        output_fluid_box =
+        {
+            volume  = 200,
+            pipe_connections =
+            {
+                { connection_type = "linked", linked_connection_id = 3 },
+                { connection_type = "linked", linked_connection_id = 4 },
+            },
+            production_type = "output",
+            filter = "steam"
+        },
+        energy_consumption = "50MW",
+        energy_source =
+        {
+            type = "heat",
+            max_temperature = 2500,
+            specific_heat = "1MJ",
+            max_transfer = "2GW",
+            min_working_temperature = 500,
+            connections =
+            {
+                {
+                    position = {0, 0},
+                    direction = defines.direction.north
+                },
+                {
+                    position = {0, 0},
+                    direction = defines.direction.south
+                },
+                {
+                    position = {0, 0},
+                    direction = defines.direction.west
+                },
+                {
+                    position = {0, 0},
+                    direction = defines.direction.east
+                },
+            },
+        },
+        working_sound =
+        {
+            sound =
+            {
+                filename = "__base__/sound/heat-exchanger.ogg",
+                volume = 0.65,
+                modifiers = volume_multiplier("main-menu", 0.7),
+                audible_distance_modifier = 0.5,
+            },
+            fade_in_ticks = 4,
+            fade_out_ticks = 20
+        },
+        open_sound = sounds.steam_open,
+        close_sound = sounds.steam_close,
+        pictures = {
+            north = steam_channel_picture,
+            south = steam_channel_picture,
+            east = steam_channel_picture,
+            west = steam_channel_picture
+        }
+    },
+})
+data:extend({
+    {
+        type = "storage-tank",
+        name = "cyr-reactor-fluid-interface",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/reactor-fluid-interface.png"
+            }
+        },
+        flags = {"placeable-player", "player-creation"},
+        minable = {mining_time = 0.5, result = "cyr-reactor-fluid-interface"},
+        max_health = 500,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        fluid_box =
+        {
+        volume = 300,
+            pipe_covers = pipecoverspictures(),
+            pipe_connections =
+            {
+                { direction = defines.direction.north, position = {0, 0} },
+                { connection_type = "linked", linked_connection_id = 1 },
+            },
+        },
+        window_bounding_box = {{-0.125, 0.6875}, {0.1875, 1.1875}},
+        pictures =
+        {
+            picture =
+            {
+                north = {
+                    filename = "__control-your-rods__/graphics/entity/reactor-fluid-interface-north.png",
+                    width = 128,
+                    height = 128,
+                    scale = 0.5
+                },
+                south = {
+                    filename = "__control-your-rods__/graphics/entity/reactor-fluid-interface-south.png",
+                    width = 128,
+                    height = 128,
+                    scale = 0.5
+                },
+                east = {
+                    filename = "__control-your-rods__/graphics/entity/reactor-fluid-interface-east.png",
+                    width = 128,
+                    height = 128,
+                    scale = 0.5
+                },
+                west = {
+                    filename = "__control-your-rods__/graphics/entity/reactor-fluid-interface-west.png",
+                    width = 128,
+                    height = 128,
+                    scale = 0.5
+                },
+            },
+        },
+        flow_length_in_ticks = 360,
+        impact_category = "metal-large",
+        open_sound = sounds.metal_large_open,
+        close_sound = sounds.metal_large_close,
+        working_sound =
+        {
+            sound = {filename = "__base__/sound/storage-tank.ogg", volume = 0.6, audible_distance_modifier = 0.5},
+            match_volume_to_activity = true,
+            max_sounds_per_prototype = 3
+        },
+        default_fluid_temperature_signal = {type = "virtual", name = "signal-T"},
+    },
+})
 data:extend({
     {
         type = "corpse",
@@ -431,14 +605,16 @@ local function make_composite(thing)
     }
 end
 
-make_composite(data.raw["simple-entity-with-owner"]["connector-rod"])
-make_composite(data.raw["constant-combinator"]["fuel-rod"])
-make_composite(data.raw["constant-combinator"]["control-rod"])
-make_composite(data.raw["constant-combinator"]["moderating-control-rod"])
-make_composite(data.raw["simple-entity-with-owner"]["moderator-rod"])
-make_composite(data.raw["simple-entity-with-owner"]["source-rod"])
-make_composite(data.raw["simple-entity-with-owner"]["reflector-rod"])
-make_composite(data.raw["container"]["reactor-interface"])
+make_composite(data.raw["simple-entity-with-owner"]["cyr-connector-rod"])
+make_composite(data.raw["constant-combinator"]["cyr-fuel-rod"])
+make_composite(data.raw["constant-combinator"]["cyr-control-rod"])
+make_composite(data.raw["constant-combinator"]["cyr-moderating-control-rod"])
+make_composite(data.raw["simple-entity-with-owner"]["cyr-moderator-rod"])
+make_composite(data.raw["simple-entity-with-owner"]["cyr-source-rod"])
+make_composite(data.raw["simple-entity-with-owner"]["cyr-reflector-rod"])
+make_composite(data.raw["container"]["cyr-reactor-interface"])
+make_composite(data.raw["storage-tank"]["cyr-reactor-fluid-interface"])
+make_composite(data.raw["boiler"]["cyr-steam-channel"])
 
 data:extend({
     {

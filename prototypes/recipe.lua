@@ -17,16 +17,16 @@ data:extend({
     },
     {
         type = "recipe",
-        name = "connector-rod",
+        name = "cyr-connector-rod",
         enabled = false,
-        main_product = "connector-rod",
+        main_product = "cyr-connector-rod",
         ingredients = {
             {type="item", name="steel-plate", amount=25},
             {type="item", name="concrete", amount=50},
             {type="item", name="copper-plate", amount=25},
         },
         results = {
-            {type="item", name="connector-rod", amount=1}
+            {type="item", name="cyr-connector-rod", amount=1}
         }
     },
     {
@@ -88,9 +88,9 @@ data:extend({
     },
     {
         type = "recipe",
-        name = "fuel-rod",
+        name = "cyr-fuel-rod",
         enabled = false,
-        main_product = "fuel-rod",
+        main_product = "cyr-fuel-rod",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
@@ -98,14 +98,14 @@ data:extend({
             {type="item", name="advanced-circuit", amount=25},
         },
         results = {
-            {type="item", name="fuel-rod", amount=1}
+            {type="item", name="cyr-fuel-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "control-rod",
+        name = "cyr-control-rod",
         enabled = false,
-        main_product = "control-rod",
+        main_product = "cyr-control-rod",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
@@ -114,14 +114,14 @@ data:extend({
             {type="item", name="advanced-circuit", amount=25},
         },
         results = {
-            {type="item", name="control-rod", amount=1}
+            {type="item", name="cyr-control-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "moderator-rod",
+        name = "cyr-moderator-rod",
         enabled = false,
-        main_product = "moderator-rod",
+        main_product = "cyr-moderator-rod",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
@@ -129,28 +129,28 @@ data:extend({
             {type="item", name="coal", amount=100},
         },
         results = {
-            {type="item", name="moderator-rod", amount=1}
+            {type="item", name="cyr-moderator-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "moderating-control-rod",
+        name = "cyr-moderating-control-rod",
         enabled = false,
-        main_product = "moderating-control-rod",
+        main_product = "cyr-moderating-control-rod",
         ingredients = {
-            {type="item", name="moderator-rod", amount=1},
-            {type="item", name="control-rod", amount=1},
-            {type="item", name="connector-rod", amount=1},
+            {type="item", name="cyr-moderator-rod", amount=1},
+            {type="item", name="cyr-control-rod", amount=1},
+            {type="item", name="cyr-connector-rod", amount=1},
         },
         results = {
-            {type="item", name="moderating-control-rod", amount=1}
+            {type="item", name="cyr-moderating-control-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "reflector-rod",
+        name = "cyr-reflector-rod",
         enabled = false,
-        main_product = "reflector-rod",
+        main_product = "cyr-reflector-rod",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
@@ -159,33 +159,61 @@ data:extend({
             {type="item", name="copper-plate", amount=100},
         },
         results = {
-            {type="item", name="reflector-rod", amount=1}
+            {type="item", name="cyr-reflector-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "directional-reflector-rod",
+        name = "cyr-directional-reflector-rod",
         enabled = false,
-        main_product = "directional-reflector-rod",
+        main_product = "cyr-directional-reflector-rod",
         ingredients = {
-            {type="item", name="reflector-rod", amount=1},
+            {type="item", name="cyr-reflector-rod", amount=1},
         },
         results = {
-            {type="item", name="directional-reflector-rod", amount=1}
+            {type="item", name="cyr-directional-reflector-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "reactor-interface",
+        name = "cyr-reactor-interface",
         enabled = false,
-        main_product = "reactor-interface",
+        main_product = "cyr-reactor-interface",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
             {type="item", name="advanced-circuit", amount=100},
         },
         results = {
-            {type="item", name="reactor-interface", amount=1}
+            {type="item", name="cyr-reactor-interface", amount=1}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-reactor-fluid-interface",
+        enabled = false,
+        main_product = "cyr-reactor-fluid-interface",
+        ingredients = {
+            {type="item", name="steel-plate", amount=100},
+            {type="item", name="concrete", amount=100},
+            {type="item", name="advanced-circuit", amount=100},
+        },
+        results = {
+            {type="item", name="cyr-reactor-fluid-interface", amount=1}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-steam-channel",
+        enabled = false,
+        main_product = "cyr-steam-channel",
+        ingredients = {
+            {type="item", name="steel-plate", amount=100},
+            {type="item", name="concrete", amount=100},
+            {type="item", name="advanced-circuit", amount=100},
+        },
+        results = {
+            {type="item", name="cyr-steam-channel", amount=1}
         }
     },
     {

@@ -116,119 +116,145 @@ data.raw.item["steam-turbine"].order = "c-a"
 data:extend({
     {
         type = "item",
-        name = "fuel-rod",
+        name = "cyr-fuel-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/green.png",
             }
         },
-        place_result = "fuel-rod",
+        place_result = "cyr-fuel-rod",
         subgroup = "reactor-infrastructure",
         order = "b",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "control-rod",
+        name = "cyr-control-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/yellow.png",
             }
         },
-        place_result = "control-rod",
+        place_result = "cyr-control-rod",
         subgroup = "reactor-infrastructure",
         order = "c",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "moderating-control-rod",
+        name = "cyr-moderating-control-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/icons/cyr-regulating-moderator-icon.png",
             }
         },
-        place_result = "moderating-control-rod",
+        place_result = "cyr-moderating-control-rod",
         subgroup = "reactor-infrastructure",
         order = "d[b]",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "moderator-rod",
+        name = "cyr-moderator-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/purple.png",
             }
         },
-        place_result = "moderator-rod",
+        place_result = "cyr-moderator-rod",
         subgroup = "reactor-infrastructure",
         order = "d",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "connector-rod",
+        name = "cyr-connector-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/base-rod.png",
             }
         },
-        place_result = "connector-rod",
+        place_result = "cyr-connector-rod",
         subgroup = "reactor-infrastructure",
         order = "g",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "source-rod",
+        name = "cyr-source-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/red.png",
             }
         },
-        place_result = "source-rod",
+        place_result = "cyr-source-rod",
         subgroup = "reactor-infrastructure",
         order = "e",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "reflector-rod",
+        name = "cyr-reflector-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/lime.png",
             }
         },
-        place_result = "reflector-rod",
+        place_result = "cyr-reflector-rod",
         subgroup = "reactor-infrastructure",
         order = "f",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "directional-reflector-rod",
+        name = "cyr-directional-reflector-rod",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/entity/halfgreen.png",
             }
         },
-        place_result = "directional-reflector-rod",
+        place_result = "cyr-directional-reflector-rod",
         subgroup = "reactor-infrastructure",
         order = "f-b",
         stack_size = 50,
     },
     {
         type = "item",
-        name = "reactor-interface",
+        name = "cyr-steam-channel",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/white.png",
+            }
+        },
+        place_result = "cyr-steam-channel",
+        subgroup = "reactor-infrastructure",
+        order = "g",
+        stack_size = 50,
+    },
+    {
+        type = "item",
+        name = "cyr-reactor-interface",
         icons = {
             {
                 icon = "__control-your-rods__/graphics/icons/reactor-interface.png",
             }
         },
-        place_result = "reactor-interface",
+        place_result = "cyr-reactor-interface",
         subgroup = "reactor-infrastructure",
         order = "a",
+        stack_size = 50,
+    },
+    {
+        type = "item",
+        name = "cyr-reactor-fluid-interface",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/reactor-fluid-interface.png",
+            }
+        },
+        place_result = "cyr-reactor-fluid-interface",
+        subgroup = "reactor-infrastructure",
+        order = "a-b",
         stack_size = 50,
     },
     {

@@ -8,8 +8,8 @@ return {
 ---@field maximum_cross_section_modifier number
     ---@type table<string, FuelRodPrototype>
     fuel_rods = {
-        ["fuel-rod"] = {
-            name = "fuel-rod",
+        ["cyr-fuel-rod"] = {
+            name = "cyr-fuel-rod",
             slow_cross_section = 0.5,
             fast_cross_section = 0.5,
             affectable_distance = 10,
@@ -27,16 +27,16 @@ return {
 ---@field maximum_relative_absorption number
     ---@type table<string, ControlRodPrototype>
     control_rods = {
-        ["control-rod"] = {
-            name = "control-rod",
+        ["cyr-control-rod"] = {
+            name = "cyr-control-rod",
             minimum_absorption = 0,
             maximum_absorption = 50,
             minimum_relative_absorption = 0,
             maximum_relative_absorption = 5,
             moderation = 0,
         },
-        ["moderating-control-rod"] = {
-            name = "moderating-control-rod",
+        ["cyr-moderating-control-rod"] = {
+            name = "cyr-moderating-control-rod",
             minimum_absorption = 0,
             maximum_absorption = 15,
             minimum_relative_absorption = 0,
@@ -45,8 +45,8 @@ return {
         },
     },
     moderator_rods = {
-        ["moderator-rod"] = {
-            name = "moderator-rod",
+        ["cyr-moderator-rod"] = {
+            name = "cyr-moderator-rod",
             conversion = 0.8,
         }
     },
@@ -59,15 +59,15 @@ return {
 ---@field angle int?
     ---@type table<string, ReflectorRodPrototype>
     reflector_rods = {
-        ["reflector-rod"] = {
-            name = "reflector-rod",
+        ["cyr-reflector-rod"] = {
+            name = "cyr-reflector-rod",
             reflection_distance = 5,
             bounce_limit = 2,
             directional = true,
             scattering = 0.9,
         },
-        ["directional-reflector-rod"] = {
-            name = "directional-reflector-rod",
+        ["cyr-directional-reflector-rod"] = {
+            name = "cyr-directional-reflector-rod",
             reflection_distance = 5,
             bounce_limit = 4,
             scattering = 0.9,
@@ -75,9 +75,33 @@ return {
             angle = 90,
         }
     },
+---@class (exact) SteamChannelPrototype
+---@field name string
+---@field input_fluidbox_a integer
+---@field input_fluidbox_b integer
+---@field output_fluidbox_a integer
+---@field output_fluidbox_b integer
+---@field input_volume number
+---@field output_volume number
+---@field max_moderation number
+---@field min_moderation number
+    ---@type table<string, SteamChannelPrototype>
+    steam_channels = {
+        ["cyr-steam-channel"] = {
+            name = "steam-channel",
+            input_fluidbox_a = 1,
+            input_fluidbox_b = 2,
+            output_fluidbox_a = 3,
+            output_fluidbox_b = 4,
+            input_volume = 200,
+            output_volume = 200,
+            max_moderation = 0.8,
+            min_moderation = 0.4,
+        }
+    },
     source_rods = {
-        ["source-rod"] = {
-            name = "source-rod",
+        ["cyr-source-rod"] = {
+            name = "cyr-source-rod",
             efficiency_penalty = 0.5,
             slow_flux = 5,
             fast_flux = 5,

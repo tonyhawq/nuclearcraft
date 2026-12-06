@@ -204,6 +204,14 @@ function TOMP(...)
     error("TOMP called with an unexpected number of arguments: "..tostring(argc)..", expected 1 or 2 arguments.")
 end
 
+---@param tbl table
+function TABLE_EMPTY(tbl)
+    if type(tbl) ~= "table" then
+        error("TABLE_EMPTY called with a value that was not a table, was "..type(tbl)) 
+    end
+    return next(tbl) == nil
+end
+
 ---@param a SimplePos
 ---@param b SimplePos
 ---@return Vec2

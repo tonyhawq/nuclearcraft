@@ -49,9 +49,9 @@ data.raw["generator"]["kr-advanced-steam-turbine"].maximum_temperature = 1500
 data:extend({
     {
         type = "recipe",
-        name = "fuel-rod",
+        name = "cyr-fuel-rod",
         enabled = false,
-        main_product = "fuel-rod",
+        main_product = "cyr-fuel-rod",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
@@ -59,14 +59,14 @@ data:extend({
             {type="item", name="advanced-circuit", amount=25},
         },
         results = {
-            {type="item", name="fuel-rod", amount=1}
+            {type="item", name="cyr-fuel-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "control-rod",
+        name = "cyr-control-rod",
         enabled = false,
-        main_product = "control-rod",
+        main_product = "cyr-control-rod",
         ingredients = {
             {type="item", name="kr-rare-metals", amount=100},
             {type="item", name="concrete", amount=100},
@@ -75,14 +75,14 @@ data:extend({
             {type="item", name="advanced-circuit", amount=25},
         },
         results = {
-            {type="item", name="control-rod", amount=1}
+            {type="item", name="cyr-control-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "moderator-rod",
+        name = "cyr-moderator-rod",
         enabled = false,
-        main_product = "moderator-rod",
+        main_product = "cyr-moderator-rod",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
@@ -90,14 +90,14 @@ data:extend({
             {type="item", name="kr-coke", amount=100},
         },
         results = {
-            {type="item", name="moderator-rod", amount=1}
+            {type="item", name="cyr-moderator-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "reflector-rod",
+        name = "cyr-reflector-rod",
         enabled = false,
-        main_product = "reflector-rod",
+        main_product = "cyr-reflector-rod",
         ingredients = {
             {type="item", name="kr-silicon", amount=100},
             {type="item", name="concrete", amount=100},
@@ -105,14 +105,14 @@ data:extend({
             {type="item", name="copper-plate", amount=100},
         },
         results = {
-            {type="item", name="reflector-rod", amount=1}
+            {type="item", name="cyr-reflector-rod", amount=1}
         }
     },
     {
         type = "recipe",
-        name = "reactor-interface",
+        name = "cyr-reactor-interface",
         enabled = false,
-        main_product = "reactor-interface",
+        main_product = "cyr-reactor-interface",
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
@@ -120,7 +120,7 @@ data:extend({
             {type="item", name="advanced-circuit", amount=100},
         },
         results = {
-            {type="item", name="reactor-interface", amount=1}
+            {type="item", name="cyr-reactor-interface", amount=1}
         }
     },
     {

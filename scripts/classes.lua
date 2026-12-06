@@ -69,7 +69,7 @@
 
 ---@class (exact) Connector
 ---@field entity LuaEntity
----@field owner ControlRod|FuelRod|Interface|Source|Reflector|Moderator|ConnectorRod
+---@field owner ControlRod|FuelRod|Interface|Source|Reflector|Moderator|ConnectorRod|SteamChannel|ReactorFluidInterface
 
 ---@class (exact) Affector
 ---@field control_rods table<int, ControlRod>
@@ -129,6 +129,30 @@
 ---@field spec SoundSpec
 ---@field position MapPosition
 ---@field end_tick number
+
+---@class (exact) ReactorFluidInterface: ReactorOwnedObject
+---@field type "fluid_interface"
+---@field fluid_circuit_id string?
+---@field linked_channels table<int, SteamChannel>
+---@field linked_channel_count int
+---@field mode "input"|"output"|"none"
+---@field connector LuaEntity
+---@field circuit_volume number
+---@field volume number
+
+---@class (exact) SteamChannel: ReactorOwnedObject
+---@field type "steam_channel"
+---@field fluid_circuit_id string?
+---@field input_parent ReactorFluidInterface?
+---@field output_parent ReactorFluidInterface?
+---@field connector LuaEntity
+---@field conversion number
+---@field prototype SteamChannelPrototype
+---@field in_volume number
+---@field out_volume number
+---@field max_conversion number
+---@field min_conversion number
+---@field fluid_flasher LuaRenderObject?
 
 ---@class (exact) FuelRod: ReactorOwnedObject
 ---@field updated_at integer
@@ -299,6 +323,8 @@
 ---@field max_extraction_percetange number
 
 ---@class (exact) Reactor
+---@field fluid_interfaces table<int, ReactorFluidInterface>
+---@field steam_channels table<int, SteamChannel>
 ---@field next_hid int
 ---@field opening_state ReactorOpeningState?
 ---@field fission_paused boolean?
@@ -540,3 +566,5 @@
 ---@field ownedobject_by_unit_number table<int, ReactorOwnedObject>
 ---@field parents_to_kill table<int, LuaEntity>
 ---@field shortcut_actions table<uint, EnableShortcutAction|DisableShortcutAction>?
+---@field steam_channels table<int, SteamChannel>
+---@field fluid_interfaces table<int, ReactorFluidInterface>

@@ -92,15 +92,15 @@ explorer.reflector_structure = {
         }
     end,
     entities = {
-        {"fuel-rod", {-1, -3}},
-        {"connector-rod", {0, -3}},
-        {"reflector-rod", {1, -3}},
+        {"cyr-fuel-rod", {-1, -3}},
+        {"cyr-connector-rod", {0, -3}},
+        {"cyr-reflector-rod", {1, -3}},
 
-        {"fuel-rod", {-1, 3}},
-        {"connector-rod", {0, 3}},
-        {"directional-reflector-rod", {1, 3}},
-        {"connector-rod", {1, 2}},
-        {"fuel-rod", {1, 1}},
+        {"cyr-fuel-rod", {-1, 3}},
+        {"cyr-connector-rod", {0, 3}},
+        {"cyr-directional-reflector-rod", {1, 3}},
+        {"cyr-connector-rod", {1, 2}},
+        {"cyr-fuel-rod", {1, 1}},
     }
 }
 
@@ -117,55 +117,55 @@ explorer.reactor_structure = {
         end
     end,
     entities = {
-        {"moderator-rod", {-1, -3}},
-        {"fuel-rod", {-2, -3}},
-        {"moderator-rod", {1, -3}},
-        {"control-rod", {0, -3}},
-        {"fuel-rod", {0, -4}},
-        {"fuel-rod", {2, -3}},
-        {"moderator-rod", {-3, -1}},
-        {"fuel-rod", {-3, -2}},
-        {"control-rod", {-1, -2}},
-        {"control-rod", {-2, -1}},
-        {"fuel-rod", {-1, -1}},
-        {"control-rod", {-2, -2}},
-        {"control-rod", {1, -2}},
-        {"fuel-rod", {1, -1}},
-        {"moderator-rod", {0, -1}},
-        {"fuel-rod", {0, -2}},
-        {"control-rod", {2, -1}},
-        {"moderator-rod", {3, -1}},
-        {"control-rod", {2, -2}},
-        {"fuel-rod", {3, -2}},
-        {"moderator-rod", {-3, 1}},
-        {"control-rod", {-3, 0}},
-        {"fuel-rod", {-4, 0}},
-        {"control-rod", {-2, 1}},
-        {"fuel-rod", {-1, 1}},
-        {"moderator-rod", {-1, 0}},
-        {"fuel-rod", {-2, 0}},
-        {"fuel-rod", {1, 1}},
-        {"moderator-rod", {1, 0}},
-        {"moderator-rod", {0, 1}},
-        {"fuel-rod", {0, 0}},
-        {"control-rod", {2, 1}},
-        {"moderator-rod", {3, 1}},
-        {"control-rod", {3, 0}},
-        {"fuel-rod", {2, 0}},
-        {"fuel-rod", {4, 0}},
-        {"fuel-rod", {-3, 2}},
-        {"control-rod", {-1, 2}},
-        {"moderator-rod", {-1, 3}},
-        {"control-rod", {-2, 2}},
-        {"fuel-rod", {-2, 3}},
-        {"control-rod", {1, 2}},
-        {"moderator-rod", {1, 3}},
-        {"control-rod", {0, 3}},
-        {"fuel-rod", {0, 2}},
-        {"control-rod", {2, 2}},
-        {"fuel-rod", {3, 2}},
-        {"fuel-rod", {2, 3}},
-        {"fuel-rod", {0, 4}},
+        {"cyr-moderator-rod", {-1, -3}},
+        {"cyr-fuel-rod", {-2, -3}},
+        {"cyr-moderator-rod", {1, -3}},
+        {"cyr-control-rod", {0, -3}},
+        {"cyr-fuel-rod", {0, -4}},
+        {"cyr-fuel-rod", {2, -3}},
+        {"cyr-moderator-rod", {-3, -1}},
+        {"cyr-fuel-rod", {-3, -2}},
+        {"cyr-control-rod", {-1, -2}},
+        {"cyr-control-rod", {-2, -1}},
+        {"cyr-fuel-rod", {-1, -1}},
+        {"cyr-control-rod", {-2, -2}},
+        {"cyr-control-rod", {1, -2}},
+        {"cyr-fuel-rod", {1, -1}},
+        {"cyr-moderator-rod", {0, -1}},
+        {"cyr-fuel-rod", {0, -2}},
+        {"cyr-control-rod", {2, -1}},
+        {"cyr-moderator-rod", {3, -1}},
+        {"cyr-control-rod", {2, -2}},
+        {"cyr-fuel-rod", {3, -2}},
+        {"cyr-moderator-rod", {-3, 1}},
+        {"cyr-control-rod", {-3, 0}},
+        {"cyr-fuel-rod", {-4, 0}},
+        {"cyr-control-rod", {-2, 1}},
+        {"cyr-fuel-rod", {-1, 1}},
+        {"cyr-moderator-rod", {-1, 0}},
+        {"cyr-fuel-rod", {-2, 0}},
+        {"cyr-fuel-rod", {1, 1}},
+        {"cyr-moderator-rod", {1, 0}},
+        {"cyr-moderator-rod", {0, 1}},
+        {"cyr-fuel-rod", {0, 0}},
+        {"cyr-control-rod", {2, 1}},
+        {"cyr-moderator-rod", {3, 1}},
+        {"cyr-control-rod", {3, 0}},
+        {"cyr-fuel-rod", {2, 0}},
+        {"cyr-fuel-rod", {4, 0}},
+        {"cyr-fuel-rod", {-3, 2}},
+        {"cyr-control-rod", {-1, 2}},
+        {"cyr-moderator-rod", {-1, 3}},
+        {"cyr-control-rod", {-2, 2}},
+        {"cyr-fuel-rod", {-2, 3}},
+        {"cyr-control-rod", {1, 2}},
+        {"cyr-moderator-rod", {1, 3}},
+        {"cyr-control-rod", {0, 3}},
+        {"cyr-fuel-rod", {0, 2}},
+        {"cyr-control-rod", {2, 2}},
+        {"cyr-fuel-rod", {3, 2}},
+        {"cyr-fuel-rod", {2, 3}},
+        {"cyr-fuel-rod", {0, 4}},
     }
 }
 
@@ -903,10 +903,10 @@ function explorer.fuel_rod_tab(root)
         type = "camera",
         name = "fuel_rod_camera",
         surface_index = storage.camera_surface_index,
-        position = Cameras.get_or_create("fuel-rod").position,
-        zoom = Cameras.get_or_create("fuel-rod").zoom,
+        position = Cameras.get_or_create("cyr-fuel-rod").position,
+        zoom = Cameras.get_or_create("cyr-fuel-rod").zoom,
      --[[@as LuaGuiElement.add_param.base]]})
-    disable_flash_on(Cameras.get_or_create("fuel-rod").entity)
+    disable_flash_on(Cameras.get_or_create("cyr-fuel-rod").entity)
     local footer_flow = explorer.create_footer_flow(root)
 
     footer_flow.add{
@@ -993,10 +993,10 @@ function explorer.control_rod_tab(root)
         type = "camera",
         name = "control_rod_camera",
         surface_index = storage.camera_surface_index,
-        position = Cameras.get_or_create("control-rod").position,
-        zoom = Cameras.get_or_create("control-rod").zoom,
+        position = Cameras.get_or_create("cyr-control-rod").position,
+        zoom = Cameras.get_or_create("cyr-control-rod").zoom,
     } --[[@as LuaGuiElement.add_param.base]])
-    disable_flash_on(Cameras.get_or_create("control-rod").entity)
+    disable_flash_on(Cameras.get_or_create("cyr-control-rod").entity)
     local footer_flow = explorer.create_footer_flow(root)
     footer_flow.add{
         type = "label",
@@ -1063,10 +1063,10 @@ function explorer.moderator_tab(root)
         type = "camera",
         name = "moderator_rod_camera",
         surface_index = storage.camera_surface_index,
-        position = Cameras.get_or_create("moderator-rod").position,
-        zoom = Cameras.get_or_create("moderator-rod").zoom,
+        position = Cameras.get_or_create("cyr-moderator-rod").position,
+        zoom = Cameras.get_or_create("cyr-moderator-rod").zoom,
     } --[[@as LuaGuiElement.add_param.base]]
-    disable_flash_on(Cameras.get_or_create("moderator-rod").entity)
+    disable_flash_on(Cameras.get_or_create("cyr-moderator-rod").entity)
     camera.style.horizontally_stretchable = true
     camera.style.vertically_stretchable = true
     camera.style.natural_height = explorer.camera_natural_height
@@ -1318,10 +1318,10 @@ function explorer.interface_tab(root)
         type = "camera",
         name = "interface_camera",
         surface_index = storage.camera_surface_index,
-        position = Cameras.get_or_create("reactor-interface").position,
-        zoom = Cameras.get_or_create("reactor-interface").zoom,
+        position = Cameras.get_or_create("cyr-reactor-interface").position,
+        zoom = Cameras.get_or_create("cyr-reactor-interface").zoom,
     } --[[@as LuaGuiElement.add_param.base]]
-    disable_flash_on(Cameras.get_or_create("reactor-interface").entity)
+    disable_flash_on(Cameras.get_or_create("cyr-reactor-interface").entity)
     camera.style.horizontally_stretchable = true
     camera.style.vertically_stretchable = true
     camera.style.natural_height = explorer.camera_natural_height

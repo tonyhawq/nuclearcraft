@@ -19,6 +19,7 @@ Rods = require("__control-your-rods__.scripts.rods")
 InterfaceGUI = require("__control-your-rods__.scripts.interface-gui")
 RodGUI = require("__control-your-rods__.scripts.rod-gui")
 ControlRodGUI = require("__control-your-rods__.scripts.control-rod-gui")
+FluidPortGUI = require("__control-your-rods__.scripts.fluid-interface-gui")
 Remnants = require("__control-your-rods__.scripts.remnants")
 Cooling = require("__control-your-rods__.scripts.cooling-towers")
 Cameras = require("__control-your-rods__.scripts.camera-surface")
@@ -76,6 +77,7 @@ script.on_nth_tick(15, function (_)
     for _, player in pairs(game.connected_players) do
         InterfaceGUI.update(player)
         ControlRodGUI.update(player)
+        FluidPortGUI.update(player)
     end
     if storage.shortcut_actions then
         for _, action in pairs(storage.shortcut_actions) do
@@ -142,6 +144,10 @@ local function update_reactor_rods(reactor)
     end
     if reactor.need_waste > 0 and next(reactor.outputs) then
         Rods.get_available_dumps(reactor)
+    end
+    local steam_channels = reactor.steam_channels
+    for _, steam_channel in pairs(steam_channels) do
+        Rods.update_steam_channel(steam_channel)
     end
 end
 
@@ -307,6 +313,7 @@ script.on_event(defines.events.on_gui_opened, function(event)
     local entity = event.entity --[[@as LuaEntity]]
     InterfaceGUI.open(player, entity)
     RodGUI.open(player, entity)
+    FluidPortGUI.open(player, entity)
     ControlRodGUI.open(player, entity)
 end)
 
@@ -317,6 +324,7 @@ end)
 
 script.on_event(defines.events.on_gui_selection_state_changed, function(event)
     Explorer.on_gui_selection_state_changed(event.element)
+    FluidPortGUI.on_gui_selection_state_changed(event, game.get_player(event.player_index) --[[@as LuaPlayer]])
 end)
 
 script.on_event(defines.events.on_gui_closed, function(event)
@@ -324,6 +332,7 @@ script.on_event(defines.events.on_gui_closed, function(event)
     InterfaceGUI.close(player)
     RodGUI.on_close(event, player)
     ControlRodGUI.on_close(event, player)
+    FluidPortGUI.on_close(event, player)
     Explorer.on_close(event, player)
 end)
 
@@ -331,6 +340,7 @@ script.on_event(defines.events.on_gui_switch_state_changed, function(event)
     local player = game.get_player(event.player_index) --[[@as LuaPlayer]]
     InterfaceGUI.on_gui_switch_state_changed(event, player)
     RodGUI.on_gui_switch_state_changed(event, player)
+    FluidPortGUI.on_gui_switch_state_changed(event, player)
 end)
 
 script.on_event(defines.events.on_player_mined_entity, function (event)
@@ -348,6 +358,7 @@ script.on_event(defines.events.on_gui_click, function(event)
     RodGUI.player_clicked_gui(event, player)
     ControlRodGUI.player_clicked_gui(event, player)
     Explorer.player_clicked_gui(event, player)
+    FluidPortGUI.player_clicked_gui(event, player)
 end)
 
 script.on_event(defines.events.on_gui_elem_changed, function(event)
