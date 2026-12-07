@@ -77,6 +77,7 @@ return {
     },
 ---@class (exact) SteamChannelPrototype
 ---@field name string
+---@field range number
 ---@field input_fluidbox_a integer
 ---@field input_fluidbox_b integer
 ---@field output_fluidbox_a integer
@@ -93,6 +94,7 @@ return {
             input_fluidbox_b = 2,
             output_fluidbox_a = 3,
             output_fluidbox_b = 4,
+            range = 3, -- one fuel rod must be within this range
             input_volume = 200,
             output_volume = 200,
             max_moderation = 0.8,

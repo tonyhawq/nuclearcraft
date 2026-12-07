@@ -484,7 +484,7 @@ function rods.on_steam_channel_built(entity, tags)
         type = "steam_channel",
         connector = connector,
         entity = entity,
-        fluid_circuit_id = "A",
+        fluid_circuit_id = nil,
         conversion = 0,
         id = id,
         position = TOVEC2(entity.position),
@@ -494,6 +494,7 @@ function rods.on_steam_channel_built(entity, tags)
         max_conversion = prototype.max_moderation,
         min_conversion = prototype.min_moderation
     }
+    entity.disabled_by_script = true
     rods.set_reactor(channel, nil)
     storage.steam_channels[id] = channel
     rods.create_connector(connector, channel)
@@ -889,6 +890,7 @@ function rods.on_destroyed(event)
         storage.interfaces[id] = nil
     elseif storage.steam_channels[id] then
         local channel = storage.steam_channels[id]
+        SteamChannelGUI.on_object_destroyed(channel)
         rods.on_obj_destroyed(channel)
         if channel.connector and channel.connector.valid then
             channel.connector.destroy()
@@ -1883,6 +1885,31 @@ function rods.set_fluid_flasher(interface, mode)
     }
 end
 
+---@param channel SteamChannel
+---@param mode "on"|"off"
+function rods.set_cold_flasher(channel, mode)
+    if channel.cold_flasher then
+        channel.cold_flasher.destroy()
+        channel.cold_flasher = nil 
+    end
+    if not channel.entity.valid then
+        return
+    end
+    if mode ~= "on" then
+        return
+    end
+    channel.cold_flasher = rendering.draw_sprite{
+        x_scale = 0.3,
+        y_scale = 0.3,
+        sprite = "utility/frozen_icon",
+        surface = channel.entity.surface,
+        target = channel.entity.position,
+        blink_interval = 45,
+        render_layer = "entity-info-icon-above",
+        only_in_alt_mode = true
+    }
+end
+
 ---@class (exact) UsedCircuitInterfaces
 ---@field input ReactorFluidInterface?
 ---@field output ReactorFluidInterface?
@@ -2137,6 +2164,20 @@ function rods.create_reactor(source, iteration)
         end
     end
     rods.create_affectors(reactor)
+    for _, steam_channel in pairs(reactor.steam_channels) do
+        local in_range = false
+        for _, fuel_rod in pairs(reactor.fuel_rods) do
+            if VEC2DISTANCE(fuel_rod.position, steam_channel.position) <= steam_channel.prototype.range then
+                in_range = true
+                break
+            end
+        end
+        if in_range then
+            steam_channel.entity.disabled_by_script = false
+        else
+            rods.set_cold_flasher(steam_channel, "on")
+        end
+    end
     storage.reactors[reactor.id] = reactor
     rods.set_reactor_update_rate(reactor, reactor.update_rate --[[@as integer]])
     if reactor.opening_state then
@@ -2642,13 +2683,16 @@ function rods.destroy_reactor(reactor)
             steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.input_fluidbox_b)
             steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.output_fluidbox_a)
             steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.output_fluidbox_b)
+            steam_channel.entity.disabled_by_script = true
         end
+        steam_channel.conversion = 0
         steam_channel.input_parent = nil
         steam_channel.output_parent = nil
         if steam_channel.fluid_flasher then
             steam_channel.fluid_flasher.destroy()
             steam_channel.fluid_flasher = nil
         end
+        rods.set_cold_flasher(steam_channel, "off")
     end
     for _, fluid_interface in pairs(reactor.fluid_interfaces) do
         clear_reactor_from(fluid_interface)

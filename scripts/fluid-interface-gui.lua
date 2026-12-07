@@ -13,7 +13,7 @@ fluid_port_gui.circuit_options = {
 }
 ---@param val string?
 ---@return int?
-local function fluid_circuit_id_to_choice_index(val)
+function fluid_port_gui.fluid_circuit_id_to_choice_index(val)
     if not val then return nil end
     if val == "A" then
         return 2
@@ -45,7 +45,7 @@ function fluid_port_gui.on_object_destroyed(port)
         if not gui.tags.id then
             goto continue 
         end
-        if storage.rods[gui.tags.id] == port then
+        if storage.fluid_interfaces[gui.tags.id] == port then
             fluid_port_gui.close(player) 
         end
         ::continue::
@@ -257,13 +257,13 @@ function fluid_port_gui.open(player, entity)
         dropdown.selected_index = 1
     else
         dropdown.items = fluid_port_gui.circuit_options
-        dropdown.selected_index = fluid_circuit_id_to_choice_index(interface.fluid_circuit_id) or 1
+        dropdown.selected_index = fluid_port_gui.fluid_circuit_id_to_choice_index(interface.fluid_circuit_id) or 1
     end
     fluid_port_gui.update(player)
 end
 
 ---@param c Color
-local function is_color_dark(c)
+function fluid_port_gui.is_color_dark(c)
     local r, g, b = c.r or c[1] or 0, c.g or c[2] or 0, c.b or c[3] or 0
     if r > 1 or g > 1 or b > 1 then r, g, b = r / 255, g / 255, b / 255 end
     -- perceived luminance (Rec. 709)
@@ -274,13 +274,13 @@ end
 ---@param fluid LuaFluidPrototype?
 ---@param amount number
 ---@param max_amount number
-local function set_fluid_progressbar(bar, fluid, amount, max_amount)
+function fluid_port_gui.set_fluid_progressbar(bar, fluid, amount, max_amount)
     if not fluid then
         bar.value = 0
         bar.tooltip = {"nuclearcraft.fluid-empty"}
         return 
     end
-    if is_color_dark(fluid.base_color) then
+    if fluid_port_gui.is_color_dark(fluid.base_color) then
         bar.style = "cyr_volume_progressbar_light_text"
     else
         bar.style = "cyr_volume_progressbar_dark_text"
@@ -295,7 +295,7 @@ end
 ---@param channel SteamChannel
 ---@param interface ReactorFluidInterface
 ---@return Fluid?
-local function get_channel_fluid(channel, interface)
+function fluid_port_gui.get_channel_fluid(channel, interface)
     if not channel.entity.valid then
         return
     end
@@ -326,7 +326,7 @@ function fluid_port_gui.update(player)
     if interface.reactor then
         if interface.fluid_circuit_id then
             if interface.fluid_flasher then
-                status.status_led.sprite = "utility.status_not_working"
+                status.status_led.sprite = "utility.status_yellow"
                 status.status_label.caption = {"nuclearcraft.status-conflicting-fluid-circuit"}
                 status.status_label.tooltip = {"nuclearcraft.tooltip-conflicting-fluid-circuit"}
             elseif interface.linked_channel_count > 0 then
@@ -334,12 +334,12 @@ function fluid_port_gui.update(player)
                 status.status_label.caption = {"nuclearcraft.working"}
                 status.status_label.tooltip = {"nuclearcraft.tooltip-x-linked-channels", interface.linked_channel_count}
             else
-                status.status_led.sprite = "utility.status_not_working"
+                status.status_led.sprite = "utility.status_yellow"
                 status.status_label.caption = {"nuclearcraft.status-no-linked-channels"}
                 status.status_label.tooltip = {"nuclearcraft.tooltip-no-linked-channels"}
             end
         else
-            status.status_led.sprite = "utility.status_not_working"
+            status.status_led.sprite = "utility.status_yellow"
             status.status_label.caption = {"nuclearcraft.status-no-fluid-circuit"}
             status.status_label.tooltip = {"nuclearcraft.tooltip-no-linked-circuit-id"}
         end
@@ -378,27 +378,27 @@ function fluid_port_gui.update(player)
     local fluid = interface.entity.get_fluid(1)
     if fluid then
         local fluid_prototype = prototypes.fluid[fluid.name]
-        set_fluid_progressbar(root.flow.frame.this_volume_flow.this_volume, fluid_prototype, fluid.amount, interface.volume)
-        root.flow.frame.this_volume_flow.fluid_interface_flush_this_volume.enabled = true    
+        fluid_port_gui.set_fluid_progressbar(root.flow.frame.this_volume_flow.this_volume, fluid_prototype, fluid.amount, interface.volume)
+        root.flow.frame.this_volume_flow.fluid_interface_flush_this_volume.enabled = true
         if TABLE_EMPTY(interface.linked_channels) then
-            set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, nil, 0,0)
+            fluid_port_gui.set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, nil, 0,0)
             root.flow.frame.circuit_volume_flow.fluid_interface_flush_circuit_volume.enabled = false
         else
             root.flow.frame.circuit_volume_flow.fluid_interface_flush_circuit_volume.enabled = true
             local collected_fluid = fluid.amount
             for _, channel in pairs(interface.linked_channels) do
-                local other_fluid = get_channel_fluid(channel, interface)
+                local other_fluid = fluid_port_gui.get_channel_fluid(channel, interface)
                 if other_fluid and other_fluid.name == fluid.name then
                     collected_fluid = collected_fluid + other_fluid.amount 
                 end
             end
-            set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, fluid_prototype, collected_fluid, interface.circuit_volume)
+            fluid_port_gui.set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, fluid_prototype, collected_fluid, interface.circuit_volume)
         end
     else
         root.flow.frame.this_volume_flow.fluid_interface_flush_this_volume.enabled = false
         root.flow.frame.circuit_volume_flow.fluid_interface_flush_circuit_volume.enabled = false
-        set_fluid_progressbar(root.flow.frame.this_volume_flow.this_volume, nil, 0, 0)
-        set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, nil, 0, 0)
+        fluid_port_gui.set_fluid_progressbar(root.flow.frame.this_volume_flow.this_volume, nil, 0, 0)
+        fluid_port_gui.set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, nil, 0, 0)
     end
 end
 
@@ -465,7 +465,7 @@ function fluid_port_gui.on_gui_switch_state_changed(event, player)
             dropdown.selected_index = 1
         else
             dropdown.items = fluid_port_gui.circuit_options
-            dropdown.selected_index = fluid_circuit_id_to_choice_index(interface.fluid_circuit_id) or 1
+            dropdown.selected_index = fluid_port_gui.fluid_circuit_id_to_choice_index(interface.fluid_circuit_id) or 1
         end
         fluid_port_gui.update(player)
     end

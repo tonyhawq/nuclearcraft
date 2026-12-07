@@ -147,6 +147,7 @@
 
 ---@class (exact) SteamChannel: ReactorOwnedObject
 ---@field type "steam_channel"
+---@field cold_flasher LuaRenderObject?
 ---@field fluid_circuit_id string?
 ---@field input_parent ReactorFluidInterface?
 ---@field output_parent ReactorFluidInterface?
