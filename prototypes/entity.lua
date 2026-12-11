@@ -400,6 +400,18 @@ local steam_channel_picture = {
                     }
                 }
             }
+local salt_channel_picture = {
+    structure = {
+        layers = {
+            {
+                filename = "__control-your-rods__/graphics/entity/salt-channel.png",
+                width = 64,
+                height = 64,
+                scale = 0.5
+            }
+        }
+    }
+}
 data:extend({
     {
         type = "boiler",
@@ -415,7 +427,7 @@ data:extend({
         collision_box = {{-0.4,-0.4},{0.4,0.4}},
         selection_box = {{-0.5,-0.5},{0.5,0.5}},
         map_color = {0,255,0},
-        localised_description = {"nuclearcraft.reflector-description", "5", "4"},
+        localised_description = {"nuclearcraft.steam-channel-description", {"entity-description.cyr-steam-channel"}, "50MW", "500°C", "80%", "60%"},
         impact_category = "metal",
         mode = "output-to-separate-pipe",
         damaged_trigger_effect = hit_effects.entity(),
@@ -496,6 +508,100 @@ data:extend({
 })
 data:extend({
     {
+        type = "boiler",
+        name = "cyr-salt-channel",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/pink.png",
+            }
+        },
+        flags = {"placeable-neutral", "player-creation"},
+        minable = {mining_time = 0.5, result = "cyr-salt-channel"},
+        max_health = 250,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        map_color = {0,255,0},
+        localised_description = {"nuclearcraft.steam-channel-description", {"entity-description.cyr-salt-channel"}, "200MW", "1500°C", "20%", "10%"},
+        impact_category = "metal",
+        mode = "output-to-separate-pipe",
+        damaged_trigger_effect = hit_effects.entity(),
+        collision_mask = mask,
+        burning_cooldown = 30,
+        target_temperature = 1500,
+        fluid_box =
+        {
+            volume = 200,
+            pipe_connections =
+            {
+                { connection_type = "linked", linked_connection_id = 1 },
+                { connection_type = "linked", linked_connection_id = 2 },
+            },
+            production_type = "input",
+            filter = "cyr-molten-salt"
+        },
+        output_fluid_box =
+        {
+            volume  = 200,
+            pipe_connections =
+            {
+                { connection_type = "linked", linked_connection_id = 3 },
+                { connection_type = "linked", linked_connection_id = 4 },
+            },
+            production_type = "output",
+            filter = "cyr-hot-molten-salt"
+        },
+        energy_consumption = "200MW",
+        energy_source =
+        {
+            type = "heat",
+            max_temperature = 2500,
+            specific_heat = "1MJ",
+            max_transfer = "2GW",
+            min_working_temperature = 1500,
+            connections =
+            {
+                {
+                    position = {0, 0},
+                    direction = defines.direction.north
+                },
+                {
+                    position = {0, 0},
+                    direction = defines.direction.south
+                },
+                {
+                    position = {0, 0},
+                    direction = defines.direction.west
+                },
+                {
+                    position = {0, 0},
+                    direction = defines.direction.east
+                },
+            },
+        },
+        working_sound =
+        {
+            sound =
+            {
+                filename = "__base__/sound/heat-exchanger.ogg",
+                volume = 0.65,
+                modifiers = volume_multiplier("main-menu", 0.7),
+                audible_distance_modifier = 0.5,
+            },
+            fade_in_ticks = 4,
+            fade_out_ticks = 20
+        },
+        open_sound = sounds.steam_open,
+        close_sound = sounds.steam_close,
+        pictures = {
+            north = salt_channel_picture,
+            south = salt_channel_picture,
+            east = salt_channel_picture,
+            west = salt_channel_picture
+        }
+    },
+})
+data:extend({
+    {
         type = "storage-tank",
         name = "cyr-reactor-fluid-interface",
         icons = {
@@ -514,7 +620,7 @@ data:extend({
             pipe_covers = pipecoverspictures(),
             pipe_connections =
             {
-                { direction = defines.direction.north, position = {0, 0} },
+                { direction = defines.direction.north, position = {0, 0}, hide_connection_info=true },
                 { connection_type = "linked", linked_connection_id = 1 },
             },
         },

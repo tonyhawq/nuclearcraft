@@ -32,7 +32,7 @@ explorer.reflector_structure = {
                 Rods.disable_flasher(obj)
             end
         end
-        local head = VEC2ADD(helpers.to_relative_center{1, -3}, {0, -0.25}) 
+        local head = helpers.to_relative_center{1, -3}
         rendering.draw_line{
             surface=surface,
             from=TOMP(VEC2ADD(helpers.to_relative_center{-1, -3}, {0, -0.25})),
@@ -51,6 +51,35 @@ explorer.reflector_structure = {
             surface = surface,
             from = TOMP(head),
             to = TOMP(VEC2ADD(head, {-0.25, 0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_circle{
+            surface = surface,
+            target = TOMP(head),
+            filled = true,
+            radius = 1.5 / 32,
+            color = {64, 255, 64}
+        }
+        head = VEC2ADD(helpers.to_relative_center{-1, -3}, {0, 0.25}) 
+        rendering.draw_line{
+            surface=surface,
+            from=TOMP(helpers.to_relative_center{1, -3}),
+            to=TOMP(head),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {0.25, -0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {0.25, 0.25})),
             width = 3,
             color = {64, 255, 64}
         }
@@ -90,6 +119,35 @@ explorer.reflector_structure = {
             radius = 1.5 / 32,
             color = {64, 255, 64}
         }
+        head = helpers.to_relative_center{1, 1} 
+        rendering.draw_line{
+            surface=surface,
+            from=TOMP(helpers.to_relative_center{1, 3}),
+            to=TOMP(head),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {0.25, 0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_line{
+            surface = surface,
+            from = TOMP(head),
+            to = TOMP(VEC2ADD(head, {-0.25, 0.25})),
+            width = 3,
+            color = {64, 255, 64}
+        }
+        rendering.draw_circle{
+            surface = surface,
+            target = TOMP(head),
+            filled = true,
+            radius = 1.5 / 32,
+            color = {64, 255, 64}
+        }
     end,
     entities = {
         {"cyr-fuel-rod", {-1, -3}},
@@ -101,6 +159,102 @@ explorer.reflector_structure = {
         {"cyr-directional-reflector-rod", {1, 3}},
         {"cyr-connector-rod", {1, 2}},
         {"cyr-fuel-rod", {1, 1}},
+    }
+}
+
+---@type Structure
+explorer.steam_channel_structure = {
+    prefab_name = "SteamChannelStructure",
+    on_created = function (entities, helpers)
+        ---@type ReactorFluidInterface?
+        local input = nil
+        ---@type ReactorFluidInterface?
+        local output = nil
+        ---@type FuelRod?
+        local fuel_rod = nil
+        ---@type Interface?
+        local interface = nil
+        ---@type SteamChannel[]
+        local channels = {}
+        for _, entity in pairs(entities) do
+            local id = script.register_on_object_destroyed(entity)
+            local obj = Rods.get_any_ReactorOwnedObject(id)
+            if obj then
+                Rods.disable_flasher(obj)
+                if obj.type == "steam_channel" then
+                    ---@cast obj SteamChannel
+                    table.insert(channels, obj)
+                    rendering.draw_sprite{sprite="cyr-blue-selector-32x32", x_scale=0.5, y_scale=0.5, surface=entity.surface, target=entity.position, only_in_alt_mode=true}
+                    if VEC2DISTANCE(obj.position, helpers.to_relative{-1, 1.5}) < 1 then
+                        rendering.draw_text{text={"nuclearcraft.steam-channel-camera-steam-channel-text"}, surface=entity.surface, target=TOMP(VEC2ADD(entity.position, {-5, 0.35})), scale=0.6, color={1,1,1}} 
+                    end
+                elseif obj.type == "fluid_interface" then
+                    ---@cast obj ReactorFluidInterface
+                    if VEC2DISTANCE(obj.position, helpers.to_relative{0,-1}) < 1 then
+                        input = obj
+                    elseif VEC2DISTANCE(obj.position, helpers.to_relative{0,1}) < 1 then
+                        output = obj
+                    end
+                elseif obj.type == "interface" then
+                    ---@cast obj Interface
+                    interface = obj
+                elseif obj.type == "fuel" then
+                    ---@cast obj FuelRod
+                    fuel_rod = obj
+                    rendering.draw_sprite{sprite="cyr-green-selector-32x32", x_scale=0.5, y_scale=0.5, surface=entity.surface, target=entity.position, only_in_alt_mode=true}
+                    rendering.draw_text{text={"nuclearcraft.steam-channel-camera-fuel-rod-text"}, surface=entity.surface, target=TOMP(VEC2ADD(entity.position, {0.5, 0})), scale=0.75, color={1,1,1}}
+                end
+            end
+            if entity.name == "infinity-pipe" then
+                if VEC2DISTANCE(entity.position, helpers.to_relative{4,-1}) < 1 then
+                    entity.set_infinity_pipe_filter({name="water", percentage=1})
+                elseif VEC2DISTANCE(entity.position, helpers.to_relative{4, 1}) < 1 then
+                    entity.set_infinity_pipe_filter({name="steam", percentage = 0.1, mode="exactly"})
+                end
+            end
+        end
+        if not input or not output or not fuel_rod or not interface then
+            error("Expected input, ouput, fuel_rod, interface in SteamChannelStructure, input: "..tostring(input)..", output "..tostring(output)..", fuel_rod "..tostring(fuel_rod)..", interface "..tostring(interface))
+        end
+        input.mode = "input"
+        output.mode = "output"
+        input.fluid_circuit_id = "A"
+        output.fluid_circuit_id = "A"
+        FluidPortGUI.redraw_fluid_icon(input)
+        FluidPortGUI.redraw_fluid_icon(output)
+        for _, channel in pairs(channels) do
+            channel.fluid_circuit_id = "A"
+            Rods.set_fluid_circuit_label(channel, channel.fluid_circuit_id)
+        end
+        local success = Rods.create_reactor(interface)
+        if not success or not interface.reactor then
+            WARN("Couldn't create demo reactor in SteamChannelStructure!") 
+        end
+        -- oh god this is so bad but I don't know what else to do
+        storage.reactors[interface.reactor.id] = nil ---@diagnostic disable-line
+        fuel_rod.interface.set_heat_setting{mode="at-least", temperature=1000}
+    end,
+    entities = {
+        {"cyr-fuel-rod", {0,0}},
+        {"cyr-steam-channel", {-1,0}},
+        {"cyr-steam-channel", {-1,-1}},
+        {"cyr-steam-channel", {-1,1}},
+        {"cyr-reactor-fluid-interface", {0,-1}, defines.direction.east},
+        {"pipe", {1,-1}},
+        {"pipe", {2,-1}},
+        {"pipe", {3,-1}},
+        {"infinity-pipe", {4,-1}},
+        {"cyr-reactor-fluid-interface", {0,1}, defines.direction.east},
+        {"pipe", {1,1}},
+        {"pipe", {2,1}},
+        {"pipe", {3,1}},
+        {"infinity-pipe", {4,1}},
+        {"cyr-reactor-interface", {-2, -1}},
+        {"heat-pipe", {-2, 0}},
+        {"heat-pipe", {-2, 1}},
+        {"heat-pipe", {-3, 0}},
+        {"heat-pipe", {-4, 0}},
+        {"heat-pipe", {-5, 0}},
     }
 }
 
@@ -274,6 +428,12 @@ function explorer.open(player)
     tab_flow.add{
         type = "button",
         style = "list_box_item",
+        name = "explore-steam-channels",
+        caption = {"nuclearcraft.explore-steam-channels"},
+    } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
+    tab_flow.add{
+        type = "button",
+        style = "list_box_item",
         name = "explore-neutron-flux",
         caption = {"nuclearcraft.explore-neutron-flux"},
     } --[[@as LuaGuiElement.add_param.base]].style.horizontally_stretchable = true
@@ -351,6 +511,8 @@ function explorer.player_clicked_gui(event, player)
         explorer.moderator_tab(root)
     elseif elem_name == "explore-reflector-rods" then
         explorer.reflector_tab(root)
+    elseif elem_name == "explore-steam-channels" then
+        explorer.steam_channel_tab(root)
     elseif elem_name == "explore-neutron-flux" then
         explorer.flux_tab(root)
     elseif elem_name == "explore-reactor-interface" then
@@ -511,7 +673,7 @@ local IntegrationArgDropdownIndicies_v = 3
 ---@type table<IntegrationArgDropdownIndicies, ExplorerFormulaSpec>
 explorer.formula_specifications = {
     {type="flux", effective_flux_mode="input"},
-    {type="power", effective_flux_mode="output"},
+    {type="power", effective_flux_mode="input"},
     {type="efficiency", effective_flux_mode="input"},
 }
 
@@ -1149,6 +1311,72 @@ function explorer.reflector_tab(root)
     lbfix(footer_flow.add{
         type = "label",
         caption = {"nuclearcraft.explorer-reflector-rod-bounce-limit-explanation"}
+    } --[[@as LuaGuiElement.add_param.base]])
+    footer_flow.add{
+        type = "line",
+    } --[[@as LuaGuiElement.add_param.base]]
+end
+
+---@param root LuaGuiElement
+function explorer.steam_channel_tab(root)
+    local inside_frame = root.flow.inside_frame
+    explorer.reset_inside_frame(inside_frame)
+    inside_frame.add{
+        type = "label",
+        name = "steam-channel-label",
+        caption = {"nuclearcraft.explorer-steam-channel-label"},
+        style = "frame_title"
+    } --[[@as LuaGuiElement.add_param.base]]
+    local camera_frame = inside_frame.add{
+        type = "frame",
+        name = "camera_frame",
+        style = "inside_deep_frame",
+    } --[[@as LuaGuiElement.add_param.base]]
+    local structure = Cameras.get_or_create_structure(
+        explorer.steam_channel_structure.prefab_name, 
+        explorer.steam_channel_structure
+        )
+    local camera = camera_frame.add{
+        type = "camera",
+        name = "steam_channel_camera",
+        surface_index = storage.camera_surface_index,
+        position = structure.position,
+        zoom = 2,
+    } --[[@as LuaGuiElement.add_param.base]]
+    camera.style.horizontally_stretchable = true
+    camera.style.vertically_stretchable = true
+    camera.style.natural_height = explorer.camera_natural_height
+    camera.style.minimal_height = explorer.camera_minimal_height
+    local footer_flow = explorer.create_footer_flow(root)
+    footer_flow.add{
+        type = "label",
+        caption = {"nuclearcraft.explorer-steam-channel-label"},
+        style = "subheader_caption_label",
+    } --[[@as LuaGuiElement.add_param.base]]
+    footer_flow.add{
+        type = "line",
+    } --[[@as LuaGuiElement.add_param.base]]
+    lbfix(footer_flow.add{
+        type = "label",
+        caption = {"nuclearcraft.explorer-steam-channel-explanation"}
+    } --[[@as LuaGuiElement.add_param.base]])
+    footer_flow.add{
+        type = "label",
+        caption = {"nuclearcraft.explorer-steam-channel-moderation"},
+        style = "subheader_caption_label",
+    } --[[@as LuaGuiElement.add_param.base]]
+    lbfix(footer_flow.add{
+        type = "label",
+        caption = {"nuclearcraft.explorer-steam-channel-moderation-explanation"}
+    } --[[@as LuaGuiElement.add_param.base]])
+    footer_flow.add{
+        type = "label",
+        caption = {"nuclearcraft.explorer-steam-channel-cold"},
+        style = "subheader_caption_label",
+    } --[[@as LuaGuiElement.add_param.base]]
+    lbfix(footer_flow.add{
+        type = "label",
+        caption = {"nuclearcraft.explorer-steam-channel-cold-explanation"}
     } --[[@as LuaGuiElement.add_param.base]])
     footer_flow.add{
         type = "line",

@@ -4,9 +4,16 @@ Date: 2026-12-4
   Features:
     - Adds a slider to the fuel rod GUI which allows you to change the cross section of a fuel rod
     - Adds tooltips to input/output toggle in interface gui and min/max slider in fuel rod gui
+    - Adds steam channels from control your reactor, adds reactor fluid interfaces
+    - Adds paste sound effect on settings paste
+    - Adds molten salt as a coolant, heat it in salt channels and use chemical plants to convert it into steam
   Changes:
     - The high temperature steam turbine now matches the high temperature steam turbine from krastorio in dimensions and graphics size
+    - Americium fuel cells have a 10% cross section
+    - 10x the americium rate from plutonium reprocessing
+    - Uranium fuel cell efficiency now ramps up slowly from 0.1 to 1 between 0-300 degrees, then from 1-15 between 300-2000 degrees.
   Bugfixes:
+    - Adds proper migrations
     - Fixes reactors not functioning on space platforms
     - Removes deprecated fields from fuel rod data
     - The min/max sliders update correctly when choosing a new fuel

@@ -28,7 +28,7 @@ heat_interface.heat_buffer.default_temperature = 0
 heat_interface.heat_buffer.min_working_temperature = 0
 heat_interface.heat_buffer.max_temperature = 3000
 heat_interface.heat_buffer.max_transfer = "5GW"
-heat_interface.heat_buffer.min_temperature_gradient = 1
+heat_interface.heat_buffer.min_temperature_gradient = 2
 heat_pipe.name = "nc-heat-pipe"
 heat_pipe.minable = nil
 heat_pipe.next_upgrade = nil
@@ -74,7 +74,10 @@ local characters = {
                 end]],
                 power = uthor_power,
                 efficiency = [[local log = math.log return function (slow_flux, fast_flux, temperature)
-                    return min(max(13.36 * log(temperature / 151, 10), max(0.1, temperature / 330)), 15)
+                    if temperature > 300 then
+                        return min(1 + 14 * ((temperature - 300) / 1700)^2, 15)
+                    end
+                    return 0.1 + 0.9 * (temperature / 300)^2
                 end]],
                 slow_coeff = 1,
                 fast_coeff = 0.1,
@@ -160,7 +163,7 @@ local characters = {
                 efficiency = [[return function (slow_flux, fast_flux, temperature)
                     return 1
                 end]],
-                slow_coeff = 1,
+                slow_coeff = 0.1,
                 fast_coeff = 0.1,
                 flux_significant_variable = "s",
                 power_significant_variable = "s",
@@ -339,6 +342,24 @@ data:extend({{
 }})
 data:extend({{
     type = "sprite",
+    name = "cyr-mono-line-32x16",
+    filename = "__control-your-rods__/graphics/icons/mono-line.png",
+    x = 0,
+    y = 0,
+    width = 32,
+    height = 16
+}})
+data:extend({{
+    type = "sprite",
+    name = "cyr-mono-elbow-32x32",
+    filename = "__control-your-rods__/graphics/icons/mono-elbow.png",
+    x = 0,
+    y = 0,
+    width = 32,
+    height = 32
+}})
+data:extend({{
+    type = "sprite",
     name = "cyr-yellow-selector-32x32",
     filename = "__core__/graphics/cursor-boxes-32x32.png",
     x = 0,
@@ -448,6 +469,7 @@ require("prototypes.projectiles")
 require("prototypes.entity")
 require("prototypes.signal")
 require("prototypes.item")
+require("prototypes.fluid")
 require("prototypes.recipe")
 require("prototypes.technology")
 require("prototypes.shortcut")

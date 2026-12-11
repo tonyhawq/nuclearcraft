@@ -24,8 +24,20 @@ table.insert(data.raw.technology["uranium-processing"].effects, {type="unlock-re
 data.raw.technology["atomic-bomb"].effects = data.raw.technology["atomic-bomb"].effects or {}
 table.insert(data.raw.technology["atomic-bomb"].effects, 1, {type="unlock-recipe", recipe = "depleted-lithium-target-reprocessing"})
 table.insert(data.raw.technology["atomic-bomb"].effects, 1, {type="unlock-recipe", recipe = "lithium-target"})
+table.insert(data.raw.technology["atomic-bomb"].effects, 1, {type="unlock-recipe", recipe = "cyr-atomic-bomb-tritium"})
 
-table.insert(data.raw.recipe["atomic-bomb"].ingredients or {}, {type="item", name="tritium", amount=5})
+local better_atomic_bomb = table.deepcopy(data.raw.recipe["atomic-bomb"])
+better_atomic_bomb.ingredients = {
+    {type="item", name="explosives", amount=20},
+    {type="item", name="processing-unit", amount=15},
+    {type="item", name="uranium-235", amount=5},
+    {type="item", name="tritium", amount=10},
+    {type="fluid", name="water", amount=100}
+}
+better_atomic_bomb.categories = {"crafting-with-fluid"}
+better_atomic_bomb.name = "cyr-atomic-bomb-tritium"
+better_atomic_bomb.icons = {{icon="__base__/graphics/icons/atomic-bomb.png"}, {icon="__Krastorio2Assets__/icons/items/tritium.png", scale=0.35, shift={-10, -10}}}
+data:extend({better_atomic_bomb})
 
 data:extend({
     {

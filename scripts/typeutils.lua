@@ -11,7 +11,7 @@ function TOVEC2(pos)
     return {x=x, y=y}
 end
 
----@param val string
+---@param val string|LocalisedString
 function INFO(val)
     game.print(val, {skip=defines.print_skip.never})
 end
@@ -85,7 +85,7 @@ end
 function CREATE_ENTITY_WITH_PARENT(parent, surf, cfg, extracfg)
     local entity = surf.create_entity(cfg)
     if not entity then
-        error("Attempted to create an entity with cfg "..serpent.block(cfg).." and parent "..parent.name..", but created entity was nil.") 
+        error("Attempted to create an entity with cfg "..Serialize(cfg, {name="cfg"}).." and parent "..parent.name..", but created entity was nil.") 
     end
     if extracfg then
         if not isnil(extracfg.destructible) then
@@ -210,6 +210,18 @@ function TABLE_EMPTY(tbl)
         error("TABLE_EMPTY called with a value that was not a table, was "..type(tbl)) 
     end
     return next(tbl) == nil
+end
+
+---@param val any
+---@return boolean
+function VALID_ENTITY(val)
+    if type(val) ~= "userdata" then
+        return false
+    end
+    if val.valid then
+        return true
+    end
+    return false
 end
 
 ---@param a SimplePos

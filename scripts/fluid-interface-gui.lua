@@ -322,10 +322,15 @@ function fluid_port_gui.update(player)
     if not interface.entity.valid then
         return
     end
+    if interface.fluid_circuit_id and (interface.mode == "input" or interface.mode == "output") then
+        root["label-flow"]["fluid-interface-gui-label"].caption = {"nuclearcraft.fluid-interface-gui-label-"..interface.mode, interface.fluid_circuit_id}
+    else
+        root["label-flow"]["fluid-interface-gui-label"].caption = {"entity-name."..interface.entity.name}
+    end
     local status = root.flow.frame.status_flow
     if interface.reactor then
         if interface.fluid_circuit_id then
-            if interface.fluid_flasher then
+            if interface.special_flasher then
                 status.status_led.sprite = "utility.status_yellow"
                 status.status_label.caption = {"nuclearcraft.status-conflicting-fluid-circuit"}
                 status.status_label.tooltip = {"nuclearcraft.tooltip-conflicting-fluid-circuit"}
@@ -351,7 +356,7 @@ function fluid_port_gui.update(player)
     local dropdown_status = root.flow.frame.dropdown_flow.dropdown_status
     if interface.reactor then
         if interface.fluid_circuit_id then
-            if interface.fluid_flasher then
+            if interface.special_flasher then
                 dropdown_status.sprite = "utility/rail_path_not_possible"
                 dropdown_status.tooltip = {"nuclearcraft.tooltip-conflicting-fluid-circuit"}
             elseif TABLE_EMPTY(interface.linked_channels) then
@@ -449,14 +454,20 @@ function fluid_port_gui.on_gui_switch_state_changed(event, player)
     if event.element.name == "fluid_interface_mode" then
         local switch_state = event.element.switch_state
         interface.mode = (switch_state == "left" and "input") or (switch_state == "right" and "output") or "none"
+        FluidPortGUI.redraw_fluid_icon(interface)
         if interface.mode == "none" then
-            interface.fluid_circuit_id = nil 
+            interface.fluid_circuit_id = nil
         end
         if interface.reactor and interface.fluid_circuit_id then
-            local success, reason = Rods.connect_fluid_circuits(interface.reactor)
+            local success, reason, extra_reason = Rods.connect_fluid_circuits(interface.reactor)
             if (not success) and (reason == "multiple-input" and interface.mode == "input") or (reason == "multiple-output" and interface.mode == "output") then
                 player.play_sound{path="utility/cannot_build"}
                 player.create_local_flying_text{text={"nuclearcraft.connecting-circuits-failed-"..reason, interface.fluid_circuit_id}, create_at_cursor=true}
+            end
+            if not success and reason == "fluid_mixing" and extra_reason then
+                player.play_sound{path="utility/cannot_build"}
+                player.create_local_flying_text{text={"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit}, create_at_cursor=true}
+                game.print({"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit})
             end
         end
         local dropdown = root.flow.frame.dropdown_flow.set_fluid_circuit_button    
@@ -509,12 +520,44 @@ function fluid_port_gui.on_gui_selection_state_changed(event, player)
             fluid_port_gui.update(player)
             return 
         end
-        local success, reason = Rods.connect_fluid_circuits(interface.reactor)
+        local success, reason, extra_reason = Rods.connect_fluid_circuits(interface.reactor)
         if (not success) and (reason == "multiple-input" and interface.mode == "input") or (reason == "multiple-output" and interface.mode == "output") then
             player.play_sound{path="utility/cannot_build"}
             player.create_local_flying_text{text={"nuclearcraft.connecting-circuits-failed-"..reason, interface.fluid_circuit_id}, create_at_cursor=true}
         end
+        if not success and reason == "fluid_mixing" and extra_reason then
+            player.play_sound{path="utility/cannot_build"}
+            player.create_local_flying_text{text={"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit}, create_at_cursor=true}
+            game.print({"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit})
+        end
         fluid_port_gui.update(player)
+    end
+end
+
+---@param interface ReactorFluidInterface
+function fluid_port_gui.remove_fluid_icon(interface)
+    if not interface.fluid_arrow then
+        return 
+    end
+    interface.fluid_arrow.destroy()
+    interface.fluid_arrow = nil
+end
+
+---@param interface ReactorFluidInterface
+function fluid_port_gui.redraw_fluid_icon(interface)
+    fluid_port_gui.remove_fluid_icon(interface)
+    if not interface.entity.valid then
+        return
+    end
+    if interface.mode == "input" or interface.mode == "output" then
+        local pos = Hover.get_fluid_interface_arrow_position(interface.entity, interface.mode)
+        interface.fluid_arrow = rendering.draw_sprite{
+            sprite = "utility/fluid_indication_arrow",
+            surface = interface.entity.surface,
+            orientation = pos.orientation,
+            only_in_alt_mode = true,
+            target = pos.pos,
+        }
     end
 end
 

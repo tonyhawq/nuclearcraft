@@ -11,6 +11,14 @@ function WARN(message)
     end
 end
 
+function WAINFO(message)
+    local doerror = storage.WARN_DOES_ERROR
+    storage.WARN_DOES_ERROR = false
+    WARN(message)
+    storage.WARN_DOES_ERROR = doerror
+end
+
+Serialize = require("__control-your-rods__.scripts.serialize")
 require("__control-your-rods__.scripts.typeutils")
 TagUtil = require("__control-your-rods__.scripts.tagutil")
 Formula = require("__control-your-rods__.scripts.formula")
@@ -49,7 +57,7 @@ commands.add_command("debugrodgui", "logs the state of the currently opened fuel
         return
     end
     local rod = storage.rods[root.tags.id]
-    log(serpent.block(rod))
+    log(Serialize(rod, {name="debugrodgui"}))
 end)
 
 commands.add_command("cyrerr", "Enable/disable warnings being errors", function ()
@@ -107,6 +115,10 @@ script.on_configuration_changed(function(event)
     Cooling.setup()
     Hover.setup()
     Explorer.setup()
+end)
+
+script.on_event(defines.events.on_player_rotated_entity, function(event)
+    Hover.on_rotated(event)
 end)
 
 script.on_event(defines.events.on_lua_shortcut, function (event)

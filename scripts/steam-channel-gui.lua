@@ -81,7 +81,7 @@ function channel_gui.open(player, entity)
         name = "steam-channel-gui-label",
         type = "label",
         style = "frame_title",
-        caption = {"nuclearcraft.steam-channel-gui-label"}
+        caption = {"entity-name."..channel.entity.name}
     } --[[@as LuaGuiElement.add_param.base]]
     label.style.top_margin = -3
     label.style.bottom_padding = 3
@@ -131,11 +131,13 @@ function channel_gui.open(player, entity)
         style = "wide_entity_button"
     }
     preview.entity = channel.entity
-    inside_frame.add{
+    local temperature_bar = inside_frame.add{
         type = "progressbar",
         name = "temperature_bar",
         style = "heat_progressbar"
-    }.style.horizontally_stretchable = true
+    }
+    temperature_bar.style.horizontally_stretchable = true
+    temperature_bar.tooltip = {"", {"description.minimum-temperature"}, ": ", tostring(channel.prototype.min_temperature)}
     local input_volume_flow = inside_frame.add{
         type = "flow",
         direction = "horizontal",
@@ -277,6 +279,11 @@ function channel_gui.update(player)
     if not channel.entity.valid then
         return
     end
+    if channel.fluid_circuit_id then
+        root["label-flow"]["steam-channel-gui-label"].caption = {"", {"entity-name."..channel.entity.name}, " (", channel.fluid_circuit_id, ")"} 
+    else
+        root["label-flow"]["steam-channel-gui-label"].caption = {"entity-name."..channel.entity.name}
+    end
     local input_volume = channel.entity.get_fluid_box_prototype(1).get_volume() ---@diagnostic disable-line
     local output_volume = channel.entity.get_fluid_box_prototype(2).get_volume() ---@diagnostic disable-line
     local proto = prototypes.entity[channel.entity.name]
@@ -381,7 +388,7 @@ function channel_gui.update(player)
         else
             status.status_led.sprite = "utility.status_not_working"
             status.status_label.caption = {"nuclearcraft.status-no-fluid-circuit"}
-            status.status_label.tooltip = {"nuclearcraft.tooltip-no-linked-circuit-id"}
+            status.status_label.tooltip = {"nuclearcraft.no-linked-circuit-id"}
         end
         if channel.entity.valid and channel.entity.disabled_by_script then
             status.status_led.sprite = "utility.status_not_working"
@@ -443,6 +450,63 @@ function channel_gui.player_clicked_gui(event, player)
     end
 end
 
+---@param channel SteamChannel
+---@param index 1|2
+---@return LuaFluidBoxPrototype
+local function get_fluidbox_indexed(channel, index)
+    if not channel.entity.valid then
+        error("entity was invalid")
+    end
+    local proto = channel.entity.get_fluid_box_prototype(index)
+    if not proto then
+        error("no fluidbox") 
+    end
+    if type(proto) == "table" then
+        return ({next(proto)})[2] --[[@as LuaFluidBoxPrototype]]
+    end
+    return proto --[[@as LuaFluidBoxPrototype]]
+end
+
+---@param channel SteamChannel
+---@return LuaFluidBoxPrototype
+function channel_gui.get_input_fluidbox(channel)
+    return get_fluidbox_indexed(channel, 1)
+end
+
+---@param channel SteamChannel
+---@return LuaFluidBoxPrototype
+function channel_gui.get_output_fluidbox(channel)
+    return get_fluidbox_indexed(channel, 2)
+end
+
+---@param player LuaPlayer
+---@param success boolean
+---@param reason string
+---@param extra_reason {mixed_circuit: string}?
+local function check_connect(player, success, reason, extra_reason)
+    if not success and reason == "fluid_mixing" and extra_reason then
+        player.play_sound{path="utility/cannot_build"}
+        player.create_local_flying_text{text={"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit}, create_at_cursor=true}
+        game.print({"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit})
+    end
+end
+
+local circuit_to_color_table = {
+    A = {245, 66, 66},
+    B = {57, 234, 237},
+    C = {63, 209, 85},
+    D = {218, 165, 32},
+    E = {162, 50, 166},
+    F = {50, 135, 166}
+}
+
+---@param circuit string?
+---@return Color?
+function channel_gui.circuit_to_color(circuit)
+    if not circuit then return nil end
+    return circuit_to_color_table[circuit]
+end
+
 ---@param event EventData.on_gui_selection_state_changed
 ---@param player LuaPlayer
 function channel_gui.on_gui_selection_state_changed(event, player)
@@ -457,8 +521,10 @@ function channel_gui.on_gui_selection_state_changed(event, player)
     if event.element.name == "set_fluid_circuit_button" then
         if event.element.selected_index <= 1 then
             channel.fluid_circuit_id = nil
+            Rods.set_fluid_circuit_label(channel, nil)
             if channel.reactor then
-                Rods.connect_fluid_circuits(channel.reactor)
+                local success, reason, extra_reason = Rods.connect_fluid_circuits(channel.reactor)
+                check_connect(player, success, reason, extra_reason)
             end
             channel_gui.update(player)
             return
@@ -467,17 +533,20 @@ function channel_gui.on_gui_selection_state_changed(event, player)
         if not value or not value[2] then
             event.element.selected_index = 1
             if channel.reactor then
-                Rods.connect_fluid_circuits(channel.reactor)
+                local success, reason, extra_reason = Rods.connect_fluid_circuits(channel.reactor)
+                check_connect(player, success, reason, extra_reason)
             end
             channel_gui.update(player)
             return
         end
         channel.fluid_circuit_id = tostring(value[2])
+        Rods.set_fluid_circuit_label(channel, channel.fluid_circuit_id)
         if not channel.reactor then
             channel_gui.update(player)
             return 
         end
-        Rods.connect_fluid_circuits(channel.reactor)
+        local success, reason, extra_reason = Rods.connect_fluid_circuits(channel.reactor)
+        check_connect(player, success, reason, extra_reason)
         channel_gui.update(player)
     end
 end

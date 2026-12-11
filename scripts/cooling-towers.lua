@@ -48,7 +48,7 @@ function cooling.update()
         end
     else
         if not entity.position.x or not entity.position.y then
-            game.print("Unexpected nil position in entity "..serpent.block(entity))
+            game.print("Unexpected nil position in entity "..Serialize(entity))
             return
         end
         if entity.is_crafting() then

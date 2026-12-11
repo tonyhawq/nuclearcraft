@@ -624,7 +624,7 @@ function csurf.get_or_create_structure(structure_name, structure)
             local opos = (obj.position or obj[2])
             table.insert(
                 entities,
-                surf.create_entity{position={pos.x + (opos.x or opos[1] or 0), pos.y + (opos.y or opos[2] or 0)}, name=obj.name or obj[1], force="neutral"}
+                surf.create_entity{position={pos.x + (opos.x or opos[1] or 0), pos.y + (opos.y or opos[2] or 0)}, name=obj.name or obj[1], force="neutral", direction=obj.direction or obj[3]}
                 )
         end
         if structure.on_created then

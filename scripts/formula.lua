@@ -119,7 +119,7 @@ function formula.on_load()
         if name == formula.reserved_character_name then
             error("Attempted to create a characteristic with name \""..tostring(name).."\", which is reserved.") 
         end
-        log("loading prototype "..tostring(name)..serpent.block(prototype))
+        log("  loading prototype "..tostring(name))
         if formula.characteristics[name] then
             error("Attempted to overwrite characteristic with name "..tostring(name).." (and registered name "..tostring(formula.characteristics[name].name)..") with new characteristic (registered name "..tostring(prototype.name)..")") 
         end

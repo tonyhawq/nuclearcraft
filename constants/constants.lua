@@ -86,6 +86,7 @@ return {
 ---@field output_volume number
 ---@field max_moderation number
 ---@field min_moderation number
+---@field min_temperature number
     ---@type table<string, SteamChannelPrototype>
     steam_channels = {
         ["cyr-steam-channel"] = {
@@ -99,6 +100,20 @@ return {
             output_volume = 200,
             max_moderation = 0.8,
             min_moderation = 0.4,
+            min_temperature = 500,
+        },
+        ["cyr-salt-channel"] = {
+            name = "salt-channel",
+            input_fluidbox_a = 1,
+            input_fluidbox_b = 2,
+            output_fluidbox_a = 3,
+            output_fluidbox_b = 4,
+            range = 3,
+            input_volume = 200,
+            output_volume = 200,
+            max_moderation = 0.2,
+            min_moderation = 0.1,
+            min_temperature = 1500,
         }
     },
     source_rods = {

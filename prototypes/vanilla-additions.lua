@@ -192,6 +192,19 @@ data:extend({
                 type = "unlock-recipe",
                 recipe = "cyr-high-temperature-steam-turbine",
             },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-molten-salt",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-salt-channel",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-steam-from-molten-salt",
+            },
+
         }
     },
 })

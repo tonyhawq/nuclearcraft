@@ -1,0 +1,29 @@
+{
+    "entity":
+    [
+        ["fuel-rod", "cyr-fuel-rod"],
+        ["control-rod", "cyr-control-rod"],
+        ["moderator-rod", "cyr-moderator-rod"],
+        ["reflector-rod", "cyr-reflector-rod"],
+        ["connector-rod", "cyr-connector-rod"],
+        ["reactor-interface", "cyr-reactor-interface"]
+    ],
+    "recipe":
+    [
+        ["fuel-rod", "cyr-fuel-rod"],
+        ["control-rod", "cyr-control-rod"],
+        ["moderator-rod", "cyr-moderator-rod"],
+        ["reflector-rod", "cyr-reflector-rod"],
+        ["connector-rod", "cyr-connector-rod"],
+        ["reactor-interface", "cyr-reactor-interface"]
+    ],
+    "item":
+    [
+        ["fuel-rod", "cyr-fuel-rod"],
+        ["control-rod", "cyr-control-rod"],
+        ["moderator-rod", "cyr-moderator-rod"],
+        ["reflector-rod", "cyr-reflector-rod"],
+        ["connector-rod", "cyr-connector-rod"],
+        ["reactor-interface", "cyr-reactor-interface"]
+    ]
+}

@@ -210,10 +210,58 @@ data:extend({
         ingredients = {
             {type="item", name="steel-plate", amount=100},
             {type="item", name="concrete", amount=100},
-            {type="item", name="advanced-circuit", amount=100},
+            {type="item", name="pump", amount=10},
         },
         results = {
             {type="item", name="cyr-steam-channel", amount=1}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-salt-channel",
+        enabled = false,
+        main_product = "cyr-salt-channel",
+        ingredients = {
+            {type="item", name="low-density-structure", amount=25},
+            {type="item", name="concrete", amount=100},
+            {type="item", name="processing-unit", amount=25},
+        },
+        results = {
+            {type="item", name="cyr-salt-channel", amount=1}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-molten-salt",
+        categories = {"chemistry"},
+        enabled = false,
+        main_product = "cyr-molten-salt",
+        subgroup = "fluid-recipes",
+        order = "d[cyr]-a[salt]-a[create]",
+        energy_required = 10,
+        ingredients = {
+            {type="item", name="stone", amount=3},
+        },
+        results = {
+            {type="fluid", name="cyr-molten-salt", amount=10}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-steam-from-molten-salt",
+        categories = {"chemistry"},
+        icon = "__control-your-rods__/graphics/icons/steam-molten-salt.png",
+        subgroup = "fluid-recipes",
+        order = "d[cyr]-a[salt]-b[heat-exchange]",
+        enabled = false,
+        energy_required = 1,
+        ingredients = {
+            {type="fluid", name="cyr-hot-molten-salt", amount=50},
+            {type="fluid", name="water", amount=20},
+        },
+        results = {
+            {type="fluid", name="cyr-molten-salt", amount=50},
+            {type="fluid", name="steam", amount=320, temperature=1500},
         }
     },
     {
@@ -595,8 +643,8 @@ data:extend({
         },
         results =
         {
-            {type="item", name="uranium-232", amount=1},
-            {type="item", name="americium-241", amount=1, independent_probability=0.1},
+            {type="item", name="uranium-232", amount=5},
+            {type="item", name="americium-241", amount=1},
         },
         icon_size = 64,
         subgroup = "fuel-reprocessing",
@@ -625,7 +673,7 @@ data:extend({
         },
         results =
         {
-            {type="item", name="uranium-232", amount=1},
+            {type="item", name="uranium-232", amount=5},
             {type="item", name="plutonium-240", amount=1},
         },
         icon_size = 64,

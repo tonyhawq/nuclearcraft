@@ -233,6 +233,19 @@ data:extend({
     },
     {
         type = "item",
+        name = "cyr-salt-channel",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/pink.png",
+            }
+        },
+        place_result = "cyr-salt-channel",
+        subgroup = "reactor-infrastructure",
+        order = "g-b",
+        stack_size = 50,
+    },
+    {
+        type = "item",
         name = "cyr-reactor-interface",
         icons = {
             {

@@ -1,4 +1,5 @@
 local rods = {}
+local pprint = require("__control-your-rods__.scripts.serialize")
 
 local constants = require("__control-your-rods__.constants.constants")
 
@@ -187,7 +188,7 @@ function rods.get_minable_results_from(rod)
     end
 end
 
----@param rod LumpStoredRod|Interface
+---@param rod LumpStoredRod|Interface|SteamChannel|ReactorFluidInterface
 ---@param tags Tags
 ---@return Tags
 function rods.add_setting_tags(rod, tags)
@@ -223,12 +224,21 @@ function rods.add_setting_tags(rod, tags)
             update_rate = rod.update_rate,
             autoassemble = rod.autoassemble,
         }
+    elseif rod.type == "fluid_interface" then
+        cfg = {
+            fluid_circuit_id = rod.fluid_circuit_id,
+            mode = rod.mode,   
+        }
+    elseif rod.type == "steam_channel" then
+        cfg = {
+            fluid_circuit_id = rod.fluid_circuit_id,
+        }
     end
     newtags:set({cyrcfg = cfg})
     return newtags.cached_tags
 end
 
----@param rod LumpStoredRod|Interface
+---@param rod LumpStoredRod|Interface|ReactorFluidInterface|SteamChannel
 ---@param tags Tags
 function rods.load_rod_settings(rod, tags)
     local cfg = tags.cyrcfg or {}
@@ -262,6 +272,7 @@ function rods.on_fuel_rod_built(entity, tags)
         error("rods.on_fuel_rod_built has the precondition \"rods.fuel_rods[entity.name]\" is non-nil")
     end
     local fuel_rod = {
+        valid = true,
         updated_at = game.tick,
         interpolated = {},
         wants_min = 0,
@@ -392,12 +403,14 @@ function rods.on_control_rod_built(entity, tags)
     local pipe = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_pipe_name, position=entity.position, force=entity.force}, {destructible = false})
     local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
     local control_rod = {
+        valid = true,
         type = "control",
         insertion = 0,
         heat_pipe = pipe,
         entity = entity,
         connector = connector,
         reactor = nil,
+        surface = entity.surface,
         id = id,
         group = nil,
         moderation = 0,
@@ -428,11 +441,13 @@ function rods.on_connector_rod_built(entity, _)
     local heat_pipe = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.heat_pipe_name, position=entity.position, force=entity.force}, {destructible = false})
     ---@type ConnectorRod
     local connector_rod = {
+        valid = true,
         connector = connector,
         id = id,
         entity = entity,
         heat_pipe = heat_pipe,
         type = "connector_rod",
+        surface = entity.surface,
         reactor = nil,
         position = TOVEC2(entity.position)
     }
@@ -447,14 +462,24 @@ end
 function rods.on_fluid_interface_built(entity, tags)
     local id = script.register_on_object_destroyed(entity)
     if storage.fluid_interfaces[id] then
+        if tags then
+            local interface = storage.fluid_interfaces[id]
+            rods.load_rod_settings(interface, tags)
+            FluidPortGUI.redraw_fluid_icon(interface)
+            if interface.reactor then
+                rods.check_and_print_circuit_linking(interface.reactor, rods.connect_fluid_circuits(interface.reactor)) 
+            end
+        end
         return 
     end
     local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface, {name=rods.connector_name, position=entity.position, force=entity.force}, {destructible=false})
     ---@type ReactorFluidInterface
     local interface = {
+        valid = true,
         type = "fluid_interface",
         mode = "none",
         fluid_circuit_id = nil,
+        surface = entity.surface,
         entity = entity,
         id = id,
         linked_channel_count = 0,
@@ -464,10 +489,14 @@ function rods.on_fluid_interface_built(entity, tags)
         volume = entity.get_fluid_capacity(1),
         circuit_volume = entity.get_fluid_capacity(1)
     }
+    if tags then
+        rods.load_rod_settings(interface, tags)
+    end
     rods.set_reactor(interface, nil)
     storage.fluid_interfaces[id] = interface
     rods.create_connector(connector, interface)
     rods.check_neighbors_for_autobuild(interface)
+    FluidPortGUI.redraw_fluid_icon(interface)
 end
 
 ---@param entity LuaEntity
@@ -475,16 +504,26 @@ end
 function rods.on_steam_channel_built(entity, tags)
     local id = script.register_on_object_destroyed(entity)
     if storage.steam_channels[id] then
+        if tags then
+            local channel = storage.steam_channels[id]
+            rods.load_rod_settings(channel, tags)
+            rods.set_fluid_circuit_label(channel, channel.fluid_circuit_id)
+            if channel.reactor then
+                rods.check_and_print_circuit_linking(channel.reactor, rods.connect_fluid_circuits(channel.reactor)) 
+            end
+        end
         return
     end
     local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface, {name=rods.connector_name, position=entity.position, force=entity.force}, {destructible=false})
     local prototype = rods.steam_channels[entity.name]
     ---@type SteamChannel
     local channel = {
+        valid = true,
         type = "steam_channel",
         connector = connector,
         entity = entity,
         fluid_circuit_id = nil,
+        surface = entity.surface,
         conversion = 0,
         id = id,
         position = TOVEC2(entity.position),
@@ -495,6 +534,10 @@ function rods.on_steam_channel_built(entity, tags)
         min_conversion = prototype.min_moderation
     }
     entity.disabled_by_script = true
+    if tags then
+        rods.load_rod_settings(channel, tags)
+        rods.set_fluid_circuit_label(channel, channel.fluid_circuit_id)
+    end
     rods.set_reactor(channel, nil)
     storage.steam_channels[id] = channel
     rods.create_connector(connector, channel)
@@ -519,12 +562,14 @@ function rods.on_interface_built(entity, tags)
     end
     local connector = CREATE_ENTITY_WITH_PARENT(entity, entity.surface,{name=rods.connector_name, position=entity.position, force=entity.force}, {destructible = false})
     local interface = {
+        valid = true,
         type = "interface",
         input = false,
         show_statistics_pane = true,
         output = false,
         entity = entity,
         connector = connector,
+        surface = entity.surface,
         reactor = nil,
         id = id,
         controller = false,
@@ -555,6 +600,7 @@ function rods.on_source_built(entity)
         error("rods.on_source_built has the precondition \"rods.source_rods[entity.name]\" is non-nil")
     end
     local source = {
+        valid = true,
         type = "source",
         entity = entity,
         connector = connector,
@@ -563,6 +609,7 @@ function rods.on_source_built(entity)
         slow_flux = spec.slow_flux,
         fast_flux = spec.fast_flux,
         range = 3,
+        surface = entity.surface,
         penalty = spec.efficiency_penalty,
         position = TOVEC2(entity.position),
     } --[[@as Source]]
@@ -585,12 +632,14 @@ function rods.on_reflector_built(entity)
         error("rods.on_reflector_built has the precondition \"rods.reflector_rods[entity.name]\" is non-nil")
     end
     local reflector = {
+        valid = true,
         type = "reflector",
         entity = entity,
         heat_pipe = pipe,
         connector = connector,
         id = id,
         reactor = nil,
+        surface = entity.surface,
         reflection_distance = spec.reflection_distance,
         bounce_limit = spec.bounce_limit,
         position = TOVEC2(entity.position),
@@ -618,12 +667,14 @@ function rods.on_moderator_built(entity)
         error("rods.on_moderator_built has the precondition \"rods.moderator_rods[entity.name]\" is non-nil")
     end
     local moderator = {
+        valid = true,
         type = "mod",
         entity = entity,
         connector = connector,
         heat_pipe = pipe,
         id = id,
         reactor = nil,
+        surface = entity.surface,
         conversion = spec.conversion,
         position = TOVEC2(entity.position),
     } --[[@as Moderator]]
@@ -672,13 +723,13 @@ function rods.on_blueprint_made(record, lmapping)
             goto continue
         end
         local rid = script.register_on_object_destroyed(ent)
-        if not storage.rods[rid] and not storage.interfaces[rid] then
+        if not storage.rods[rid] and not storage.interfaces[rid] and not storage.steam_channels[rid] and not storage.fluid_interfaces[rid] then
             goto continue
         end
         record.set_blueprint_entity_tags(
             bid,
             rods.add_setting_tags(
-                storage.rods[rid] or storage.interfaces[rid],
+                storage.rods[rid] or storage.interfaces[rid] or storage.steam_channels[rid] or storage.fluid_interfaces[rid],
                 record.get_blueprint_entity_tags(bid) or {}
             )
         )
@@ -797,7 +848,7 @@ function rods.on_destroyed(event)
     if storage.parents_to_kill[id] then
         local entity = storage.parents_to_kill[id]
         if entity.valid then
-            INFO("killing parent "..tostring(entity.name)..TOGPSTAG(entity.position))
+            INFO("Child entity killing it's parent "..tostring(entity.name).." at "..TOGPSTAG(entity.position))
             entity.destroy()
         end
         storage.parents_to_kill[id] = nil
@@ -895,6 +946,7 @@ function rods.on_destroyed(event)
         if channel.connector and channel.connector.valid then
             channel.connector.destroy()
         end
+        rods.set_fluid_circuit_label(channel, nil)
         check_rebuildability(channel)
         storage.steam_channels[id] = nil
     elseif storage.fluid_interfaces[id] then
@@ -906,6 +958,7 @@ function rods.on_destroyed(event)
         end
         check_rebuildability(interface)
         storage.fluid_interfaces[id] = nil
+        FluidPortGUI.remove_fluid_icon(interface)
     end
 end
 
@@ -939,7 +992,7 @@ function rods.update_control_rod(rod)
         error("rod.update_control_rod has a precondition: \"rod.reactor\" is non-nil")
     end
     if not rod.entity.valid then
-        log("rods.update_control_rod called while rod.entity is invalid: "..serpent.block(rod))
+        log("rods.update_control_rod called while rod.entity is invalid: "..Serialize(rod))
         return
     end
     local insertion
@@ -1502,7 +1555,7 @@ function rods.update_fuel_rod(rod)
     else
         power = character.power(in_slow, in_fast, temperature)
     end
-    local efficiency = character.efficiency(out_slow, out_fast, temperature)
+    local efficiency = character.efficiency(in_slow, in_fast, temperature)
     local sound_freq = min(max(power / 40, 0.4), 1.5)
     local sound_volume = min(max(power / 40, 0.1), 0.8)
     update_sound(rod.idle_sound, sound_freq, sound_volume)
@@ -1591,9 +1644,9 @@ end
 ---@return bool
 function rods.is_TaggedROO(obj)
     if type(obj) == "string" then
-        return (rods.fuel_rods[obj] or rods.control_rods[obj] or rods.interface_name == obj) and true or false        
+        return (rods.fuel_rods[obj] or rods.control_rods[obj] or rods.interface_name == obj or rods.steam_channels[obj] or obj == "cyr-reactor-fluid-interface") and true or false        
     elseif type(obj) == "table" then
-        return obj.type == "fuel" or obj.type == "control" or obj.type == "interface"
+        return obj.type == "fuel" or obj.type == "control" or obj.type == "interface" or obj.type == "fluid_interface" or obj.type == "steam_channel"
     elseif type(obj) == "nil" then
         error("is_TaggedROO was passed a nil object.")
     else
@@ -1646,7 +1699,7 @@ end
 ---@param reactor Reactor
 function rods.update_controller(interface, reactor)
     if not interface.entity.valid then
-        log("rods.update_controller called while interface.entity was invalid: "..serpent.block(interface))
+        log("rods.update_controller called while interface.entity was invalid: "..Serialize(interface))
         return
     end
     interface.insertion = max(
@@ -1860,25 +1913,49 @@ function rods.find_conflicting_fluid_circuits(interfaces)
     return found
 end
 
----@param interface ReactorFluidInterface
+---@param obj SteamChannel|ReactorFluidInterface
+---@param flasher "fluid"|"unlinked"|"cold"
+---@return boolean
+function rods.is_flashing(obj, flasher)
+    if not obj.special_flasher or not obj.special_flasher.valid then
+        return false
+    end
+    local sprite = obj.special_flasher.sprite
+    return ((sprite == "utility/fluid_icon") and (flasher == "fluid")) or
+        ((sprite == "utility/cargo_bay_not_connected_icon") and (flasher == "unlinked")) or
+        ((sprite == "utility/frozen_icon") and (flasher == "cold"))
+end
+
+---@param obj SteamChannel|ReactorFluidInterface
+---@param flasher "fluid"|"unlinked"|"cold"
 ---@param mode "on"|"off"
-function rods.set_fluid_flasher(interface, mode)
-    if interface.fluid_flasher then
-        interface.fluid_flasher.destroy()
-        interface.fluid_flasher = nil 
+function rods.set_flasher(obj, flasher, mode)
+    if obj.special_flasher then
+        obj.special_flasher.destroy()
+        obj.special_flasher = nil
     end
     if mode ~= "on" then
         return
     end
-    if not interface.entity.valid then
+    if not obj.entity.valid then
         return
     end
-    interface.fluid_flasher = rendering.draw_sprite{
+    local sprite
+    if flasher == "fluid" then
+        sprite = "utility/fluid_icon"
+    elseif flasher == "unlinked" then
+        sprite = "utility/cargo_bay_not_connected_icon"
+    elseif flasher == "cold" then
+        sprite = "utility/frozen_icon"
+    else
+        sprite = "utility/danger_icon"
+    end
+    obj.special_flasher = rendering.draw_sprite{
         x_scale = 0.3,
         y_scale = 0.3,
-        sprite = "utility/fluid_icon",
-        surface = interface.entity.surface,
-        target = interface.entity.position,
+        sprite = sprite,
+        surface = obj.entity.surface,
+        target = obj.entity.position,
         blink_interval = 45,
         render_layer = "entity-info-icon-above",
         only_in_alt_mode = true
@@ -1886,26 +1963,21 @@ function rods.set_fluid_flasher(interface, mode)
 end
 
 ---@param channel SteamChannel
----@param mode "on"|"off"
-function rods.set_cold_flasher(channel, mode)
-    if channel.cold_flasher then
-        channel.cold_flasher.destroy()
-        channel.cold_flasher = nil 
+---@param label string?
+function rods.set_fluid_circuit_label(channel, label)
+    if channel.circuit_label then
+        channel.circuit_label.destroy()
+        channel.circuit_label = nil
     end
-    if not channel.entity.valid then
+    if not label or not channel.entity.valid then
         return
     end
-    if mode ~= "on" then
-        return
-    end
-    channel.cold_flasher = rendering.draw_sprite{
-        x_scale = 0.3,
-        y_scale = 0.3,
-        sprite = "utility/frozen_icon",
+    channel.circuit_label = rendering.draw_text{
+        target = TOMP(VEC2ADD(channel.position, {-0.25, -0.4})),
+        scale = 0.75,
+        text = label,
+        color = SteamChannelGUI.circuit_to_color(label) or {1, 1, 1},
         surface = channel.entity.surface,
-        target = channel.entity.position,
-        blink_interval = 45,
-        render_layer = "entity-info-icon-above",
         only_in_alt_mode = true
     }
 end
@@ -1915,46 +1987,50 @@ end
 ---@field output ReactorFluidInterface?
 
 ---@param reactor Reactor
----@return boolean, "multiple-input"|"multiple-output"|"none"
+---@return boolean, "multiple-input"|"multiple-output"|"fluid_mixing"|"none", {mixed_circuit: string}?
 function rods.connect_fluid_circuits(reactor)
-    for _, interface in pairs(reactor.fluid_interfaces) do
-        rods.set_fluid_flasher(interface, "off")
-        interface.linked_channels = {}
-        interface.linked_channel_count = 0
-        interface.entity.remove_fluid_box_linked_connection(1)
-    end
-    ---@type table<string, SteamChannel[]>    
-    local channels_by_circuit = {}
-    for _, channel in pairs(reactor.steam_channels) do
-        if not channel.fluid_circuit_id then
-            goto continue
+    ---@return table<string, SteamChannel[]>
+    local function clear_all_settings()
+        for _, interface in pairs(reactor.fluid_interfaces) do
+            rods.set_flasher(interface, "fluid", "off")
+            interface.linked_channels = {}
+            interface.linked_channel_count = 0
+            interface.entity.remove_fluid_box_linked_connection(1)
         end
-        channels_by_circuit[channel.fluid_circuit_id] = channels_by_circuit[channel.fluid_circuit_id] or {}
-        table.insert(channels_by_circuit[channel.fluid_circuit_id], channel)
-        channel.entity.remove_fluid_box_linked_connection(channel.prototype.input_fluidbox_a)
-        channel.entity.remove_fluid_box_linked_connection(channel.prototype.input_fluidbox_b)
-        channel.entity.remove_fluid_box_linked_connection(channel.prototype.output_fluidbox_a)
-        channel.entity.remove_fluid_box_linked_connection(channel.prototype.output_fluidbox_b)
-        channel.input_parent = nil
-        channel.output_parent = nil
-        if channel.fluid_flasher then
-            channel.fluid_flasher.destroy()
-            channel.fluid_flasher = nil
+        ---@type table<string, SteamChannel[]>    
+        local channels_by_circuit = {}
+        for _, channel in pairs(reactor.steam_channels) do
+            if not rods.is_flashing(channel, "cold") then
+                rods.set_flasher(channel, "unlinked", "on")
+            end
+            if not channel.fluid_circuit_id then
+                goto continue
+            end
+            channels_by_circuit[channel.fluid_circuit_id] = channels_by_circuit[channel.fluid_circuit_id] or {}
+            table.insert(channels_by_circuit[channel.fluid_circuit_id], channel)
+            channel.entity.remove_fluid_box_linked_connection(channel.prototype.input_fluidbox_a)
+            channel.entity.remove_fluid_box_linked_connection(channel.prototype.input_fluidbox_b)
+            channel.entity.remove_fluid_box_linked_connection(channel.prototype.output_fluidbox_a)
+            channel.entity.remove_fluid_box_linked_connection(channel.prototype.output_fluidbox_b)
+            channel.input_parent = nil
+            channel.output_parent = nil
+            ::continue::
         end
-        ::continue::
+        return channels_by_circuit
     end
+    local channels_by_circuit = clear_all_settings()
     ---@type table<string, UsedCircuitInterfaces>
     local used_circuits = {}
     for id, interface in pairs(reactor.fluid_interfaces) do
         local used = used_circuits[interface.fluid_circuit_id or tostring(id)]
         if used then
             if used.input and interface.mode == "input" then
-                rods.set_fluid_flasher(used.input, "on")
-                rods.set_fluid_flasher(interface, "on")
+                rods.set_flasher(used.input, "fluid", "on")
+                rods.set_flasher(interface, "fluid", "on")
                 return false, "multiple-input"
             elseif used.output and interface.mode == "output" then
-                rods.set_fluid_flasher(used.output, "on")
-                rods.set_fluid_flasher(interface, "on")
+                rods.set_flasher(used.output, "fluid", "on")
+                rods.set_flasher(interface, "fluid", "on")
                 return false, "multiple-output"
             end
             if interface.mode == "input" or interface.mode == "output" then
@@ -1969,7 +2045,7 @@ function rods.connect_fluid_circuits(reactor)
     ---@param channels SteamChannel[]
     ---@param direction "input"|"output"
     ---@param to ReactorFluidInterface
-    ---@return SteamChannel
+    ---@return SteamChannel?
     local function link_chain(channels, direction, to)
         ---@type SteamChannel?
         local last_channel = nil
@@ -1980,6 +2056,9 @@ function rods.connect_fluid_circuits(reactor)
             else
                 channel.output_parent = to
                 to.circuit_volume = to.circuit_volume + channel.prototype.output_volume
+            end
+            if rods.is_flashing(channel, "unlinked") then
+                rods.set_flasher(channel, "unlinked", "off")
             end
             to.linked_channels[channel.id] = channel
             if last_channel == nil then
@@ -1994,11 +2073,19 @@ function rods.connect_fluid_circuits(reactor)
                     link_index_a = last_channel.prototype.output_fluidbox_a
                     link_index_b = channel.prototype.output_fluidbox_b
                 end
+                local b_filter = (channel.entity.get_fluid_box_prototype((direction == "input" and 1) or 2) or {}).filter
+                local a_filter = (last_channel.entity.get_fluid_box_prototype(((direction == "input" and 1) or 2)) or {}).filter
+                if b_filter and a_filter and (a_filter.name ~= b_filter.name) then
+                    return nil
+                end
                 last_channel.entity.add_fluid_box_linked_connection(link_index_a, channel.entity, link_index_b)
                 last_channel = channel
             end
         end
-        return last_channel ---@diagnostic disable-line
+        return last_channel
+    end
+    local function link_failed()
+        clear_all_settings()
     end
     for name, interfaces in pairs(used_circuits) do
         local channels = channels_by_circuit[name]
@@ -2009,6 +2096,10 @@ function rods.connect_fluid_circuits(reactor)
             local interface = interfaces.output
             interface.circuit_volume = interface.volume
             local final = link_chain(channels, "output", interface)
+            if not final then
+                link_failed()
+                return false, "fluid_mixing", {mixed_circuit=name}
+            end
             final.entity.add_fluid_box_linked_connection(final.prototype.output_fluidbox_a, interface.entity, 1)
             interface.linked_channel_count = table_size(interface.linked_channels)
         end
@@ -2016,6 +2107,10 @@ function rods.connect_fluid_circuits(reactor)
             local interface = interfaces.input
             interface.circuit_volume = interface.volume
             local final = link_chain(channels, "input", interface)
+            if not final then
+                link_failed()
+                return false, "fluid_mixing", {mixed_circuit=name}
+            end
             final.entity.add_fluid_box_linked_connection(final.prototype.input_fluidbox_a, interface.entity, 1)
             interface.linked_channel_count = table_size(interface.linked_channels)
         end
@@ -2025,6 +2120,39 @@ function rods.connect_fluid_circuits(reactor)
 end
 
 rods.maximum_reactor_creation_iterations = 10
+
+---@param reactor Reactor
+---@param success boolean
+---@param reason string
+---@param extra_reason {mixed_circuit: string}?
+function rods.check_and_print_circuit_linking(reactor, success, reason, extra_reason)
+    if success then
+        return
+    end    
+    local conflicting = rods.find_conflicting_fluid_circuits(reactor.fluid_interfaces)
+    ---@param version "input"|"output"
+    local function do_print(version)
+        for name, collected in pairs(conflicting[version.."_by_circuit"]) do ---@diagnostic disable-line
+            ---@cast name string
+            ---@cast collected ReactorFluidInterface[]
+            ---@type string[]
+            local positions = {}
+            for _, interface in pairs(collected) do
+                table.insert(positions, "[gps="..interface.position.x..","..interface.position.y.."]")
+            end
+            game.print({"nuclearcraft.found-conflicting-fluid-"..version, name, table.concat(positions, ", ")}, {skip = defines.print_skip.never})
+        end
+    end
+    if conflicting and conflicting.input_by_circuit then
+        do_print("input")
+    end
+    if conflicting and conflicting.output_by_circuit then
+        do_print("output")
+    end
+    if reason == "fluid_mixing" and extra_reason then
+        game.print({"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit})
+    end
+end
 
 ---@param source Interface
 ---@param iteration number?
@@ -2126,28 +2254,9 @@ function rods.create_reactor(source, iteration)
         rods.add_connector_to_reactor[connector.owner.type](connector, reactor)
         ::continue::
     end
-    local fluid_circuits_success, reason = rods.connect_fluid_circuits(reactor)
+    local fluid_circuits_success, reason, extra_reason = rods.connect_fluid_circuits(reactor)
     if not fluid_circuits_success then
-        local conflicting = rods.find_conflicting_fluid_circuits(reactor.fluid_interfaces)
-        ---@param version "input"|"output"
-        local function do_print(version)
-            for name, collected in pairs(conflicting[version.."_by_circuit"]) do ---@diagnostic disable-line
-                ---@cast name string
-                ---@cast collected ReactorFluidInterface[]
-                ---@type string[]
-                local positions = {}
-                for _, interface in pairs(collected) do
-                    table.insert(positions, "[gps="..interface.position.x..","..interface.position.y.."]")
-                end
-                game.print({"nuclearcraft.found-conflicting-fluid-"..version, name, table.concat(positions, ", ")}, {skip = defines.print_skip.never})
-            end
-        end
-        if conflicting and conflicting.input_by_circuit then
-            do_print("input")
-        end
-        if conflicting and conflicting.output_by_circuit then
-            do_print("output")
-        end
+        rods.check_and_print_circuit_linking(reactor, fluid_circuits_success, reason, extra_reason)
     end
     if not is_valid_reactor then
         return rods.create_reactor(source, (iteration or 0) + 1)
@@ -2175,7 +2284,7 @@ function rods.create_reactor(source, iteration)
         if in_range then
             steam_channel.entity.disabled_by_script = false
         else
-            rods.set_cold_flasher(steam_channel, "on")
+            rods.set_flasher(steam_channel, "cold", "on")
         end
     end
     storage.reactors[reactor.id] = reactor
@@ -2310,7 +2419,7 @@ function rods.find_in_line(config)
                     end
                 else
                     if not reflector.entity.valid then
-                        log("rods.find_in_line called and ran into a reflector with an invalid entity: "..serpent.block(reflector))
+                        log("rods.find_in_line called and ran into a reflector with an invalid entity: "..Serialize(reflector))
                     end 
                     angle = angle + math.pi
                 end
@@ -2543,7 +2652,7 @@ function rods.create_affectors(reactor)
                     table.insert(path.nodes, {type="control", rod=owner})
                     ---@cast owner ControlRod
                     table.insert(visited_control_rods, owner)
-                    if owner.moderation > 0 then
+                    if (owner.moderation or 0) > 0 then
                         table.insert(visited_moderators, {conversion=owner.moderation})
                     end
                 elseif owner.type == "mod" then
@@ -2551,7 +2660,7 @@ function rods.create_affectors(reactor)
                     ---@cast owner Moderator
                     table.insert(visited_moderators, owner)
                 elseif owner.type == "steam_channel" then
-                    table.insert(path.nodes, {type="steam_channel", rod=owner})
+                    table.insert(path.nodes, {type="channel", rod=owner})
                     ---@cast owner SteamChannel
                     table.insert(visited_converters, owner)
                 elseif owner.type == "source" then
@@ -2605,7 +2714,7 @@ end
 ---@param id int
 ---@return ReactorOwnedObject?
 function rods.get_any_ReactorOwnedObject(id)
-    local keys = {"rods", "interfaces", "moderators", "reflectors", "connector_rods"}
+    local keys = {"rods", "interfaces", "moderators", "reflectors", "connector_rods", "steam_channels", "fluid_interfaces"}
     for _, k in pairs(keys) do
         if storage[k][id] then
             return storage[k][id]
@@ -2659,6 +2768,7 @@ function rods.on_obj_destroyed(obj)
         obj.flasher.destroy()
     end
     obj.flasher = nil
+    obj.valid = false
 end
 
 ---@param reactor Reactor
@@ -2669,14 +2779,16 @@ function rods.destroy_reactor(reactor)
         if rod.reactor and rod.reactor.valid then
             if rod.reactor.id ~= reactor.id then
                 -- this should never happen. it has happened on this save. ???
-                WARN("Destroying rod has revealed duplicate reactor fields. Rod reactor is located at "..TOGPSTAG(rod.reactor.position).." and owning reactor is located at "..TOGPSTAG(reactor.position))
+                WAINFO("Destroying rod has revealed duplicate reactor fields. (rod.reactor.id is "..tostring(rod.reactor.id)..", reactor.id is "..tostring(reactor.id)..") Rod reactor is located at "..TOGPSTAG(rod.reactor.position).." and owning reactor is located at "..TOGPSTAG(reactor.position))
                 rods.on_configuration_changed("called")
-                rods.destroy_reactor(rod.reactor)
+                if rod.reactor then
+                    rods.destroy_reactor(rod.reactor)
+                end
             end
         end
         rods.set_reactor(rod, nil)
     end
-    for _, steam_channel in pairs(reactor.steam_channels) do
+    for _, steam_channel in pairs(reactor.steam_channels or {}) do
         clear_reactor_from(steam_channel)
         if steam_channel.entity.valid then
             steam_channel.entity.remove_fluid_box_linked_connection(steam_channel.prototype.input_fluidbox_a)
@@ -2688,18 +2800,14 @@ function rods.destroy_reactor(reactor)
         steam_channel.conversion = 0
         steam_channel.input_parent = nil
         steam_channel.output_parent = nil
-        if steam_channel.fluid_flasher then
-            steam_channel.fluid_flasher.destroy()
-            steam_channel.fluid_flasher = nil
-        end
-        rods.set_cold_flasher(steam_channel, "off")
+        rods.set_flasher(steam_channel, "cold", "off")
     end
-    for _, fluid_interface in pairs(reactor.fluid_interfaces) do
+    for _, fluid_interface in pairs(reactor.fluid_interfaces or {}) do
         clear_reactor_from(fluid_interface)
         fluid_interface.circuit_volume = fluid_interface.volume
         fluid_interface.linked_channels = {}
         fluid_interface.linked_channel_count = 0
-        rods.set_fluid_flasher(fluid_interface, "off")
+        rods.set_flasher(fluid_interface, "fluid", "off")
     end
     for _, rod in pairs(reactor.fuel_rods) do
         clear_reactor_from(rod)
@@ -2738,125 +2846,289 @@ function rods.destroy_reactor(reactor)
     reactor.group_controllers = false
 end
 
+---@type {[1]: string, [2]: string}[]
+local _required_nonnil_fields = {
+    {"hide", "number"},
+    {"interpolated", "table"},
+    {"idle_sound", "table"},
+    {"has_minable", "boolean"},
+    {"force", "userdata"},
+    {"surface", "userdata"},
+    {"wants_min", "number"},
+    {"wants_max", "number"},
+    {"type", "string"},
+    {"visualization_mode", "string"},
+    {"affects", "table"},
+    {"neutron_paths", "table"},
+    {"power", "number"},
+    {"fast_coeff", "number"},
+    {"slow_coeff", "number"},
+    {"cslow", "number"},
+    {"in_slow_flux", "number"},
+    {"in_fast_flux", "number"},
+    {"temperature", "number"},
+    {"base_efficiency", "number"},
+    {"affectable_distance", "number"},
+    {"delta_flux", "number"},
+    {"position", "table"},
+    {"prototype", "table"},
+}
+
+---@type table<string, number|string>
+local _required_default_values = {
+    wants_min = 0,
+    wants_max = 0,
+    power = 0,
+    temperature = 0,
+    base_efficiency = 0
+}
+
+---@class (exact) HasRequiredFieldsResult
+---@field valid boolean
+---@field recreate boolean?
+---@field refresh boolean?
+---@field reason LocalisedString?
+
 ---@param rod FuelRod
----@return boolean
+---@return HasRequiredFieldsResult
 function rods.has_required_fields_and_fix(rod)
-    local valid = true
-    if rod.fuel then
-        if not Formula.characteristics[rod.fuel.character_name] then
-            rod.fuel = nil
-            rod.wants_fuel = nil
-            rods.on_fuel_changed(rod)
-            if rod.position then
-                game.print("A fuel rod had an invalid fuel type, it was removed. "..TOGPSTAG(rod.position))
-            end
-            return rods.has_required_fields_and_fix(rod) 
-        end
-        if rod.fuel.item then
-            if not prototypes.item[rod.fuel.item] then
-                rod.fuel = nil
-                rods.on_fuel_changed(rod)
-                return rods.has_required_fields_and_fix(rod)
-            end
-        end
-        if rod.fuel.burnt_item then
-            if not prototypes.item[rod.fuel.burnt_item] then
-                rod.fuel = nil
-                rods.on_fuel_changed(rod)
-            end
-        end
+    log("Checking for required fields for fuel rod "..tostring(rod.id))
+    if isnil(rod.updated_at) then
+        log("  setting rod.updated_at to current tick")
+        rod.updated_at = game.tick
     end
-    if isnil(rod.updated_at) or
-    isnil(rod.interpolated) or
-    isnil(rod.has_minable) or
-    isnil(rod.force) or
-    isnil(rod.position) or
-    isnil(rod.surface) or
-    isnil(rod.wants_min) or
-    isnil(rod.wants_max) or
-    isnil(rod.type) or
-    isnil(rod.affects) or
-    isnil(rod.power) or
-    isnil(rod.fast_coeff) or
-    isnil(rod.slow_coeff) or
-    isnil(rod.fast_flux) or
-    isnil(rod.slow_flux) or
-    isnil(rod.cslow) or
-    isnil(rod.cfast) or
-    isnil(rod.in_slow_flux) or
-    isnil(rod.in_fast_flux) or
-    isnil(rod.base_slow_flux) or
-    isnil(rod.base_fast_flux) or
-    isnil(rod.entity) or
-    isnil(rod.connector) or
-    isnil(rod.id) or
-    isnil(rod.temperature) or
-    isnil(rod.base_efficiency) or
-    isnil(rod.efficiency) or
-    isnil(rod.affectable_distance) or
-    isnil(rod.delta_flux) or
-    isnil(rod.requested) or
-    isnil(rod.neutron_paths) or
-    isnil(rod.requested_waste) then
-        valid = false
-        local reactor = rod.reactor
-        rods.set_reactor(rod, nil)
-        rod.melted_down = false
-        if rod.fuel then
-            local entity = nil
-            if reactor and reactor.interfaces and not isnil(first(reactor.interfaces)) then
-                for _, interface in pairs(reactor.interfaces) do
-                    if interface.entity and interface.entity.valid then
-                        entity = interface.entity
-                        break
-                    end
-                end
-            elseif rod.entity then
-                entity = rod.entity
-            end
-            if entity then
-                if rod.fuel.buffered and rod.fuel.buffered > 0 and rod.fuel.item then
-                    local inv = entity.get_inventory(defines.inventory.chest)
-                    local to_spill = rod.fuel.buffered
-                    if inv then
-                        to_spill = (to_spill - inv.insert({name=rod.fuel.item, count=to_spill} --[[@as ItemStackDefinition]]))
-                    end
-                    if to_spill > 0 then
-                        rod.entity.surface.spill_item_stack{position=rod.entity.position, stack={
-                            name=rod.fuel.item,
-                            count=to_spill,
-                        } --[[@as ItemStackDefinition]], allow_belts=false}
-                    end
-                end
-                if rod.fuel.buffered_out and rod.fuel.buffered_out > 0 and rod.fuel.burnt_item then
-                    local inv = entity.get_inventory(defines.inventory.chest)
-                    local to_spill = rod.fuel.buffered_out
-                    if inv then
-                        to_spill = to_spill - inv.insert({name=rod.fuel.burnt_item, count=to_spill} --[[@as ItemStackDefinition]])
-                    end
-                    if to_spill > 0 then
-                        rod.entity.surface.spill_item_stack{position=rod.entity.position, stack={
-                            name=rod.fuel.burnt_item,
-                            count=to_spill,
-                        } --[[@as ItemStackDefinition]], allow_belts=false}
-                    end
-                end
+    if not VALID_ENTITY(rod.entity) then
+        log("--> rod.entity was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-entity"}}
+    end
+    if not VALID_ENTITY(rod.connector) then
+        log("--> rod.connector was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-connector"}}
+    end
+    if not VALID_ENTITY(rod.interface) then
+        log("--> rod.interface was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-interface"}}
+    end
+    if isnil(rod.type) then
+        log("  adding rod.type = \"fuel\"")
+        rod.type = "fuel"
+    end
+    for _, required in pairs(_required_nonnil_fields) do
+        local name = required[1]
+        local typ = required[2]
+        if (typ == "any" and rod[name] == nil) or (typ ~= "any" and type(rod[name]) ~= typ) then
+            if _required_default_values[name] then
+                rod[name] = _required_default_values[name]
+                log("  Adding field "..tostring(name).." with value "..tostring(rod[name]))
             else
-                game.print({"nuclearcraft.error-while-spilling-fuel"})
+                log("--> rod.\""..tostring(name).."\" was not of type "..tostring(typ)..", instead was "..type(rod[name])..", setting as invalid")
+                return {valid=false, refresh=true, reason={"nuclearcraft.migration-missing-field", name, typ}}
             end
         end
-        rods.on_destroyed({
-            registration_number = rod.id,
-            useful_id = rod.id,
-            type = defines.target_type.entity,
-            name = defines.events.on_object_destroyed,
-            tick = game.tick
-        })
-        if rod.entity then
-            rods.on_fuel_rod_built(rod.entity)
+    end
+    log("--> was valid.")
+    return {valid=true}
+end
+
+---@type {[1]: string, [2]: string}[]
+local _required_nonnil_values_control = {
+    {"beep_noise", "any"},
+    {"insertion", "number"},
+    {"useg", "boolean"},
+    {"flat_absorption", "number"},
+    {"relative_absorption", "number"},
+    {"moderation", "number"},
+    {"position", "table"},
+    {"surface", "userdata"},
+    {"prototype", "table"}
+}
+
+---@param rod ControlRod
+---@return HasRequiredFieldsResult
+function rods.has_required_fields_and_fix_control_rod(rod)
+    log("Checking for required fields for control rod "..tostring(rod.id))
+    if not VALID_ENTITY(rod.entity) then
+        log("--> rod.entity was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-entity"}}
+    end
+    if not VALID_ENTITY(rod.connector) then
+        log("--> rod.connector was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-connector"}}
+    end
+    if not VALID_ENTITY(rod.heat_pipe) then
+        log("--> rod.heat_pipe was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-interface"}}
+    end
+    for _, required in pairs(_required_nonnil_values_control) do
+        local name = required[1]
+        local typ = required[2]
+        if (typ == "any" and rod[name] == nil) or (typ ~= "any" and type(rod[name]) ~= typ) then
+            log("--> rod.\""..tostring(name).."\" was not of type "..tostring(typ)..", instead was "..type(rod[name])..", setting as invalid")
+            return {valid=false, refresh=true, reason={"nuclearcraft.migration-missing-field", name, typ}}
         end
     end
-    return valid
+    log("--> was valid.")
+    return {valid=true}
+end
+
+---@type {[1]: string, [2]: string}[]
+local _required_nonnil_values_interface = {
+    {"position", "table"},
+    {"surface", "userdata"}
+}
+---@param interface Interface
+---@return HasRequiredFieldsResult
+function rods.has_required_fields_and_fix_interface(interface)
+    log("Checking for required fields for interface "..tostring(interface.id))
+    if not VALID_ENTITY(interface.entity) then
+        log("--> interface.entity was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-entity"}}
+    end
+    if not VALID_ENTITY(interface.connector) then
+        log("--> interface.connector was invalid!")
+        return {valid=false, recreate=true, reason={"nuclearcraft.migration-missing-connector"}}
+    end
+    for _, required in pairs(_required_nonnil_values_interface) do
+        local name = required[1]
+        local typ = required[2]
+        if (typ == "any" and interface[name] == nil) or (typ ~= "any" and type(interface[name]) ~= typ) then
+            log("--> interface.\""..tostring(name).."\" was not of type "..tostring(typ)..", instead was "..type(interface[name])..", setting as invalid")
+            return {valid=false, refresh=true, reason={"nuclearcraft.migration-missing-field", name, typ}}
+        end
+    end
+    log("--> was valid.")
+    return {valid=true}
+end
+
+---@param reactor Reactor
+---@return Interface?
+local function find_recreation_source(reactor)
+    log("Attempting to find recreation source for reactor: "..Serialize(reactor))
+    for _, interface in pairs(reactor.interfaces) do
+        local problems = rods.has_required_fields_and_fix_interface(interface)
+        if problems.valid or problems.refresh then
+            log("  -> found recreation source, had problems: "..Serialize(problems, {name="problems"}))
+            return interface
+        end
+    end
+    log("  -> found no recreation source.")
+    return nil
+end
+
+---@param entity LuaEntity
+local function remove_parent_killing_obligation(entity)
+    local id = script.register_on_object_destroyed(entity)
+    storage.parents_to_kill[id] = nil
+end
+
+---@param obj any
+local function remove_all_renderobjects(obj)
+    if type(obj) ~= "table" then
+        return
+    end
+    ---@param tbl table
+    ---@param visited table<table, true>
+    local function worker(tbl, visited)
+        visited[tbl] = true
+        for k, v in pairs(tbl) do
+            if type(v) == "userdata" then
+                pcall(function()
+                    if v.type == "text" or v.type == "line" or v.type == "circle" or v.type == "rectangle" or v.type == "arc" or v.type == "polygon" or v.type == "sprite" or v.type == "light" or v.type == "animation" or v.type == "bitmap" then
+                        v.destroy()
+                    end
+                end)
+            end
+            if type(v) == "table" and not visited[tbl] then
+                worker(v, visited)
+            end
+        end
+    end
+    worker(obj, {})
+end
+
+---@class Migration.TakenItems
+---@field input {name: string, amount: number}?
+---@field output {name: string, amount: number}?
+
+---@param rod ReactorOwnedObject
+---@return Migration.TakenItems?
+local function _take_items_from_imminent_destruction(rod)
+    log("Attempting to take items to save them from destruction.")
+    if not rod or rod.type ~= "fuel" then
+        log("-> Couldn't save them, rod="..tostring(rod)..", rod.type="..tostring((rod or {}).type))
+        return
+    end
+    ---@cast rod FuelRod
+    local fuel = rod.fuel
+    if not fuel then
+        return
+    end
+    log("Taking items from fuel rod to save them from destruction...")
+    local res = {}
+    if prototypes.item[fuel.item] then
+        if fuel.buffered > 0 then
+            res.input = {name=fuel.item, amount=fuel.buffered}
+        else
+            log("  couldn't take input because there was none")
+        end
+    else
+        log("  couldn't take input because it is not a prototype")
+    end
+    if prototypes.item[fuel.burnt_item] then
+        if fuel.buffered_out > 0 then
+            res.output = {name=fuel.burnt_item, amount=fuel.buffered_out}
+        else
+            log("  couldn't take output because there was none")
+        end
+    else
+        log("  couldn't take output because it is not a prototype")
+    end
+    return res
+end
+
+---@param rod ReactorOwnedObject
+---@param taken Migration.TakenItems?
+local function _give_back_items_from(rod, taken)
+    if not rod or rod.type ~= "fuel" or not taken then
+        return
+    end
+    ---@cast rod FuelRod
+    log("Attempting to give back taken items: "..Serialize(taken))
+    if not rod.entity.valid then
+        log("-> rod.entity was invalid, quitting")
+        return
+    end
+    local input = taken.input
+    local output = taken.output
+    if not input and not output then
+        log("-> nothing was defined in taken")
+        return 
+    end
+    ---@param val {name: string, amount: number}?
+    local function spill(val)
+        if not val then
+            log("-> called spill with nil")
+            return
+        end
+        log("-> spilling x"..tostring(val.amount).." of "..tostring(val.name))
+        rod.entity.surface.spill_item_stack{stack={name=val.name, count=val.amount} --[[@as ItemStackDefinition]], position=rod.entity.position, allow_belts = false, force=rod.entity.force}
+    end
+    if input then
+        log("  has input, trying to give it back")
+        if not Formula.fuels[input.name] then
+            log("  migration removed the fuel character for "..tostring(input.name))
+            INFO({"nuclearcraft.migration-removed-fuel-character", input.name, TOVEC2(rod.entity.position).x, TOVEC2(rod.entity.position).y, rod.entity.surface.name})
+            spill(input)
+            spill(output)
+            return
+        end
+        log("  created fuel from memo "..tostring(input.name))
+        rods.create_fuel_from_memo(rod, input.name, input.amount, (output or {amount=0}).amount)
+    elseif output then
+        log("  no input given, but had an output. spilling it...")
+        INFO({"nuclearcraft.migration-spilled-fuel-contents", output.name, TOVEC2(rod.entity.position).x, TOVEC2(rod.entity.position).y, rod.entity.surface.name})
+        spill(output)
+    end
 end
 
 ---@param version string?
@@ -2867,127 +3139,154 @@ function rods.on_configuration_changed(version)
         text = "called"
     end
     rods.setup()
-    local scanned_rods = {}
-    for _, rod in pairs(storage.rods) do
-        if safe_is_fuel_rod(rod) then
-            ---@cast rod FuelRod
-            scanned_rods[rod] = rods.has_required_fields_and_fix(rod)
+    ---@type table<Reactor, {recreation_source: Interface?, position: Vec2, surface: LuaSurface}>
+    local reactors_to_destroy = {}
+    ---@type ({rod: FuelRod|ControlRod, entity_name: string?, taken: Migration.TakenItems?})[]
+    local objects_to_recreate = {}
+    ---@type ({rod: FuelRod|ControlRod, taken: Migration.TakenItems?})[]
+    local objects_to_refresh = {}
+    ---@type (LumpStoredRod|Interface)[]
+    local lumped = {}
+    for _, val in pairs(storage.rods) do
+        table.insert(lumped, val)
+    end
+    for _, val in pairs(storage.interfaces) do
+        table.insert(lumped, val)
+    end
+    log("on_configuration_changed: checking individual rods...")
+    for _, rod in pairs(lumped) do
+        local res
+        if rod.type == "fuel" then
+            res = rods.has_required_fields_and_fix(rod)
+        elseif rod.type == "control" then
+            res = rods.has_required_fields_and_fix_control_rod(rod)
+        elseif rod.type == "source" then
+            -- TODO
+        elseif rod.type == "interface" then
+            res = rods.has_required_fields_and_fix_interface(rod)
         end
-    end
-    local reactors_to_fix = {}
-    for _, reactor in pairs(storage.reactors) do
-        table.insert(reactors_to_fix, reactor)
-    end
-    ---@type table<int, Reactor[]>
-    local counts_by_id = {}
-    for _, reactor in pairs(reactors_to_fix) do
-        ---@cast reactor Reactor
-        ---@type Interface?
-        local valid_reactor_source = nil
-        local position = reactor.position
-        local surface = (reactor.surface or {name="nauvis"}).name
-        local table_to_iterate_over = {}
-        local had_invalid_entity = false
-        local function add_to_table(table_, rod)
-            if rod.connector.valid then
-                table.insert(table_, storage.connectors[rod.connector.unit_number])
+        if res and not res.valid then
+            log("Attempted to fix an object, got the result: "..Serialize(res)..", object was "..Serialize(rod))
+            if rod.reactor then
+                log("  object had a reactor, so adding it to reactors_to_destroy")
+                reactors_to_destroy[rod.reactor] = {
+                    recreation_source=find_recreation_source(rod.reactor),
+                    position=rod.reactor.position or rod.position,
+                    surface = (rod.entity.valid and rod.entity.surface) or rod.surface or game.get_surface("nauvis") --[[@as LuaSurface]]
+                }
+            end
+            if res.recreate then
+                log("  Should recreate this object.")
+                table.insert(objects_to_recreate, {
+                    rod=rod,
+                    entity_name=(rod.entity and rod.entity.valid and rod.entity.name) or ((rod.type == "fuel" and "cyr-fuel-rod") or (rod.type == "control" and "cyr-control-rod")) or nil,
+                    taken=_take_items_from_imminent_destruction(rod)
+                })
+            elseif res.refresh then
+                log("  Should refresh this object.")
+                table.insert(objects_to_refresh, {
+                    rod=rod,
+                    taken=_take_items_from_imminent_destruction(rod)
+                })
             else
-                had_invalid_entity = true
+                log("  No action should be done for this object.")
             end
         end
-        for _, rod in pairs(reactor.fuel_rods) do
-            local success = isnil(scanned_rods[rod]) and rods.has_required_fields_and_fix(rod) or scanned_rods[rod]
-            scanned_rods[rod] = success
-            if not success then
-                had_invalid_entity = true
-            end
+    end
+    log("on_configuration_changed: finished checking individual rods, destroying reactors")
+    for reactor, _ in pairs(reactors_to_destroy) do
+        log("  destroyed reactor "..Serialize(reactor))
+        rods.destroy_reactor(reactor)
+    end
+    log("on_configuration_changed: finished destroyed reactors, recreating objects")
+    for _, obj in pairs(objects_to_recreate) do
+        local rod = obj.rod
+        local surface = rod.surface
+        local position = rod.position
+        local force = rod.force
+        if rod.entity and rod.entity.valid then
+            surface = rod.entity.surface
+            position = TOVEC2(rod.entity.position)
+            force = rod.entity.force --[[@as LuaForce]]
+            rod.entity.destroy()
         end
-        for _, rod in pairs(reactor.fuel_rods) do
-            add_to_table(table_to_iterate_over, rod)
+        if rod.surface and rod.surface.valid then
+            surface = rod.surface
         end
-        for _, rod in pairs(reactor.control_rods) do
-            add_to_table(table_to_iterate_over, rod)
-        end
-        for _, rod in pairs(reactor.reflectors) do
-            add_to_table(table_to_iterate_over, rod)
-        end
-        for _, rod in pairs(reactor.moderators) do
-            add_to_table(table_to_iterate_over, rod)
-        end
-        for _, rod in pairs(reactor.interfaces) do
-            add_to_table(table_to_iterate_over, rod)
-        end
-        if table_size(table_to_iterate_over) == 0 then
-            had_invalid_entity = true
-        end
-        for _, rod in pairs(table_to_iterate_over) do
-            ---@cast rod FuelRod|ControlRod|Interface|Moderator|Reflector
-            if rod.entity.valid then
-                if not position then
-                    position = TOVEC2(rod.entity.position)
+        rod.affects = {}
+        remove_all_renderobjects(rod)
+        rods.on_destroyed({name = defines.events.on_object_destroyed, registration_number = rod.id, tick=game.tick, type=defines.target_type.entity, useful_id=0})
+        if obj.entity_name and surface and position and prototypes.entity[obj.entity_name] and force then
+            log("  Recreating entity after marked as invalid: "..(obj.entity_name).." "..Serialize(obj))
+            local entity = surface.create_entity{position=TOMP(position), name=obj.entity_name, force=force}
+            if entity then
+                local id = script.register_on_object_destroyed(entity)
+                local new_rod = storage.rods[id]
+                if new_rod and new_rod.type == "fuel" then
+                    _give_back_items_from(new_rod)
                 end
-                if rod.type == "interface" then
-                    valid_reactor_source = rod --[[@as Interface]]
-                end
             end
-            if not rod.entity.valid or not rod.connector or not rod.connector.valid then
-                had_invalid_entity = true
+        else
+            log("  Couldn't recreate! Missing one of obj.entity_name "..tostring(obj.entity_name).." surface "..tostring(surface).." position "..tostring(position).." entity "..tostring(prototypes.entity[obj.entity_name]).." force "..tostring(force))
+        end
+    end
+    log("on_configuration_changed: finished recreating objects, refreshing objects")
+    for _, obj in pairs(objects_to_refresh) do
+        local rod = obj.rod
+        log("  refreshing "..Serialize(rod))
+        if rod.connector and rod.connector.valid then
+            log("  removing connector entity")
+            remove_parent_killing_obligation(rod.connector)
+        end
+        if rod.interface and rod.interface.valid then
+            log("  removing interface entity")
+            remove_parent_killing_obligation(rod.interface)
+        end
+        if rod.heat_pipe and rod.heat_pipe.valid then
+            log("  removing heat_pipe entity")
+            remove_parent_killing_obligation(rod.heat_pipe)
+        end
+        rod.affects = {}
+        rod.neutron_paths = {}
+        remove_all_renderobjects(rod)
+        rods.on_destroyed({
+            registration_number = rod.id,
+            useful_id = 0,
+            type = defines.target_type.entity,
+            name = defines.events.on_object_destroyed,
+            tick = game.tick
+        })
+        log("Refreshing an entity after marked as invalid: "..(rod.type).." "..Serialize(rod))
+        rods.on_built(rod.entity, rods.add_setting_tags(rod, {}))
+        _give_back_items_from(storage.rods[rod.id], obj.taken)
+    end
+    log("on_configuration_changed: finished refreshing objects, recreating reactors")
+    for _, source in pairs(reactors_to_destroy) do
+        log("  checking for recreation source to recreate reactor...")
+        if source.recreation_source then
+            log("  found a source, recreating")
+            if not source.recreation_source.valid then
+                log("  the recreation source was invalid, so checking again for refreshed source")
+                source.recreation_source = storage.interfaces[source.recreation_source.id]
             end
-            if not rod.reactor then
-                had_invalid_entity = true
-            end
-            if not rod.entity.valid then
-                had_invalid_entity = true
-            end
-            if not rod.id then
-                had_invalid_entity = true
+            if source.recreation_source then
+                --[[ local success = rods.create_reactor(source.recreation_source)
+                if not success then
+                    log("  couldn't recreate")
+                    WARN({"nuclearcraft.migration-attempted-recreation-with-position", TOVEC2(source.position).x, TOVEC2(source.position).y, source.surface.name})
+                end]]
+                -- perhaps its best we don't recreate reactors instantly.
+                INFO({"nuclearcraft.migration-recreation-available", TOVEC2(source.position).x, TOVEC2(source.position).y, source.surface.name})
             else
-                counts_by_id[rod.id] = counts_by_id[rod.id] or {}
-                table.insert(counts_by_id[rod.id], rod.reactor)
+                log("  couldn't find a fixed source")
+                INFO({"nuclearcraft.migration-destroyed-reactor-with-position", TOVEC2(source.position).x, TOVEC2(source.position).y, source.surface.name})
             end
-        end
-        if had_invalid_entity then
-            rods.destroy_reactor(reactor)
-            if valid_reactor_source and rods.create_reactor(valid_reactor_source) then
-                local recreated = valid_reactor_source.reactor --[[@as Reactor]]
-                game.print({"nuclearcraft."..text.."-recreated-reactor", recreated.position.x, recreated.position.y, surface}, {skip=defines.print_skip.never, game_state=true})
-            else
-                if position then
-                    game.print({"nuclearcraft."..text.."-destroyed-reactor-with-position", position.x, position.y, surface}, {skip=defines.print_skip.never, game_state=true})
-                else
-                    game.print({"nuclearcraft."..text.."-destroyed-reactor"}, {skip=defines.print_skip.never, game_state=true})
-                end
-            end
+        else
+            log("  no source found.")
+            INFO({"nuclearcraft.migration-destroyed-reactor-with-position", TOVEC2(source.position).x, TOVEC2(source.position).y, source.surface.name})
         end
     end
-    local function has_more_than_one_valid_reactor(tabl)
-        local had_two = false
-        local had_one = false
-        for _, reactor in pairs(tabl) do
-            if reactor.valid then
-                if had_one then
-                    had_two = true
-                end
-                had_one = true
-            end
-        end
-        return had_two
-    end
-    for id, reactors in pairs(counts_by_id) do
-        if has_more_than_one_valid_reactor(reactors) then
-            -- all of these reactors must be purged
-            for _, reactor in pairs(reactors) do
-                local position = reactor.position
-                local surface = (reactor.surface or {name="nauvis"}).name
-                rods.destroy_reactor(reactor)
-                if position then
-                    game.print({"nuclearcraft."..text.."-destroyed-reactor-with-position", position.x, position.y, surface}, {skip=defines.print_skip.never, game_state=true})
-                else
-                    game.print({"nuclearcraft."..text.."-destroyed-reactor"}, {skip=defines.print_skip.never, game_state=true})
-                end
-            end
-        end
-    end
+    log("on_configuration_changed: finished.")
 end
 
 ---@param from FuelRod
@@ -3011,11 +3310,12 @@ end
 function rods.on_paste_from_fluid_interface_to_channel(from, to)
     local was = to.fluid_circuit_id
     to.fluid_circuit_id = from.fluid_circuit_id
+    rods.set_fluid_circuit_label(to, to.fluid_circuit_id)
     if to.reactor then
-        rods.connect_fluid_circuits(to.reactor)
+        rods.check_and_print_circuit_linking(to.reactor, rods.connect_fluid_circuits(to.reactor))
     end
     if from.reactor and from.reactor ~= to.reactor then
-        rods.connect_fluid_circuits(from.reactor)
+        rods.check_and_print_circuit_linking(from.reactor, rods.connect_fluid_circuits(from.reactor))
     end
     return to.fluid_circuit_id ~= was
 end
@@ -3030,14 +3330,17 @@ function rods.on_paste_from_channel_to_fluid_interface(from, to, player)
     if to.mode == "none" then
         if from.input_parent and not from.output_parent then
             to.mode = "output"
+            FluidPortGUI.redraw_fluid_icon(to)
             player.create_local_flying_text{create_at_cursor=true, text={"nuclearcraft.copy-set-fluid-interface-mode-output"}}
             should_change = true
         elseif from.output_parent and not from.input_parent then
             to.mode = "input"
+            FluidPortGUI.redraw_fluid_icon(to)
             player.create_local_flying_text{create_at_cursor=true, text={"nuclearcraft.copy-set-fluid-interface-mode-input"}}
             should_change = true
         elseif not from.input_parent and not from.output_parent then
             to.mode = "input"
+            FluidPortGUI.redraw_fluid_icon(to)
             player.create_local_flying_text{create_at_cursor=true, text={"nuclearcraft.copy-set-fluid-interface-mode-input"}}
             should_change = true
         end
@@ -3057,6 +3360,7 @@ end
 function rods.on_paste_from_channel_to_channel(from, to)
     local was = to.fluid_circuit_id
     to.fluid_circuit_id = from.fluid_circuit_id
+    rods.set_fluid_circuit_label(to, to.fluid_circuit_id)
     if to.reactor then
         rods.connect_fluid_circuits(to.reactor)
     end

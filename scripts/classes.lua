@@ -11,12 +11,14 @@
 ---@field reactor Reactor?
 ---@field disable_flasher boolean?
 ---@field entity LuaEntity
+---@field surface LuaSurface
 ---@field flasher LuaRenderObject?
+---@field valid boolean
 ---@field type string
 
 ---@alias dir 1|2|3|4
 
----@class (exact) RenderedHoveredThings
+---@class RenderedHoveredThings
 ---@field objects LuaRenderObject[]
 
 ---@class (exact) FuelCharacteristicPrototype
@@ -143,7 +145,8 @@
 ---@field connector LuaEntity
 ---@field circuit_volume number
 ---@field volume number
----@field fluid_flasher LuaRenderObject?
+---@field special_flasher LuaRenderObject?
+---@field fluid_arrow LuaRenderObject?
 
 ---@class (exact) SteamChannel: ReactorOwnedObject
 ---@field type "steam_channel"
@@ -158,7 +161,8 @@
 ---@field out_volume number
 ---@field max_conversion number
 ---@field min_conversion number
----@field fluid_flasher LuaRenderObject?
+---@field special_flasher LuaRenderObject?
+---@field circuit_label LuaRenderObject?
 
 ---@class (exact) FuelRod: ReactorOwnedObject
 ---@field updated_at integer
@@ -177,7 +181,6 @@
 ---@field has_minable boolean
 ---@field smoke_source LuaEntity?
 ---@field force LuaForce
----@field surface LuaSurface
 ---@field melted_down boolean?
 ---@field wants_fuel string?
 ---@field wants_min number
@@ -226,6 +229,7 @@
 ---@field enable_interface bool
 ---@field enable_fuelrod bool
 ---@field bounces int
+
 
 ---@class (exact) ControlRod: ReactorOwnedObject
 ---@field type "control"
@@ -308,8 +312,8 @@
 ---@field inventory LuaInventory
 
 ---@class (exact) NeutronPath.Node
----@field type "control"|"fuel"|"reflector"|"moderator"
----@field rod FuelRod|ControlRod|Moderator|Reflector
+---@field type "control"|"fuel"|"reflector"|"moderator"|"channel"
+---@field rod FuelRod|ControlRod|Moderator|Reflector|SteamChannel
 
 ---@class (exact) NeutronPath
 ---@field nodes NeutronPath.Node[]
@@ -502,8 +506,9 @@
 ---@class (exact) Structure.NamedFieldsEntity
 ---@field name string
 ---@field position SimplePos
+---@field direction defines.direction?
 
----@alias Structure.ArrEntity [string, SimplePos]
+---@alias Structure.ArrEntity [string, SimplePos, defines.direction?]
 
 ---@alias Structure.Entity Structure.NamedFieldsEntity|Structure.ArrEntity
 

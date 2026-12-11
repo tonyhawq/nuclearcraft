@@ -180,6 +180,38 @@ local function complex_draw_fuel_rod(player, rod, settings)
     end
 end
 
+---@alias draw_extents.dirs {dir: Vec2, end_pos: Vec2?}[]
+
+---@param surface LuaSurface
+---@param draw fun(obj: LuaRenderObject)
+---@param pos Vec2
+---@param dirs draw_extents.dirs
+---@param distance number
+local function draw_extents(surface, draw, pos, dirs, distance)
+for i, dir in pairs(dirs) do
+        local current_pos = {x=pos.x, y=pos.y}
+        local orientation = 0.0
+        if i == 2 or i == 4 then
+            orientation = 0.25
+        end
+        while VEC2DISTANCE(current_pos, pos) < distance do
+            if dir.end_pos and VEC2DISTANCE(dir.end_pos, current_pos) < 0.1 then
+                break
+            end
+            current_pos = VEC2ADD(current_pos, dir.dir)
+            draw(rendering.draw_sprite{
+                sprite="cyr-yellow-line-32x16",
+                orientation = orientation,
+                x_scale = 0.25,
+                y_scale = 0.25,
+                surface=surface,
+                target=TOMP(current_pos),
+                only_in_alt_mode = true
+            })
+        end
+    end
+end
+
 ---@param rod FuelRod
 ---@param thing RenderedHoveredThings
 local function simple_draw_fuel_rod(rod, thing)
@@ -190,21 +222,11 @@ local function simple_draw_fuel_rod(rod, thing)
     if not rod.entity.valid then
         return
     end
+    ---@type draw_extents.dirs
+    local extent_dirs = {{dir=TOVEC2{1,0}}, {dir=TOVEC2{0,-1}}, {dir=TOVEC2{-1,0}}, {dir=TOVEC2{0,1}}}
     local affectable_distance = Rods.fuel_rods[rod.entity.name].affectable_distance
-    ---@type Vec2[]
-    local dirs = {TOVEC2{1,0}, TOVEC2{0,1}, TOVEC2{-1,0}, TOVEC2{0,-1}}
-    for i, dir in pairs(dirs) do
-        local pos = TOVEC2(rod.position)
-        local orientation = 0.0
-        if i == 2 or i == 4 then
-            orientation = 0.25
-        end
-        while VEC2DISTANCE(pos, rod.position) < affectable_distance do
-            pos = VEC2ADD(pos, dir)
-            draw(rendering.draw_sprite{sprite="cyr-yellow-line-32x16", orientation = orientation, x_scale = 0.25, y_scale = 0.25, surface=rod.entity.surface, target=TOMP(pos), only_in_alt_mode = true})
-        end
-    end
     if not rod.reactor then
+        draw_extents(rod.entity.surface, draw, rod.position, extent_dirs, affectable_distance)
         return
     end
     ---@param where LuaEntity
@@ -227,7 +249,9 @@ local function simple_draw_fuel_rod(rod, thing)
     local touched_amounts = {[rod.id]=1}
     local total_out_fast = 0.0
     local total_out_slow = 0.0
-    for _, path in pairs(rod.neutron_paths) do
+    ---@type table<int, Vec2>
+    local ending_positions = {}
+    for dir, path in pairs(rod.neutron_paths) do
         local out_fast = 1.0
         local out_slow = 1.0
         for _, node in pairs(path.nodes) do
@@ -240,17 +264,24 @@ local function simple_draw_fuel_rod(rod, thing)
                 out_fast = out_fast - out_fast * (node.rod.fast_coeff or 0)
             elseif node.type == "control" then
                 draw_box(node.rod.entity, "green", scale)
-            elseif node.type == "moderator" then
+            elseif node.type == "moderator" or node.type == "channel" then
                 draw_box(node.rod.entity, "blue", scale)
                 out_slow = out_slow + out_fast * (node.rod.conversion or 0)
                 out_fast = out_fast - out_fast * (node.rod.conversion or 0)
             elseif node.type == "reflector" then
                 draw_box(node.rod.entity, "green", scale)
+                if not ending_positions[dir] then
+                    ending_positions[dir] = node.rod.position
+                end
             end
         end
         total_out_fast = total_out_fast + out_fast * 0.25
         total_out_slow = total_out_slow + out_slow * 0.25
     end
+    for dir, val in pairs(extent_dirs) do
+        val.end_pos = ending_positions[dir]
+    end
+    draw_extents(rod.entity.surface, draw, rod.position, extent_dirs, affectable_distance)
     draw(rendering.draw_text{
         target=TOMP(VEC2ADD(rod.position, {0.5, -0.5})),
         color={255, 255, 255},
@@ -283,6 +314,17 @@ function hover.draw_fuel_rod(player, rod, settings)
     elseif rod.visualization_mode == "complex" then
         complex_draw_fuel_rod(player, rod, settings)
     end
+end
+
+---@param player LuaPlayer
+---@return RenderedHoveredThings?
+function hover.own_current_drawn_hover(player)
+    if storage.hovered_things[player.index] then
+        local obj = storage.hovered_things[player.index]
+        storage.hovered_things[player.index] = nil
+        return obj
+    end
+    return nil
 end
 
 ---@param player LuaPlayer
@@ -366,6 +408,206 @@ end
 function hover.draw_tinted_box_at(pos, surf, tint, scale)
     pos, surf = get_surf_and_pos(pos, surf)
     return rendering.draw_sprite{sprite="cyr-mono-selector-32x32", x_scale=0.5 * (scale or 1), y_scale=0.5 * (scale or 1), surface=surf, target=pos, tint=tint, only_in_alt_mode=true}
+end
+
+---@param entity LuaEntity
+---@param mode "input"|"output"
+---@return {pos:MapPosition, orientation:number}
+function hover.get_fluid_interface_arrow_position(entity, mode)
+    if mode == "input" then
+        local shift = TOVEC2({0,0})
+        local orientation = 0.0
+        if entity.direction == defines.direction.north then
+            orientation = 0.5
+            shift.y = -0.5
+        elseif entity.direction == defines.direction.east then
+            orientation = 0.75
+            shift.x = 0.5
+        elseif entity.direction == defines.direction.south then
+            orientation = 0.0
+            shift.y = 0.5
+        elseif entity.direction == defines.direction.west then
+            orientation = 0.25
+            shift.x = -0.5
+        end
+        return {pos=TOMP(VEC2ADD(entity.position, shift)), orientation=orientation}
+    elseif mode == "output" then
+        local shift = TOVEC2({0,0})
+        if entity.direction == defines.direction.north then
+            shift.y = -0.75
+        elseif entity.direction == defines.direction.east then
+            shift.x = 0.6
+        elseif entity.direction == defines.direction.south then
+            shift.y = 0.6
+        elseif entity.direction == defines.direction.west then
+            shift.x = -0.6
+        end
+        return {pos=TOMP(VEC2ADD(entity.position, shift)), orientation=entity.orientation}
+    end
+    error("Expected mode to be either input or output when calling get_fluid_interface_arrow_position, was "..tostring(mode))
+end
+
+---@param player LuaPlayer
+---@param rod ReactorFluidInterface
+---@param into RenderedHoveredThings?
+function hover.draw_fluid_interface(player, rod, into)    
+    ---@type RenderedHoveredThings
+    local thing
+    ---@type number
+    local stage = 0.0
+    if into then
+        thing = into
+        stage = (into.stage or 0) --[[@as number]] ---@diagnostic disable-line
+        into.stage = stage + 1 ---@diagnostic disable-line
+    else
+        thing = {objects = {}} 
+    end
+    storage.hovered_things[player.index] = thing
+    if rod.mode == "input" or rod.mode == "output" then
+        local pos = hover.get_fluid_interface_arrow_position(rod.entity, rod.mode)
+        table.insert(thing.objects, rendering.draw_sprite{
+            sprite = "utility/fluid_indication_arrow",
+            surface = rod.entity.surface,
+            orientation = pos.orientation,
+            target = pos.pos,
+        })
+    end
+    local surface = rod.entity.surface
+    local EPSILON = 1e-6
+    local tint = SteamChannelGUI.circuit_to_color(rod.fluid_circuit_id) or {255, 255, 0}
+
+    ---@param a number
+    ---@param b number
+    ---@param fn fun(k: integer)
+    local function for_each_border_between(a, b, fn)
+        if b > a then
+            for k = math.floor(a + EPSILON) + 1, math.ceil(b - EPSILON) - 1 do
+                fn(k)
+            end
+        elseif b < a then
+            for k = math.ceil(a - EPSILON) - 1, math.floor(b + EPSILON) + 1, -1 do
+                fn(k)
+            end
+        end
+    end
+
+    ---@param from Vec2
+    ---@param to Vec2
+    ---@param orientation number
+    local function draw_dashed_segment(from, to, orientation)
+        local function dash(x, y)
+            table.insert(thing.objects, rendering.draw_sprite{
+                sprite = "cyr-mono-line-32x16",
+                orientation = orientation,
+                x_scale = 0.3,
+                y_scale = 0.3,
+                surface = surface,
+                tint = tint,
+                target = TOMP({x = x, y = y}),
+                only_in_alt_mode = true
+            })
+        end
+
+        if math.abs(to.y - from.y) < EPSILON then
+            for_each_border_between(from.x * 2, to.x * 2, function(x) dash(x / 2, from.y) end)
+        else
+            for_each_border_between(from.y * 2, to.y * 2, function(y) dash(from.x, y / 2) end)
+        end
+    end
+
+    ---@param from Vec2
+    ---@param to Vec2
+    local function draw_l_path(from, to)
+        local corner = {x = to.x, y = from.y}
+        draw_dashed_segment(from, corner, 0.0)
+        draw_dashed_segment(corner, to, 0.25)
+        local has_horizontal = math.abs(corner.x - from.x) > EPSILON
+        local has_vertical = math.abs(to.y - corner.y) > EPSILON
+        if has_horizontal and has_vertical then
+            local ELBOW_ORIENTATION = {
+                [ 1] = { [-1] = 0.0,  [1] = 0.25 }, -- east+north, east+south
+                [-1] = { [-1] = 0.75, [1] = 0.5  }, -- west+north, west+south
+            } 
+            local h = (from.x > corner.x) and 1 or -1 -- arm toward from
+            local v = (to.y > corner.y) and 1 or -1 -- arm toward to
+            table.insert(thing.objects, rendering.draw_sprite{
+                sprite = "cyr-mono-elbow-32x32",
+                orientation = ELBOW_ORIENTATION[h][v],
+                x_scale = 0.3,
+                y_scale = 0.3,
+                surface = surface,
+                tint = tint,
+                target = TOMP(corner),
+                only_in_alt_mode = true
+            })
+        end
+    end
+
+    -- Collect valid channels into an array
+    ---@type SteamChannel[]
+    local remaining = {}
+    for _, channel in pairs(rod.linked_channels) do
+        if channel.entity and channel.entity.valid then
+            table.insert(thing.objects, rendering.draw_sprite{
+                sprite = "cyr-mono-selector-32x32",
+                x_scale=0.5,
+                y_scale=0.5,
+                surface=channel.entity.surface,
+                target=channel.entity.position,
+                only_in_alt_mode=true,
+                tint = tint
+            })
+            local filter
+            if rod.mode == "input" then
+                filter = SteamChannelGUI.get_input_fluidbox(channel).filter
+            elseif rod.mode == "output" then
+                filter = SteamChannelGUI.get_output_fluidbox(channel).filter
+            end
+            if filter then
+                table.insert(thing.objects, rendering.draw_sprite{
+                    sprite = "cyr-mono-selector-32x32",
+                    x_scale=0.4 - 0.1 * stage,
+                    y_scale=0.4 - 0.1 * stage,
+                    surface=channel.entity.surface,
+                    target=channel.entity.position,
+                    only_in_alt_mode=true,
+                    tint = filter.visualization_color
+                })
+            end
+            remaining[#remaining + 1] = channel
+        end
+    end
+    local origin = {x=rod.position.x, y=rod.position.y}
+
+    while #remaining > 0 do
+        -- Find the closest remaining channel (Manhattan distance, since paths are axis-aligned)
+        local best_index, best_dist = 1, math.huge
+        for i, channel in ipairs(remaining) do
+            local p = channel.position
+            local dist = math.abs(p.x - origin.x) + math.abs(p.y - origin.y)
+            if dist < best_dist then
+                best_index, best_dist = i, dist
+            end
+        end
+
+        local next_channel = table.remove(remaining, best_index)
+        draw_l_path(origin, next_channel.position)
+        origin = next_channel.position
+    end
+end
+
+---@param player LuaPlayer
+---@param rod SteamChannel
+function hover.draw_steam_channel(player, rod)
+    ---@type RenderedHoveredThings
+    local thing = {objects={}, stage=0}
+    storage.hovered_things[player.index] = thing
+    if rod.input_parent then
+        hover.draw_fluid_interface(player, rod.input_parent, thing)
+    end
+    if rod.output_parent then
+        hover.draw_fluid_interface(player, rod.output_parent, thing)
+    end
 end
 
 ---@param player LuaPlayer
@@ -542,6 +784,28 @@ function hover.draw_connector(player, rod)
     end
 end
 
+---@param event EventData.on_player_rotated_entity
+function hover.on_rotated(event)
+    local player = game.players[event.player_index]
+    local selected = player.selected
+    if not selected then
+        return
+    end
+    local function clear()
+        if storage.hovered_things[event.player_index] then
+            hover.clear_hovered_thing(storage.hovered_things[event.player_index])
+        end
+    end
+    if selected.name == "cyr-reactor-fluid-interface" then
+        local interface = storage.fluid_interfaces[script.register_on_object_destroyed(selected)]
+        if interface then
+            FluidPortGUI.redraw_fluid_icon(interface)
+            clear()
+            hover.draw_fluid_interface(player, interface)
+        end
+    end
+end
+
 ---@param event EventData.on_selected_entity_changed
 function hover.on_selected_entity_changed(event)
     local player = game.players[event.player_index]
@@ -593,6 +857,18 @@ function hover.on_selected_entity_changed(event)
             local rod = storage.connector_rods[id]
             if rod then
                 hover.draw_connector(player, rod)
+            end
+        elseif selected.name == "cyr-reactor-fluid-interface" then
+            local id = script.register_on_object_destroyed(selected)
+            local rod = storage.fluid_interfaces[id]
+            if rod then
+                hover.draw_fluid_interface(player, rod) 
+            end
+        elseif Rods.steam_channels[selected.name] then
+            local id = script.register_on_object_destroyed(selected)
+            local rod = storage.steam_channels[id]
+            if rod then
+                hover.draw_steam_channel(player, rod) 
             end
         end
     end
