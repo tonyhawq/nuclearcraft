@@ -1194,6 +1194,9 @@ end
 
 ---@param rod FuelRod
 ---@param reactor Reactor
+---Called when rod.fuel is non-nil and rod.wants_fuel is non-nil
+---Scans for interfaces that can provide this fuel, and takes that fuel from them.
+---Never clears rod.fuel, can set rod.fuel to something else.
 function rods.update_fuel_rod_fuel(rod, reactor)
     local swants_fuel = rod.wants_fuel
     if not swants_fuel then
@@ -1440,54 +1443,46 @@ local function blend(last, target, dt)
 end
 
 ---@param rod FuelRod
-function rods.update_fuel_rod(rod)
-    rod.updated_at = game.tick
-    if not rod.entity.valid then
-        log("rods.update_fuel_rod was called while rod.entity was invalid")
-        return 
-    end
-    local temperature = rod.interface.temperature --[[@as number]]
-    if temperature > meltdown_temperature and not storage.debug then
-        rods.meltdown(rod)
-        return
-    end
-    local reactor = rod.reactor --[[@as Reactor]]
-    local dt = 1 / reactor.update_rate
+---@param reactor Reactor
+---@return Fuel?
+local function _get_item_fuel(rod, reactor)
     local fuel = rod.fuel
-    local in_slow = blend(rod.in_slow_flux, rod.cslow + rod.base_slow_flux, dt)
-    local in_fast = blend(rod.in_fast_flux, rod.cfast + rod.base_fast_flux, dt)
-    rod.in_slow_flux = in_slow
-    rod.in_fast_flux = in_fast
-    rod.cslow = 0
-    rod.cfast = 0
     if not fuel then
+        -- request an input and try to fulfill it.
         if rod.wants_fuel and (rod.wants_min or 0) > 0 then
             request_fuel(rod)
             rods.update_fuel_rod_fuel(rod, reactor)
         end
         if not rod.fuel then
+            -- may not be any inputs, or wants_fuel was nil.
             pause_rod(rod)
             return
         end
         fuel = rod.fuel --[[@as Fuel]]
     elseif fuel.buffered < rod.wants_min then
+        -- needs more fuel to fulfill its request.
         request_fuel(rod)
         rods.update_fuel_rod_fuel(rod, reactor)
         if not rod.fuel then
+            -- failsafe that should never happen, rods.update_fuelrod_fuel does not clear rod.fuel
             pause_rod(rod)
             return
         end
         fuel = rod.fuel --[[@as Fuel]]
     end
+    -- past this point, fuel is non-nil.
     if fuel.fuel_remaining <= 0 then
+        -- current fuel is empty. Add a burnt fuel:
         if fuel.spent_fuel then
             fuel.buffered_out = fuel.buffered_out + 1
             fuel.spent_fuel = false
             rods.add_fuel_production_statistic(rod)
         end
         if fuel.buffered_out > 0 then
+            -- and request it to be removed.
             request_waste(rod)
         end
+        -- if there's more fuel to burn, set the fuel_remaining and remove it.
         if fuel.buffered > 0 then
             fuel.buffered = fuel.buffered - 1
             rods.add_fuel_consumption_statistic(rod)
@@ -1515,6 +1510,7 @@ function rods.update_fuel_rod(rod)
             end
         else
             -- no fuel detected but has unoutputted waste
+            -- rod.fuel is non-nil.
             request_waste(rod)
             rods.on_fuel_changed(rod)
         end
@@ -1524,6 +1520,7 @@ function rods.update_fuel_rod(rod)
         WARN("Fuel was nil while updating fuel rod "..tostring(rod.id).." after fuel pass")
         return
     end
+    -- fuel is non-nil past this point.
     if rod.requested_waste then
         local buffered_out = fuel.buffered_out
         local waste_product = fuel.burnt_item
@@ -1545,8 +1542,41 @@ function rods.update_fuel_rod(rod)
         pause_rod(rod)
         return
     end
+    -- fuel is guaranteed non-nil here, and everything checks out, so return it.
+    return fuel
+end
+
+---@param rod FuelRod
+function rods.update_fuel_rod(rod)
+    rod.updated_at = game.tick
+    if not rod.entity.valid then
+        log("rods.update_fuel_rod was called while rod.entity was invalid")
+        return 
+    end
+    local temperature = rod.interface.temperature --[[@as number]]
+    if temperature > meltdown_temperature and not storage.debug then
+        rods.meltdown(rod)
+        return
+    end
+    local reactor = rod.reactor --[[@as Reactor]]
+    local dt = 1 / reactor.update_rate
+    local in_slow = blend(rod.in_slow_flux, rod.cslow + rod.base_slow_flux, dt)
+    local in_fast = blend(rod.in_fast_flux, rod.cfast + rod.base_fast_flux, dt)
+    rod.in_slow_flux = in_slow
+    rod.in_fast_flux = in_fast
+    rod.cslow = 0
+    rod.cfast = 0
+    local character
+    if rod.fuel_type == "item" then
+        local fuel = _get_item_fuel(rod, reactor)
+        if not fuel then
+            return
+        end
+        character = Formula.characteristics[fuel.character_name]
+    else
+
+    end
     rod.paused = false
-    local character = Formula.characteristics[fuel.character_name]
     local out_slow, out_fast = character.flux(in_slow, in_fast, temperature, dt)
     local generates_power = character.generates_power
     local power

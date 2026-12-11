@@ -6,6 +6,13 @@ return {
 ---@field affectable_distance number
 ---@field minimum_cross_section_modifier number
 ---@field maximum_cross_section_modifier number
+---@field fuel_type "item"|"fluid"
+---@field fluid_data FuelRodPrototype.fluid_data?
+
+---@class (exact) FuelRodPrototype.fluid_data
+---@field fluidbox_a integer
+---@field fluidbox_b integer
+---@field volume number
     ---@type table<string, FuelRodPrototype>
     fuel_rods = {
         ["cyr-fuel-rod"] = {
@@ -14,7 +21,23 @@ return {
             fast_cross_section = 0.5,
             affectable_distance = 10,
             minimum_cross_section_modifier = 0.5,
-            maximum_cross_section_modifier = 1
+            maximum_cross_section_modifier = 1,
+            fuel_type = "item",
+            -- base_efficiency = 1,
+        },
+        ["cyr-salt-fuel-rod"] = {
+            name = "cyr-salt-fuel-rod",
+            slow_cross_section = 0.5,
+            fast_cross_section = 0.5,
+            affectable_distance = 10,
+            minimum_cross_section_modifier = 0.5,
+            maximum_cross_section_modifier = 1,
+            fuel_type = "fluid",
+            fluid_data = {
+                fluidbox_a = 1,
+                fluidbox_b = 2,
+                volume = 100,
+            },
             -- base_efficiency = 1,
         },
     },
