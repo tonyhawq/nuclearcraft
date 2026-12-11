@@ -41,6 +41,7 @@
 ---@field self_starting bool
 ---@field order string
 ---@field description LocalisedString
+---@field mj_per_unit 10
 ---@field explorer_settings FuelCharacteristicPrototypeExplorerSettings
 
 ---@class (exact) FuelCharacteristicPrototypeExplorerSettings
@@ -52,6 +53,7 @@
 ---@field t_default number?
 
 ---@class (exact) FuelCharacteristic
+---@field mj_per_unit number
 ---@field flux NeutronOutputFormula
 ---@field power PowerOutputFormula
 ---@field efficiency EfficiencyFormula
@@ -169,6 +171,9 @@
 ---@field extra_ff number?
 ---@field extra_cf number?
 ---@field extra_sf number?
+---@field fuel_type "item"|"fluid"
+---@field fluidbox LuaEntity?
+---@field fluid_circuit_id string?
 ---@field hid int
 ---@field flux_coeff_modifier number
 ---@field opening_state number?

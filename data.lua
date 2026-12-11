@@ -65,9 +65,12 @@ local uthor_explorer_settings = {
     s_maximum = 300
 }
 
+local default_mj_per_unit = 10
+
 ---@type table<string, FuelCharacteristicPrototype>
 local characters = {
             ["uranium"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     local output = max((s+f)*2.5, 0.1)
                     return min(output * 0.1, 1000000), min(output * 0.9, 1000000)
@@ -96,6 +99,7 @@ local characters = {
                 explorer_settings = uthor_explorer_settings,
             },
             ["thorium"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     if s < 0.5 then
                         return 0, 0
@@ -126,6 +130,7 @@ local characters = {
                 explorer_settings = uthor_explorer_settings,
             },
             ["thorium-cycle"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     if s < 0.5 then
                         return 0, 0
@@ -154,6 +159,7 @@ local characters = {
                 explorer_settings = uthor_explorer_settings,
             },
             ["americium"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     return t / 100 + 5, t / 100 + 5
                 end]],
@@ -180,6 +186,7 @@ local characters = {
                 explorer_settings = {},
             },
             ["plutonium"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     return max(s * 2.5 + 0.1, 0.1), 0
                 end]],
@@ -206,6 +213,7 @@ local characters = {
                 explorer_settings = {},
             },
             ["mox"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     local output = max((s+f) * 1.5, 0.1)
                     return output / 2, output / 2
@@ -233,6 +241,7 @@ local characters = {
                 explorer_settings = {},
             },
             ["scattercell"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     return s, f
                 end]],
@@ -259,6 +268,7 @@ local characters = {
                 explorer_settings = {},
             },
             ["lithium"] = {
+                mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)
                     return 0, f
                 end]],

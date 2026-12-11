@@ -1567,14 +1567,31 @@ function rods.update_fuel_rod(rod)
     rod.cslow = 0
     rod.cfast = 0
     local character
+    local fluid
+    local fuel
     if rod.fuel_type == "item" then
-        local fuel = _get_item_fuel(rod, reactor)
+        fuel = _get_item_fuel(rod, reactor)
         if not fuel then
             return
         end
         character = Formula.characteristics[fuel.character_name]
+    elseif rod.fuel_type == "fluid" then
+        if not rod.fluidbox or not rod.fluidbox.valid then
+            pause_rod(rod)
+            return
+        end
+        fluid = rod.fluidbox.get_fluid(1)
+        if not fluid then
+            pause_rod(rod)
+            return
+        end
+        character = Formula.characteristics[fluid.name]
+        if not character then
+            pause_rod(rod)
+            return 
+        end
     else
-
+        return
     end
     rod.paused = false
     local out_slow, out_fast = character.flux(in_slow, in_fast, temperature, dt)
@@ -1596,7 +1613,22 @@ function rods.update_fuel_rod(rod)
     rod.power = power
     rod.efficiency = efficiency
     rod.delta_flux = out_slow + out_fast - last_slow - last_fast
-    fuel.fuel_remaining = max(fuel.fuel_remaining - (power / efficiency) * dt, 0)
+    if fluid then
+        local burnup = (power / efficiency) * dt
+        local capacity = fluid.amount * character.mj_per_unit
+        local temp = fluid.temperature or 0
+        local remaining = capacity * (1 - temp / 1000)
+        local burned = min(burnup, max(remaining, 0))
+        local new_temp = min(temp + (burned / capacity) * 1000, 1000)
+        rod.fluidbox--[[@as LuaEntity]].set_fluid(1, {
+            name = fluid.name,
+            amount = fluid.amount,
+            temperature = new_temp,
+        })
+    end
+    if fuel then
+        fuel.fuel_remaining = max(fuel.fuel_remaining - (power / efficiency) * dt, 0)
+    end
     if generates_power then
         rod.interface.set_heat_setting{mode="add", temperature=power / heat_interface_capacity / 60}
     else
@@ -2878,7 +2910,7 @@ end
 
 ---@type {[1]: string, [2]: string}[]
 local _required_nonnil_fields = {
-    {"hide", "number"},
+    {"hid", "number"},
     {"interpolated", "table"},
     {"idle_sound", "table"},
     {"has_minable", "boolean"},
@@ -2902,6 +2934,7 @@ local _required_nonnil_fields = {
     {"delta_flux", "number"},
     {"position", "table"},
     {"prototype", "table"},
+    {"fuel_type", "string"}
 }
 
 ---@type table<string, number|string>
@@ -2910,7 +2943,8 @@ local _required_default_values = {
     wants_max = 0,
     power = 0,
     temperature = 0,
-    base_efficiency = 0
+    base_efficiency = 0,
+    fuel_type = "item",
 }
 
 ---@class (exact) HasRequiredFieldsResult
