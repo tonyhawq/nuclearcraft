@@ -1,12 +1,13 @@
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.0
-Date: 2026-12-4
+Date: 2026-12-11
   Features:
     - Adds a slider to the fuel rod GUI which allows you to change the cross section of a fuel rod
     - Adds tooltips to input/output toggle in interface gui and min/max slider in fuel rod gui
     - Adds steam channels from control your reactor, adds reactor fluid interfaces
     - Adds paste sound effect on settings paste
     - Adds molten salt as a coolant, heat it in salt channels and use chemical plants to convert it into steam
+    - Adds molten fuel salts, put them into salt fuel rods to breed isotopes faster
   Changes:
     - The high temperature steam turbine now matches the high temperature steam turbine from krastorio in dimensions and graphics size
     - Americium fuel cells have a 10% cross section
