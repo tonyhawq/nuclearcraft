@@ -2246,7 +2246,7 @@ function rods.connect_fluid_circuits(reactor)
                 local b_fluid = (this_entity.get_fluid(fluid_index) or {}).name
                 local a_fluid = (last_entity.get_fluid(fluid_index) or {}).name
                 if filter_to_only then
-                    if a_filter ~= filter_to_only or a_fluid ~= filter_to_only or b_filter ~= filter_to_only or b_fluid ~= filter_to_only then
+                    if (a_filter and a_filter ~= filter_to_only) or (a_fluid and a_fluid ~= filter_to_only) or (b_filter and b_filter ~= filter_to_only) or (b_fluid and b_fluid ~= filter_to_only) then
                         return nil
                     end
                 else
@@ -2282,20 +2282,20 @@ function rods.connect_fluid_circuits(reactor)
     end
     for name, interfaces in pairs(used_circuits) do
         local channels = channels_by_circuit[name]
+        ---@type SteamChannel[]
+        local steam_channels = {}
         if not channels or not next(channels) then
             goto continue
         end
-        local found_steam_channel = false
         for _, channel in pairs(channels) do
             if channel.type == "steam_channel" then
-                found_steam_channel = true
-                break
+                table.insert(steam_channels, channel)
             end
         end
-        if interfaces.output and found_steam_channel then
+        if interfaces.output and not TABLE_EMPTY(steam_channels) then
             local interface = interfaces.output
             interface.circuit_volume = interface.volume
-            local final = link_chain(channels, "output", interface)
+            local final = link_chain(steam_channels, "output", interface)
             ---@cast final SteamChannel?
             -- output linking only links steam channels.
             if not final then

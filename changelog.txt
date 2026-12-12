@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.1
+Date: 2026-12-12
+  Bugfixes:
+    - Fixes error when trying to add a salt fuel rod to a fluid circuit with an output
+    - Fixes fluid mixing not working properly when salt rods are filled with fluid
+---------------------------------------------------------------------------------------------------
 Version: 2.1.0
 Date: 2026-12-11
   Features:
