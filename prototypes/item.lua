@@ -124,7 +124,20 @@ data:extend({
         },
         place_result = "cyr-fuel-rod",
         subgroup = "reactor-infrastructure",
-        order = "b",
+        order = "b-a",
+        stack_size = 50,
+    },
+    {
+        type = "item",
+        name = "cyr-salt-fuel-rod",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/halfpink.png",
+            }
+        },
+        place_result = "cyr-salt-fuel-rod",
+        subgroup = "reactor-infrastructure",
+        order = "b-b",
         stack_size = 50,
     },
     {

@@ -42,6 +42,8 @@
 ---@field order string
 ---@field description LocalisedString
 ---@field mj_per_unit 10
+---@field min_burnup_temp number?
+---@field max_burnup_temp number?
 ---@field explorer_settings FuelCharacteristicPrototypeExplorerSettings
 
 ---@class (exact) FuelCharacteristicPrototypeExplorerSettings
@@ -54,6 +56,8 @@
 
 ---@class (exact) FuelCharacteristic
 ---@field mj_per_unit number
+---@field min_burnup_temp number
+---@field max_burnup_temp number
 ---@field flux NeutronOutputFormula
 ---@field power PowerOutputFormula
 ---@field efficiency EfficiencyFormula
@@ -138,10 +142,12 @@
 ---@field position MapPosition
 ---@field end_tick number
 
+---@alias FluidCircuitConsumer SteamChannel|FuelRod
+
 ---@class (exact) ReactorFluidInterface: ReactorOwnedObject
 ---@field type "fluid_interface"
 ---@field fluid_circuit_id string?
----@field linked_channels table<int, SteamChannel>
+---@field linked_channels table<int, FluidCircuitConsumer>
 ---@field linked_channel_count int
 ---@field mode "input"|"output"|"none"
 ---@field connector LuaEntity
@@ -167,6 +173,11 @@
 ---@field circuit_label LuaRenderObject?
 
 ---@class (exact) FuelRod: ReactorOwnedObject
+---@field special_flasher LuaRenderObject?
+---@field input_parent ReactorFluidInterface?
+---@field circuit_label LuaRenderObject?
+---@field fluid_in_temp number?
+---@field fluid_out_temp number?
 ---@field updated_at integer
 ---@field extra_ff number?
 ---@field extra_cf number?

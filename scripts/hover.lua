@@ -544,7 +544,7 @@ function hover.draw_fluid_interface(player, rod, into)
     end
 
     -- Collect valid channels into an array
-    ---@type SteamChannel[]
+    ---@type FluidCircuitConsumer[]
     local remaining = {}
     for _, channel in pairs(rod.linked_channels) do
         if channel.entity and channel.entity.valid then
@@ -561,6 +561,7 @@ function hover.draw_fluid_interface(player, rod, into)
             if rod.mode == "input" then
                 filter = SteamChannelGUI.get_input_fluidbox(channel).filter
             elseif rod.mode == "output" then
+                ---@cast channel SteamChannel
                 filter = SteamChannelGUI.get_output_fluidbox(channel).filter
             end
             if filter then

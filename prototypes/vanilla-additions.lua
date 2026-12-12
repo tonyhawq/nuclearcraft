@@ -204,7 +204,22 @@ data:extend({
                 type = "unlock-recipe",
                 recipe = "cyr-steam-from-molten-salt",
             },
-
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-salt-fuel-rod",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-molten-uranium-salt",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-molten-uranium-salt-reprocessing",
+            },
+            {
+                type = "unlock-recipe",
+                recipe = "cyr-fresh-molten-uranium-salt-reprocessing",
+            },
         }
     },
 })

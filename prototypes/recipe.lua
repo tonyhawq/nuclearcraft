@@ -103,6 +103,21 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "cyr-salt-fuel-rod",
+        enabled = false,
+        main_product = "cyr-salt-fuel-rod",
+        ingredients = {
+            {type="item", name="steel-plate", amount=100},
+            {type="item", name="concrete", amount=100},
+            {type="item", name="copper-plate", amount=100},
+            {type="item", name="advanced-circuit", amount=25},
+        },
+        results = {
+            {type="item", name="cyr-salt-fuel-rod", amount=1}
+        }
+    },
+    {
+        type = "recipe",
         name = "cyr-control-rod",
         enabled = false,
         main_product = "cyr-control-rod",
@@ -232,6 +247,70 @@ data:extend({
     },
     {
         type = "recipe",
+        name = "cyr-molten-uranium-salt",
+        categories = {"chemistry"},
+        enabled = false,
+        main_product = "cyr-molten-uranium-salt",
+        subgroup = "fluid-recipes",
+        order = "d[cyr]-a[salt]-c[uranium]-a[create]",
+        energy_required = 4,
+        ingredients = {
+            {type="fluid", name="cyr-molten-salt", amount=80},
+            {type="item", name="uranium-235", amount=1},
+        },
+        results = {
+            {type="fluid", name="cyr-molten-uranium-salt", amount=80}
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-molten-uranium-salt-reprocessing",
+        categories = {"chemistry"},
+        enabled = false,
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/uranium-salt-reprocessing.png"
+            }
+        },
+        subgroup = "fluid-recipes",
+        order = "d[cyr]-a[salt]-c[uranium]-b[reprocess]",
+        energy_required = 4,
+        allow_decomposition = false,
+        ingredients = {
+            {type="fluid", name="cyr-molten-uranium-salt", amount=80, minimum_temperature=500},
+        },
+        results = {
+            {type="item", name="plutonium-240", amount=1, independent_probability=0.125},
+            {type="item", name="plutonium-239", amount=1, independent_probability=0.125},
+            {type="item", name="uranium-238", amount=1, independent_probability=0.5},
+        }
+    },
+    {
+        type = "recipe",
+        name = "cyr-fresh-molten-uranium-salt-reprocessing",
+        categories = {"chemistry"},
+        enabled = false,
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/uranium-salt-reprocessing-fuel.png"
+            }
+        },
+        subgroup = "fluid-recipes",
+        order = "d[cyr]-a[salt]-c[uranium]-b[reprocess]-b[fresh]",
+        energy_required = 4,
+        allow_decomposition = false,
+        ingredients = {
+            {type="fluid", name="cyr-molten-uranium-salt", amount=80, minimum_temperature=250, maximum_temperature=500},
+        },
+        results = {
+            {type="item", name="plutonium-240", amount=1, independent_probability=0.25},
+            {type="item", name="plutonium-239", amount=1, independent_probability=0.25},
+            {type="item", name="uranium-238", amount=1, independent_probability=0.5},
+            {type="fluid", name="cyr-molten-uranium-salt", amount=40},
+        }
+    },
+    {
+        type = "recipe",
         name = "cyr-molten-salt",
         categories = {"chemistry"},
         enabled = false,
@@ -254,6 +333,7 @@ data:extend({
         subgroup = "fluid-recipes",
         order = "d[cyr]-a[salt]-b[heat-exchange]",
         enabled = false,
+        allow_decomposition = false,
         energy_required = 1,
         ingredients = {
             {type="fluid", name="cyr-hot-molten-salt", amount=50},
@@ -764,6 +844,7 @@ make_waste_recipe("uranium-232", 5)
 make_waste_recipe("thorium-232", 5)
 make_waste_recipe("uranium-233", 5)
 make_waste_recipe("americium-241", 5)
+make_waste_recipe("tritium", 25)
 data.raw.recipe["uranium-fuel-cell"].subgroup = "fuel-cells"
 data.raw.recipe["uranium-fuel-cell"].order = "a"
 local reprocessing = data.raw.recipe["nuclear-fuel-reprocessing"]

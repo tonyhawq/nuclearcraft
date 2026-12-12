@@ -275,7 +275,7 @@ end
 ---@param amount number
 ---@param max_amount number
 function fluid_port_gui.set_fluid_progressbar(bar, fluid, amount, max_amount)
-    if not fluid then
+    if not fluid or max_amount <= 0 then
         bar.value = 0
         bar.tooltip = {"nuclearcraft.fluid-empty"}
         return 
@@ -292,10 +292,17 @@ function fluid_port_gui.set_fluid_progressbar(bar, fluid, amount, max_amount)
     bar.tooltip = {"", "[fluid="..fluid.name.."] ", string.format("%.0f/%.0f", amount, max_amount)}
 end
 
----@param channel SteamChannel
+---@param channel FluidCircuitConsumer
 ---@param interface ReactorFluidInterface
 ---@return Fluid?
 function fluid_port_gui.get_channel_fluid(channel, interface)
+    if channel.type == "fuel" then
+        if interface.mode == "output" then
+            error("Attempted to get the fluid of a channel belonging to an interface that was output")
+        end
+        return channel.fluidbox.get_fluid(1) ---@diagnostic disable-line
+    end
+    ---@cast channel SteamChannel
     if not channel.entity.valid then
         return
     end
@@ -381,23 +388,18 @@ function fluid_port_gui.update(player)
     end
     root.flow.frame.switch_flow.fluid_interface_mode.switch_state = (interface.mode == "input" and "left") or (interface.mode == "output" and "right") or "none"
     local fluid = interface.entity.get_fluid(1)
+    local segment_fluid = interface.entity.get_fluid_segment_fluid(1)
+    local segment_capacity = interface.entity.get_fluid_segment_capacity(1)
     if fluid then
         local fluid_prototype = prototypes.fluid[fluid.name]
         fluid_port_gui.set_fluid_progressbar(root.flow.frame.this_volume_flow.this_volume, fluid_prototype, fluid.amount, interface.volume)
         root.flow.frame.this_volume_flow.fluid_interface_flush_this_volume.enabled = true
-        if TABLE_EMPTY(interface.linked_channels) then
+        if TABLE_EMPTY(interface.linked_channels) or not segment_fluid then
             fluid_port_gui.set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, nil, 0,0)
             root.flow.frame.circuit_volume_flow.fluid_interface_flush_circuit_volume.enabled = false
         else
             root.flow.frame.circuit_volume_flow.fluid_interface_flush_circuit_volume.enabled = true
-            local collected_fluid = fluid.amount
-            for _, channel in pairs(interface.linked_channels) do
-                local other_fluid = fluid_port_gui.get_channel_fluid(channel, interface)
-                if other_fluid and other_fluid.name == fluid.name then
-                    collected_fluid = collected_fluid + other_fluid.amount 
-                end
-            end
-            fluid_port_gui.set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, fluid_prototype, collected_fluid, interface.circuit_volume)
+            fluid_port_gui.set_fluid_progressbar(root.flow.frame.circuit_volume_flow.circuit_volume, fluid_prototype, segment_fluid.amount, segment_capacity)
         end
     else
         root.flow.frame.this_volume_flow.fluid_interface_flush_this_volume.enabled = false

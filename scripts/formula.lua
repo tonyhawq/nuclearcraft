@@ -142,6 +142,9 @@ function formula.on_load()
             self_starting = prototype.self_starting,
             target_fast_flux = _safeload_nil(prototype.target_fast_flux),
             target_slow_flux = _safeload_nil(prototype.target_slow_flux),
+            mj_per_unit = prototype.mj_per_unit,
+            min_burnup_temp = prototype.min_burnup_temp or 0,
+            max_burnup_temp = prototype.max_burnup_temp or 1000,
             prototype = prototype,
         }
         formula.assert_character_well_formed(formula.characteristics[name])

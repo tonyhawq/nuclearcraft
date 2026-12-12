@@ -98,6 +98,37 @@ local characters = {
                 description = {"nuclearcraft.character-description-uranium"},
                 explorer_settings = uthor_explorer_settings,
             },
+            ["cyr-molten-uranium-salt"] = {
+                mj_per_unit = default_mj_per_unit,
+                flux = [[return function (s, f, t, dt)
+                    local output = max((s+f)*2.5, 0.1)
+                    return min(output * 0.1, 1000000), min(output * 0.9, 1000000)
+                end]],
+                power = uthor_power,
+                efficiency = [[local log = math.log return function (slow_flux, fast_flux, temperature)
+                    if temperature > 300 then
+                        return min(1 + 14 * ((temperature - 300) / 1700)^2, 15)
+                    end
+                    return 0.1 + 0.9 * (temperature / 300)^2
+                end]],
+                slow_coeff = 1,
+                fast_coeff = 0.1,
+                flux_significant_variable = "s",
+                power_significant_variable = "s",
+                efficiency_significant_variable = "t",
+                max_fast_flux = 150,
+                max_slow_flux = 150,
+                max_efficiency = 15,
+                max_power = 100,
+                name = "cyr-molten-uranium-salt",
+                self_starting = true,
+                generates_power = true,
+                order = "a",
+                description = {"nuclearcraft.character-description-uranium"},
+                explorer_settings = uthor_explorer_settings,
+                min_burnup_temp = 0,
+                max_burnup_temp = 1000,
+            },
             ["thorium"] = {
                 mj_per_unit = default_mj_per_unit,
                 flux = [[return function (s, f, t, dt)

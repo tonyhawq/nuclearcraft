@@ -54,6 +54,54 @@ data:extend({
     },
     {
         type = "constant-combinator",
+        name = "cyr-salt-fuel-rod",
+        flags = {"placeable-neutral", "player-creation"},
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/entity/halfpink.png",
+                icon_size = 64,
+            }
+        },
+        collision_mask = mask,
+        activity_led_light_offsets = table.deepcopy(data.raw["constant-combinator"]["constant-combinator"].activity_led_light_offsets),
+        circuit_wire_connection_points = table.deepcopy(data.raw["constant-combinator"]["constant-combinator"].circuit_wire_connection_points),
+        circuit_wire_max_distance = 16,
+        max_health = 500,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        open_sound = { filename = "__base__/sound/metallic-chest-open.ogg", volume=0.43 },
+        close_sound = { filename = "__base__/sound/metallic-chest-close.ogg", volume = 0.43 },    
+        map_color = {94,140,99},
+        minable = {result="cyr-salt-fuel-rod",mining_time=0.5},
+        integration_patch = {
+            north = {
+                filename = "__control-your-rods__/graphics/entity/salt-fuel-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            east = {
+                filename = "__control-your-rods__/graphics/entity/salt-fuel-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            south = {
+                filename = "__control-your-rods__/graphics/entity/salt-fuel-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+            west = {
+                filename = "__control-your-rods__/graphics/entity/salt-fuel-rod.png",
+                width = 64,
+                height = 64,
+                scale = 0.5,
+            },
+        }
+    },
+    {
+        type = "constant-combinator",
         name = "cyr-control-rod",
         flags = {"placeable-neutral", "player-creation"},
         icons = {
@@ -389,8 +437,7 @@ data:extend({
     },
 })
 local steam_channel_picture = {
-                structure = {
-                    layers = {
+                layers = {
                         {
                             filename = "__control-your-rods__/graphics/entity/steam-channel.png",
                             width = 64,
@@ -399,9 +446,7 @@ local steam_channel_picture = {
                         }
                     }
                 }
-            }
 local salt_channel_picture = {
-    structure = {
         layers = {
             {
                 filename = "__control-your-rods__/graphics/entity/salt-channel.png",
@@ -410,7 +455,6 @@ local salt_channel_picture = {
                 scale = 0.5
             }
         }
-    }
 }
 data:extend({
     {
@@ -498,7 +542,7 @@ data:extend({
         },
         open_sound = sounds.steam_open,
         close_sound = sounds.steam_close,
-        pictures = {
+        integration_patch = {
             north = steam_channel_picture,
             south = steam_channel_picture,
             east = steam_channel_picture,
@@ -592,7 +636,7 @@ data:extend({
         },
         open_sound = sounds.steam_open,
         close_sound = sounds.steam_close,
-        pictures = {
+        integration_patch = {
             north = salt_channel_picture,
             south = salt_channel_picture,
             east = salt_channel_picture,
@@ -655,6 +699,44 @@ data:extend({
                 },
             },
         },
+        flow_length_in_ticks = 360,
+        impact_category = "metal-large",
+        open_sound = sounds.metal_large_open,
+        close_sound = sounds.metal_large_close,
+        working_sound =
+        {
+            sound = {filename = "__base__/sound/storage-tank.ogg", volume = 0.6, audible_distance_modifier = 0.5},
+            match_volume_to_activity = true,
+            max_sounds_per_prototype = 3
+        },
+        default_fluid_temperature_signal = {type = "virtual", name = "signal-T"},
+    },
+    {
+        type = "storage-tank",
+        name = "nc-fluidbox",
+        icons = {
+            {
+                icon = "__control-your-rods__/graphics/icons/arrow.png"
+            }
+        },
+        flags = {"not-on-map", "not-deconstructable", "not-blueprintable", "hide-alt-info", "not-upgradable"},
+        max_health = 500,
+        collision_box = {{-0.4,-0.4},{0.4,0.4}},
+        selection_box = {{-0.5,-0.5},{0.5,0.5}},
+        hidden = true,
+        selectable_in_game = false,
+        collision_mask = {layers = {}},
+        fluid_box =
+        {
+        volume = 100,
+            pipe_connections =
+            {
+                { connection_type = "linked", linked_connection_id = 1 },
+                { connection_type = "linked", linked_connection_id = 2 },
+            },
+        },
+        window_bounding_box = {{-0.125, 0.6875}, {0.1875, 1.1875}},
+        pictures = {},
         flow_length_in_ticks = 360,
         impact_category = "metal-large",
         open_sound = sounds.metal_large_open,

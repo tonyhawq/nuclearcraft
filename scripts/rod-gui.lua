@@ -107,7 +107,7 @@ end
 ---@param player LuaPlayer
 ---@param entity LuaEntity
 function rod_gui.open(player, entity)
-    if not entity or entity.name ~= "cyr-fuel-rod" then
+    if not entity or not Rods.fuel_rods[entity.name] then
         return
     end
     if not rod_gui.close(player, false) then
@@ -280,51 +280,130 @@ function rod_gui.open(player, entity)
         caption = {"nuclearcraft.no-reactor"},
         tooltip = {"nuclearcraft.no-reactor-solution"}
     } --[[@as LuaGuiElement.add_param.base]]
-    local fuel_flow = inside_frame.add{
-        type = "flow",
-        direction = "horizontal",
-        name = "fuel",
-    } --[[@as LuaGuiElement.add_param.base]]
-    local choose_button = fuel_flow.add{
-        name = "fuel_selection",
-        type = "choose-elem-button",
-        style = "slot_button",
-        elem_type = "item"
-    } --[[@as LuaGuiElement.add_param.base]]
-    local burning_fuel = fuel_flow.add{
-        name = "burning_fuel",
-        type = "sprite-button",
-        sprite = "item.uranium-fuel-cell",
-        style = "inventory_slot",
-    } --[[@as LuaGuiElement.add_param.base]]
-    burning_fuel.enabled = true
-    burning_fuel.number = 0
-    local fuel_remaining = fuel_flow.add{
-        type = "progressbar",
-        style = "production_progressbar",
-        name = "fuel_remaining",
-        caption = {"nuclearcraft.fuel-remaining"},
-    } --[[@as LuaGuiElement.add_param.base]]
-    fuel_remaining.style.horizontally_stretchable = true
-    fuel_remaining.style.color = {1, 0.1, 0.1}
-    local burnt_fuel = fuel_flow.add{
-        name = "burnt_fuel",
-        type = "sprite-button",
-        sprite = "item.depleted-uranium-fuel-cell",
-        style = "inventory_slot"
-    } --[[@as LuaGuiElement.add_param.base]]
-    burnt_fuel.number = 0
-    burnt_fuel.enabled = true
-    local min_slider_flow = inside_frame.add{
-        type = "flow",
-        direction = "horizontal",
-        name = "minimum_slider_flow",
-    } --[[@as LuaGuiElement.add_param.base]]
-    local max_slider_flow = inside_frame.add{
-        type = "flow",
-        direction = "horizontal",
-        name = "maximum_slider_flow",
-    } --[[@as LuaGuiElement.add_param.base]]
+    if rod.fuel_type == "item" then
+        local fuel_flow = inside_frame.add{
+            type = "flow",
+            direction = "horizontal",
+            name = "fuel",
+        } --[[@as LuaGuiElement.add_param.base]]
+        local choose_button = fuel_flow.add{
+            name = "fuel_selection",
+            type = "choose-elem-button",
+            style = "slot_button",
+            elem_type = "item"
+        } --[[@as LuaGuiElement.add_param.base]]
+        local burning_fuel = fuel_flow.add{
+            name = "burning_fuel",
+            type = "sprite-button",
+            sprite = "item.uranium-fuel-cell",
+            style = "inventory_slot",
+        } --[[@as LuaGuiElement.add_param.base]]
+        burning_fuel.enabled = true
+        burning_fuel.number = 0
+        local fuel_remaining = fuel_flow.add{
+            type = "progressbar",
+            style = "production_progressbar",
+            name = "fuel_remaining",
+            caption = {"nuclearcraft.fuel-remaining"},
+        } --[[@as LuaGuiElement.add_param.base]]
+        fuel_remaining.style.horizontally_stretchable = true
+        fuel_remaining.style.color = {1, 0.1, 0.1}
+        local burnt_fuel = fuel_flow.add{
+            name = "burnt_fuel",
+            type = "sprite-button",
+            sprite = "item.depleted-uranium-fuel-cell",
+            style = "inventory_slot"
+        } --[[@as LuaGuiElement.add_param.base]]
+        burnt_fuel.number = 0
+        burnt_fuel.enabled = true
+        local min_slider_flow = inside_frame.add{
+            type = "flow",
+            direction = "horizontal",
+            name = "minimum_slider_flow",
+        } --[[@as LuaGuiElement.add_param.base]]
+        local max_slider_flow = inside_frame.add{
+            type = "flow",
+            direction = "horizontal",
+            name = "maximum_slider_flow",
+        } --[[@as LuaGuiElement.add_param.base]]
+        container.flow.frame["minimum_slider_flow"].tags = {value = storage.rods[container.tags.id --[[@as int]]].wants_min or 0}
+        container.flow.frame["maximum_slider_flow"].tags = {value = storage.rods[container.tags.id --[[@as int]]].wants_max or 0}
+        rod_gui.create_slider_flow("min", container, 0, 5, container.flow.frame.maximum_slider_flow.tags.value --[[@as number]])
+        rod_gui.create_slider_flow("max", container, container.flow.frame.minimum_slider_flow.tags.value --[[@as number]], math.max(container.flow.frame.minimum_slider_flow.tags.value + 2 --[[@as number]], 5), container.flow.frame.minimum_slider_flow.tags.value --[[@as number]])
+        rod_gui.update_slider_textboxes(container)
+    elseif rod.fuel_type == "fluid" then
+        local fluid_flow = inside_frame.add{
+            type = "flow",
+            direction = "vertical",
+            name = "fluid_flow"
+        }
+        local dropdown_flow = fluid_flow.add{
+            type = "flow",
+            direction = "horizontal",
+            name = "dropdown_flow"
+        }
+        local dropdown = dropdown_flow.add{
+            type = "drop-down",
+            name = "set_fluid_circuit_button",
+            items = FluidPortGUI.circuit_options,
+            selected_index = FluidPortGUI.fluid_circuit_id_to_choice_index(rod.fluid_circuit_id) or 1,
+        }
+        dropdown.style.horizontally_stretchable = true
+        local checkmark = dropdown_flow.add{
+            type = "sprite",
+            name = "dropdown_status",
+            sprite = "utility/check_mark_green",
+            resize_to_sprite = false
+        }
+        checkmark.style.minimal_height = 27
+        checkmark.style.minimal_width = 27
+        local this_volume_flow = fluid_flow.add{
+            type = "flow",
+            direction = "horizontal",
+            name = "this_volume_flow"
+        }
+        local this_volume = this_volume_flow.add{
+            type = "progressbar",
+            style = "production_progressbar",
+            name = "this_volume",
+            caption = {"nuclearcraft.this-volume-caption"},
+        } --[[@as LuaGuiElement.add_param.base]]
+        this_volume.style.horizontally_stretchable = true
+        this_volume.style.color = {1, 0.1, 0.1}
+        this_volume_flow.add{
+            type = "sprite-button",
+            style = "tool_button_flush_fluid",
+            name = "fluid_interface_flush_this_volume",
+            sprite = "cyr-trash-sprite"
+        }
+        local circuit_volume_flow = fluid_flow.add{
+            type = "flow",
+            direction = "horizontal",
+            name = "circuit_volume_flow"
+        }
+        local circuit_volume = circuit_volume_flow.add{
+            type = "progressbar",
+            style = "production_progressbar",
+            name = "circuit_volume",
+            caption = {"nuclearcraft.circuit-volume-caption"},
+        }
+        circuit_volume.style.horizontally_stretchable = true
+        circuit_volume.style.color = {1, 0.1, 0.1}
+        circuit_volume_flow.add{
+            type = "sprite-button",
+            style = "tool_button_flush_fluid",
+            name = "fluid_interface_flush_circuit_volume",
+            sprite = "cyr-trash-sprite"
+        }
+        local fuel_remaining = fluid_flow.add{
+            type = "progressbar",
+            style = "production_progressbar",
+            name = "fuel_remaining",
+            caption = {"nuclearcraft.fuel-remaining"},
+        } --[[@as LuaGuiElement.add_param.base]]
+        fuel_remaining.style.horizontally_stretchable = true
+        fuel_remaining.style.color = {1, 0.1, 0.1}
+    end
     inside_frame.add{
         type = "line",
         style = "line",
@@ -348,27 +427,29 @@ function rod_gui.open(player, entity)
         tooltip = {"nuclearcraft.total-cross-section-tooltip"},
         caption = {"nuclearcraft.total-cross-section-values", string.format("%.0f", rod.fast_coeff * 100), string.format("%.0f", rod.slow_coeff)}
     }.style.horizontal_align = "right"
-    local cross_section_modifier_flow = inside_frame.add{
-        type = "flow",
-        direction = "horizontal",
-        name = "cross_section_modifier_flow"
-    }
-    cross_section_modifier_flow.style.vertical_align = "center"
-    local csms = cross_section_modifier_flow.add{
-        type = "slider",
-        maximum_value = rod.prototype.maximum_cross_section_modifier,
-        minimum_value = rod.prototype.minimum_cross_section_modifier,
-        name = "cross_section_modifier_slider"
-    }
-    csms.style.horizontally_stretchable = true
-    csms.slider_value = rod.flux_coeff_modifier
-    local csmt = cross_section_modifier_flow.add{
-        type = "textfield",
-        style = "slider_value_textfield",
-        name = "cross_section_modifier_textbox"
-    }
-    csmt.style.horizontal_align = "right"
-    csmt.text = tostring(rod.flux_coeff_modifier)
+    if rod.fuel_type == "item" then
+        local cross_section_modifier_flow = inside_frame.add{
+            type = "flow",
+            direction = "horizontal",
+            name = "cross_section_modifier_flow"
+        }
+        cross_section_modifier_flow.style.vertical_align = "center"
+        local csms = cross_section_modifier_flow.add{
+            type = "slider",
+            maximum_value = rod.prototype.maximum_cross_section_modifier,
+            minimum_value = rod.prototype.minimum_cross_section_modifier,
+            name = "cross_section_modifier_slider"
+        }
+        csms.style.horizontally_stretchable = true
+        csms.slider_value = rod.flux_coeff_modifier
+        local csmt = cross_section_modifier_flow.add{
+            type = "textfield",
+            style = "slider_value_textfield",
+            name = "cross_section_modifier_textbox"
+        }
+        csmt.style.horizontal_align = "right"
+        csmt.text = tostring(rod.flux_coeff_modifier)
+    end
     inside_frame.add{
         type = "line",
         style = "line",
@@ -528,11 +609,6 @@ function rod_gui.open(player, entity)
     } --[[@as LuaGuiElement.add_param.base]]
     efficiency.style.horizontally_stretchable = true
     penalty.style.horizontally_stretchable = true
-    container.flow.frame["minimum_slider_flow"].tags = {value = storage.rods[container.tags.id --[[@as int]]].wants_min or 0}
-    container.flow.frame["maximum_slider_flow"].tags = {value = storage.rods[container.tags.id --[[@as int]]].wants_max or 0}
-    rod_gui.create_slider_flow("min", container, 0, 5, container.flow.frame.maximum_slider_flow.tags.value --[[@as number]])
-    rod_gui.create_slider_flow("max", container, container.flow.frame.minimum_slider_flow.tags.value --[[@as number]], math.max(container.flow.frame.minimum_slider_flow.tags.value + 2 --[[@as number]], 5), container.flow.frame.minimum_slider_flow.tags.value --[[@as number]])
-    rod_gui.update_slider_textboxes(container)
     player.opened = container
     rod_gui.update(player)
 end
@@ -871,6 +947,18 @@ function rod_gui.player_clicked_gui(event, player)
             slot_flow[name].elem_value = Rods.default_signal[rod_gui.choose_signal_buttons[i][3]]
             Rods.set_signal(rod, rod_gui.choose_signal_buttons[i][3], slot_flow[name].elem_value --[[@as SignalID]])
         end
+    elseif event.element.name == "fluid_interface_flush_this_volume" then
+        local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
+        if not rod.fluidbox or not rod.fluidbox.valid then
+            return
+        end
+        rod.fluidbox.clear_fluid(1)
+    elseif event.element.name == "fluid_interface_flush_circuit_volume" then
+        local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
+        if not rod.fluidbox or not rod.fluidbox.valid then
+            return
+        end
+        rod.fluidbox.clear_fluid_segment_fluid(1)
     elseif event.element.name == "set_fuel_sliders_button" then
         local rod = storage.rods[root_tags_id(root)] --[[@as FuelRod]]
         Rods.set_fuel_request(
@@ -1060,7 +1148,7 @@ function rod_gui.player_clicked_gui(event, player)
 end
 
 ---@param value number
----@param postfix "W"|"J"|"eη"|"η"?
+---@param postfix ("W"|"J"|"eη"|"η"|"L")?
 ---@return number, string
 local function select_unit(value, postfix)
     if value > 1000000000 then
@@ -1072,6 +1160,12 @@ local function select_unit(value, postfix)
     else
         return value, (postfix or "W")
     end
+end
+
+---@param rod FuelRod
+---@return number
+function rod_gui.rod_fuel_remaining(rod)
+    return 0
 end
 
 ---@param player LuaPlayer
@@ -1131,62 +1225,168 @@ function rod_gui.update(player)
     temperature_bar.value = temperature / Rods.meltdown_temperature
     temperature_bar.tooltip = {"nuclearcraft.number-unit", tostring(math.ceil(rod.interface.temperature or 0.0)), "c"}
     temperature_bar.caption = {"nuclearcraft.number-unit", tostring(math.ceil(temperature)),"c"}
-    if fuel then
-        ---@type "J"|"eη"
-        local fuel_postfix = "J"
-        if not Formula.characteristics[fuel.character_name].generates_power then
-            fuel_postfix = "eη"
-        end
-        status.status_led.sprite = "utility.status_working"
-        status.status_label.caption = {"nuclearcraft.working"}
-        status.status_label.tooltip = nil
-        local fuel_remaining = fake_value_for(rod, "furm", fuel.fuel_remaining)
-        fuel_flow.fuel_remaining.value = fuel_remaining / fuel.total_fuel
-        local fuel_number, fuel_unit = select_unit(fuel_remaining * 1000000, fuel_postfix)
-        local raw_fuel_remaining, raw_fuel_unit = select_unit(fuel.fuel_remaining * 1000000, fuel_postfix)
-        fuel_flow.fuel_remaining.caption = {"nuclearcraft.number-unit", string.format("%.1f", fuel_number), fuel_unit}
-        fuel_flow.fuel_remaining.tooltip = {"nuclearcraft.number-unit", string.format("%.1f", raw_fuel_remaining), raw_fuel_unit}
-        character = Formula.characteristics[fuel.character_name]
-        fuel_flow.burning_fuel.sprite = "item."..fuel.item
-        fuel_flow.burnt_fuel.sprite = "item."..fuel.burnt_item
-        fuel_flow.burning_fuel.number = fuel.buffered
-        fuel_flow.burnt_fuel.number = fuel.buffered_out
-        inside_frame.efficiency.value = efficiency / character.max_efficiency
-        inside_frame.efficiency_penalty.value = 1
-        if not rod.wants_fuel then
-            fuel_flow.fuel_selection.elem_value = nil
-        else
-            fuel_flow.fuel_selection.elem_value = rod.wants_fuel
-        end
-    else
-        if rod.wants_fuel then
-            inside_frame.efficiency.value = 0
-            inside_frame.efficiency_penalty.value = 1 - rod.base_efficiency
-            status.status_led.sprite = "utility.status_not_working"
-            if rod.wants_min == 0 then
-                fuel_flow.fuel_remaining.tooltip = nil
-                fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel-requested"}
-                status.status_label.caption = {"nuclearcraft.no-fuel-requested"}
-                status.status_label.tooltip = {"nuclearcraft.no-fuel-requested-solution"}
-            else
-                fuel_flow.fuel_remaining.tooltip = nil
-                fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel"}
-                status.status_label.caption = {"nuclearcraft.no-fuel"}
-                status.status_label.tooltip = nil
+    if fuel_flow then
+        if fuel then
+            ---@type "J"|"eη"
+            local fuel_postfix = "J"
+            if not Formula.characteristics[fuel.character_name].generates_power then
+                fuel_postfix = "eη"
             end
-            fuel_flow.burning_fuel.sprite = "item."..rod.wants_fuel
-            fuel_flow.burnt_fuel.sprite = nil
-            fuel_flow.fuel_selection.elem_value = rod.wants_fuel
-            character = Formula.characteristics[Formula.fuels[rod.wants_fuel].character_name]
+            status.status_led.sprite = "utility.status_working"
+            status.status_label.caption = {"nuclearcraft.working"}
+            status.status_label.tooltip = nil
+            local fuel_remaining = fake_value_for(rod, "furm", fuel.fuel_remaining)
+            fuel_flow.fuel_remaining.value = fuel_remaining / fuel.total_fuel
+            local fuel_number, fuel_unit = select_unit(fuel_remaining * 1000000, fuel_postfix)
+            local raw_fuel_remaining, raw_fuel_unit = select_unit(fuel.fuel_remaining * 1000000, fuel_postfix)
+            fuel_flow.fuel_remaining.caption = {"nuclearcraft.number-unit", string.format("%.1f", fuel_number), fuel_unit}
+            fuel_flow.fuel_remaining.tooltip = {"nuclearcraft.number-unit", string.format("%.1f", raw_fuel_remaining), raw_fuel_unit}
+            character = Formula.characteristics[fuel.character_name]
+            fuel_flow.burning_fuel.sprite = "item."..fuel.item
+            fuel_flow.burnt_fuel.sprite = "item."..fuel.burnt_item
+            fuel_flow.burning_fuel.number = fuel.buffered
+            fuel_flow.burnt_fuel.number = fuel.buffered_out
+            inside_frame.efficiency.value = efficiency / character.max_efficiency
+            inside_frame.efficiency_penalty.value = 1
+            if not rod.wants_fuel then
+                fuel_flow.fuel_selection.elem_value = nil
+            else
+                fuel_flow.fuel_selection.elem_value = rod.wants_fuel
+            end
         else
-            inside_frame.efficiency.value = 0
-            inside_frame.efficiency_penalty.value = 1 - rod.base_efficiency
-            status.status_led.sprite = "utility.status_not_working"
-            status.status_label.caption = {"nuclearcraft.no-fuel-selected"}
-            status.status_label.tooltip = {"nuclearcraft.no-fuel-selected-solution"}
-            fuel_flow.burning_fuel.sprite = nil
-            fuel_flow.burnt_fuel.sprite = nil
-            fuel_flow.fuel_selection.elem_value = nil
+            if rod.wants_fuel then
+                inside_frame.efficiency.value = 0
+                inside_frame.efficiency_penalty.value = 1 - rod.base_efficiency
+                status.status_led.sprite = "utility.status_not_working"
+                if rod.wants_min == 0 then
+                    fuel_flow.fuel_remaining.tooltip = nil
+                    fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel-requested"}
+                    status.status_label.caption = {"nuclearcraft.no-fuel-requested"}
+                    status.status_label.tooltip = {"nuclearcraft.no-fuel-requested-solution"}
+                else
+                    fuel_flow.fuel_remaining.tooltip = nil
+                    fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel"}
+                    status.status_label.caption = {"nuclearcraft.no-fuel"}
+                    status.status_label.tooltip = nil
+                end
+                fuel_flow.burning_fuel.sprite = "item."..rod.wants_fuel
+                fuel_flow.burnt_fuel.sprite = nil
+                fuel_flow.fuel_selection.elem_value = rod.wants_fuel
+                character = Formula.characteristics[Formula.fuels[rod.wants_fuel].character_name]
+            else
+                inside_frame.efficiency.value = 0
+                inside_frame.efficiency_penalty.value = 1 - rod.base_efficiency
+                status.status_led.sprite = "utility.status_not_working"
+                status.status_label.caption = {"nuclearcraft.no-fuel-selected"}
+                status.status_label.tooltip = {"nuclearcraft.no-fuel-selected-solution"}
+                fuel_flow.burning_fuel.sprite = nil
+                fuel_flow.burnt_fuel.sprite = nil
+                fuel_flow.fuel_selection.elem_value = nil
+            end
+        end
+    end
+    local fluid_flow = inside_frame.fluid_flow
+    local this_fluid
+    local fluid
+    local segment_capacity
+    if rod.fluidbox and rod.fluidbox.valid then
+        fluid = rod.fluidbox.get_fluid_segment_fluid(1)
+        this_fluid = rod.fluidbox.get_fluid(1)
+        segment_capacity = rod.fluidbox.get_fluid_segment_capacity(1)
+    end
+    if fluid_flow and this_fluid then
+        local fluid_prototype = prototypes.fluid[this_fluid.name]
+        FluidPortGUI.set_fluid_progressbar(
+            fluid_flow.this_volume_flow.this_volume,
+            fluid_prototype, this_fluid.amount,
+            (rod.prototype.fluid_data --[[@as FuelRodPrototype.fluid_data]]).volume
+        )
+        fluid_flow.this_volume_flow.fluid_interface_flush_this_volume.enabled = true
+    elseif fluid_flow then
+        fluid_flow.this_volume_flow.fluid_interface_flush_this_volume.enabled = false
+        FluidPortGUI.set_fluid_progressbar(fluid_flow.this_volume_flow.this_volume, nil, 0, 0)
+    end
+    if fluid_flow and fluid and segment_capacity then
+        FluidPortGUI.set_fluid_progressbar(
+            fluid_flow.circuit_volume_flow.circuit_volume,
+            prototypes.fluid[fluid.name], fluid.amount,
+            segment_capacity
+        )
+        fluid_flow.circuit_volume_flow.fluid_interface_flush_circuit_volume.enabled = true
+    elseif fluid_flow then
+        fluid_flow.circuit_volume_flow.fluid_interface_flush_circuit_volume.enabled = false
+        FluidPortGUI.set_fluid_progressbar(fluid_flow.circuit_volume_flow.circuit_volume, nil, 0, 0)
+    end
+    if fluid_flow then
+        local dropdown_status = fluid_flow.dropdown_flow.dropdown_status
+        if rod.reactor then
+            if rod.fluid_circuit_id then
+                if rod.input_parent then
+                    dropdown_status.sprite = "utility/check_mark_green"
+                    dropdown_status.tooltip = {"nuclearcraft.linked"}
+                else
+                    dropdown_status.sprite = "utility/rail_path_not_possible"
+                    dropdown_status.tooltip = {"nuclearcraft.tooltip-no-linked-fluid-interfaces"}
+                end
+            else
+                dropdown_status.sprite = "utility/warning_icon"
+                dropdown_status.tooltip = {"nuclearcraft.no-linked-circuit-id"}
+            end
+        else
+            if rod.fluid_circuit_id then
+                dropdown_status.sprite = "utility/rail_path_not_possible"
+                dropdown_status.tooltip = {"nuclearcraft.tooltip-no-linked-channels-reactor"}
+            else
+                dropdown_status.sprite = "utility/warning_icon"
+                dropdown_status.tooltip = {"nuclearcraft.no-linked-circuit-id"}
+            end
+        end
+        fluid_flow.fuel_remaining.value = 0
+        fluid_flow.fuel_remaining.tooltip = nil
+        fluid_flow.fuel_remaining.caption = {"nuclearcraft.fuel-remaining"}
+        if fluid then
+            character = Formula.characteristics[fluid.name]
+            if not character then
+                status.status_led.sprite = "utility.status_not_working"
+                status.status_label.caption = {"nuclearcraft.no-fuel-character-found"}
+                status.status_label.tooltip = {"nuclearcraft.no-fuel-character-found-solution", tostring(fluid.name)}
+                fluid_flow.fuel_remaining.tooltip = nil
+                fluid_flow.fuel_remaining.caption = {"nuclearcraft.not-a-fuel"}
+            elseif rod.reactor then
+                if fluid.temperature >= (character.max_burnup_temp - 1) then
+                    status.status_led.sprite = "utility.status_not_working"
+                    status.status_label.caption = {"nuclearcraft.fuel-fluid-spent"}
+                    status.status_label.tooltip = nil
+                    fluid_flow.fuel_remaining.tooltip = nil
+                    fluid_flow.fuel_remaining.caption = {"nuclearcraft.fuel-remaining"}
+                else
+                    status.status_led.sprite = "utility.status_working"
+                    status.status_label.caption = {"nuclearcraft.working"}
+                    status.status_label.tooltip = nil
+                    fluid_flow.fuel_remaining.tooltip = nil
+                    local percentage_depleted = 1 - (fluid.temperature --[[@as number]]/character.max_burnup_temp)
+                    local fuel_remaining = character.mj_per_unit * fluid.amount * percentage_depleted
+                    local fuel_number, fuel_unit = select_unit(fuel_remaining * 1000000, "J")
+                    fluid_flow.fuel_remaining.caption = {"nuclearcraft.number-unit", string.format("%.1f", fuel_number), fuel_unit}
+                    fluid_flow.fuel_remaining.value = fuel_remaining / (character.mj_per_unit * fluid.amount)
+                    local fluid_amount_number, fluid_amount_unit = select_unit(fluid.amount, "L")
+                    fluid_flow.fuel_remaining.tooltip = {
+                        "nuclearcraft.salt-fuel-remaining-tooltip",
+                        string.format("%.1f", ((1 - percentage_depleted) * 100)),
+                        string.format("%.2f", ((rod.fluid_out_temp or 0) / character.max_burnup_temp - (rod.fluid_in_temp or 0) / character.max_burnup_temp) * (rod.reactor.update_rate) * 60 * 100)
+                    }
+                end
+            end
+        else
+            if not rod.fluid_circuit_id then
+                status.status_led.sprite = "utility.status_not_working"
+                status.status_label.caption = {"nuclearcraft.no-fuel-circuit-found"}
+                status.status_label.tooltip = {"nuclearcraft.no-fuel-circuit-found-solution"}
+            else
+                status.status_led.sprite = "utility.status_not_working"
+                status.status_label.caption = {"nuclearcraft.no-fuel-fluid-found"}
+                status.status_label.tooltip = {"nuclearcraft.no-fuel-fluid-found-solution"}
+            end
         end
     end
     inside_frame.efficiency.caption = string.format("%.0f%%", efficiency * 100)
@@ -1210,7 +1410,7 @@ function rod_gui.update(player)
     end
     rod_gui.update_flux_bars(root, rod, "in", flux_percentage_in)
     rod_gui.update_flux_bars(root, rod, "out", flux_percentage_out)
-    if fuel and rod.paused and fuel.fuel_remaining <= 0 then
+    if fuel_flow and fuel and rod.paused and fuel.fuel_remaining <= 0 then
         fuel_flow.fuel_remaining.tooltip = nil
         fuel_flow.fuel_remaining.caption = {"nuclearcraft.no-fuel"}
         status.status_label.caption = {"nuclearcraft.no-fuel"}
@@ -1381,6 +1581,56 @@ function rod_gui.on_gui_switch_state_changed(event, player)
             storage.rods[root_tags_id(root)].networked = true
             rod_gui.update(player)
         end
+    end
+end
+
+---@param event EventData.on_gui_selection_state_changed
+---@param player LuaPlayer
+function rod_gui.on_gui_selection_state_changed(event, player)
+    local root = player.gui.screen[rod_gui.root]
+    if not root or not root.tags or not root.tags.id then
+        return
+    end
+    local rod = storage.rods[root.tags.id]
+    if not rod then
+        return
+    end
+    ---@cast rod FuelRod
+    if event.element.name == "set_fluid_circuit_button" then
+        if rod.fuel_type ~= "fluid" then
+            return
+        end
+        if event.element.selected_index <= 1 then
+            rod.fluid_circuit_id = nil
+            Rods.set_fluid_circuit_label(rod, nil)
+            if rod.reactor then
+                Rods.connect_fluid_circuits(rod.reactor)
+            end
+            RodGUI.update(player)
+            return
+        end
+        local value = FluidPortGUI.circuit_options[event.element.selected_index]
+        if not value or not value[2] then
+            event.element.selected_index = 1
+            if rod.reactor then
+                Rods.connect_fluid_circuits(rod.reactor)
+            end
+            rod_gui.update(player)
+            return
+        end
+        rod.fluid_circuit_id = tostring(value[2])
+        Rods.set_fluid_circuit_label(rod, rod.fluid_circuit_id)
+        if not rod.reactor then
+            rod_gui.update(player)
+            return 
+        end
+        local success, reason, extra_reason = Rods.connect_fluid_circuits(rod.reactor)
+        if not success and reason == "fluid_mixing" and extra_reason then
+            player.play_sound{path="utility/cannot_build"}
+            player.create_local_flying_text{text={"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit}, create_at_cursor=true}
+            game.print({"nuclearcraft.found-fluid-mixing", extra_reason.mixed_circuit})
+        end
+        rod_gui.update(player)
     end
 end
 

@@ -17,6 +17,7 @@ rods.heat_interface_name = "nc-fuel-rod-heat"
 rods.circuit_interface_name = "nc-circuit-interface"
 rods.heat_pipe_name = "nc-heat-pipe"
 rods.connector_name = "nc-connector"
+rods.fuel_rod_fluidbox_name = "nc-fluidbox"
 rods.heat_interface_capacity = 0.5
 rods.meltdown_temperature = 2500
 local heat_interface_capacity = rods.heat_interface_capacity
@@ -255,8 +256,14 @@ end
 function rods.on_fuel_rod_built(entity, tags)
     local id = script.register_on_object_destroyed(entity)
     if storage.rods[id] then
+        local rod = storage.rods[id]
+        ---@cast rod FuelRod
         if tags then
-            rods.load_rod_settings(storage.rods[id], tags)
+            rods.load_rod_settings(rod, tags)
+        end
+        rods.set_fluid_circuit_label(rod, rod.fluid_circuit_id)
+        if rod.reactor then
+            rods.check_and_print_circuit_linking(rod.reactor, rods.connect_fluid_circuits(rod.reactor)) 
         end
         return
     end
@@ -271,6 +278,10 @@ function rods.on_fuel_rod_built(entity, tags)
     if not spec then
         error("rods.on_fuel_rod_built has the precondition \"rods.fuel_rods[entity.name]\" is non-nil")
     end
+    local fluidbox
+    if spec.fuel_type == "fluid" then
+        fluidbox = CREATE_ENTITY_WITH_PARENT(entity, entity.surface, {name=rods.fuel_rod_fluidbox_name, position=entity.position, force=entity.force}, {destructible=false})
+    end
     local fuel_rod = {
         valid = true,
         updated_at = game.tick,
@@ -279,6 +290,8 @@ function rods.on_fuel_rod_built(entity, tags)
         wants_max = 0,
         has_minable = true,
         fuel = nil,
+        fuel_type = spec.fuel_type,
+        fluidbox = fluidbox,
         type = "fuel",
         hid = -1,
         power = 0,
@@ -330,6 +343,10 @@ function rods.on_fuel_rod_built(entity, tags)
     rods.create_connector(connector, fuel_rod)
     if tags then
         rods.load_rod_settings(fuel_rod, tags)
+        rods.set_fluid_circuit_label(fuel_rod, fuel_rod.fluid_circuit_id)
+        if fuel_rod.reactor then
+            rods.check_and_print_circuit_linking(fuel_rod.reactor, rods.connect_fluid_circuits(fuel_rod.reactor)) 
+        end
     end
     rods.check_neighbors_for_autobuild(fuel_rod)
 end
@@ -872,6 +889,12 @@ function rods.on_destroyed(event)
         end
         if rod.heat_pipe and rod.heat_pipe.valid then
             rod.heat_pipe.destroy()
+        end
+        if rod.fluidbox and rod.fluidbox.valid then
+            rod.fluidbox.destroy()
+        end
+        if rod.type == "fuel" then
+            rods.set_fluid_circuit_label(rod, nil)
         end
         if rod.melted_down then
             local open_rod = rod.surface.create_entity{
@@ -1569,6 +1592,7 @@ function rods.update_fuel_rod(rod)
     local character
     local fluid
     local fuel
+    local max_burnup_temp
     if rod.fuel_type == "item" then
         fuel = _get_item_fuel(rod, reactor)
         if not fuel then
@@ -1580,7 +1604,7 @@ function rods.update_fuel_rod(rod)
             pause_rod(rod)
             return
         end
-        fluid = rod.fluidbox.get_fluid(1)
+        fluid = rod.fluidbox.get_fluid_segment_fluid(1)
         if not fluid then
             pause_rod(rod)
             return
@@ -1590,6 +1614,13 @@ function rods.update_fuel_rod(rod)
             pause_rod(rod)
             return 
         end
+        max_burnup_temp = character.max_burnup_temp
+        if fluid.temperature --[[@as number]] >= (max_burnup_temp - 1) then
+            pause_rod(rod)
+            return
+        end
+        rod.slow_coeff = character.prototype.slow_coeff * rod.prototype.slow_cross_section
+        rod.fast_coeff = character.prototype.fast_coeff * rod.prototype.fast_cross_section
     else
         return
     end
@@ -1614,13 +1645,16 @@ function rods.update_fuel_rod(rod)
     rod.efficiency = efficiency
     rod.delta_flux = out_slow + out_fast - last_slow - last_fast
     if fluid then
+        ---@cast max_burnup_temp number
         local burnup = (power / efficiency) * dt
         local capacity = fluid.amount * character.mj_per_unit
         local temp = fluid.temperature or 0
-        local remaining = capacity * (1 - temp / 1000)
+        local remaining = capacity * (1 - temp / max_burnup_temp)
         local burned = min(burnup, max(remaining, 0))
-        local new_temp = min(temp + (burned / capacity) * 1000, 1000)
-        rod.fluidbox--[[@as LuaEntity]].set_fluid(1, {
+        local new_temp = min(temp + (burned / capacity) * max_burnup_temp, max_burnup_temp)
+        rod.fluid_in_temp = temp
+        rod.fluid_out_temp = new_temp
+        rod.fluidbox--[[@as LuaEntity]].set_fluid_segment_fluid(1, {
             name = fluid.name,
             amount = fluid.amount,
             temperature = new_temp,
@@ -1695,7 +1729,7 @@ function rods.update_fuel_rod(rod)
         section.set_slot(2, {value=rod.tsig, min=min(temperature, max_value)}) ---@diagnostic disable-line
         section.set_slot(3, {value=rod.psig, min=min(rod.power * 1000, max_value)}) ---@diagnostic disable-line
         section.set_slot(4, {value=rod.esig, min=min(rod.efficiency * 100, max_value)}) ---@diagnostic disable-line
-        section.set_slot(5, {value=rod.fsig, min=min(rod.fuel.fuel_remaining, max_value)}) ---@diagnostic disable-line
+        section.set_slot(5, {value=rod.fsig, min=min(RodGUI.rod_fuel_remaining(rod), max_value)}) ---@diagnostic disable-line
         section.set_slot(6, {value=rod.sfsig, min=min(rod.slow_flux * 1000, max_value)}) ---@diagnostic disable-line
         section.set_slot(7, {value=rod.ffsig, min=min(rod.fast_flux * 1000, max_value)}) ---@diagnostic disable-line
         section.set_slot(8, {value=rod.dfsig, min=min(rod.delta_flux * 1000, max_value)}) ---@diagnostic disable-line
@@ -1975,7 +2009,7 @@ function rods.find_conflicting_fluid_circuits(interfaces)
     return found
 end
 
----@param obj SteamChannel|ReactorFluidInterface
+---@param obj FluidCircuitConsumer|ReactorFluidInterface
 ---@param flasher "fluid"|"unlinked"|"cold"
 ---@return boolean
 function rods.is_flashing(obj, flasher)
@@ -1988,7 +2022,7 @@ function rods.is_flashing(obj, flasher)
         ((sprite == "utility/frozen_icon") and (flasher == "cold"))
 end
 
----@param obj SteamChannel|ReactorFluidInterface
+---@param obj FluidCircuitConsumer|ReactorFluidInterface
 ---@param flasher "fluid"|"unlinked"|"cold"
 ---@param mode "on"|"off"
 function rods.set_flasher(obj, flasher, mode)
@@ -2024,7 +2058,7 @@ function rods.set_flasher(obj, flasher, mode)
     }
 end
 
----@param channel SteamChannel
+---@param channel FluidCircuitConsumer
 ---@param label string?
 function rods.set_fluid_circuit_label(channel, label)
     if channel.circuit_label then
@@ -2040,8 +2074,48 @@ function rods.set_fluid_circuit_label(channel, label)
         text = label,
         color = SteamChannelGUI.circuit_to_color(label) or {1, 1, 1},
         surface = channel.entity.surface,
-        only_in_alt_mode = true
+        only_in_alt_mode = false,
+        draw_on_ground = true,
     }
+end
+
+---@param obj FluidCircuitConsumer
+---@param mode "a"|"b"
+---@return int
+local function get_in_fluidbox(obj, mode)
+    if obj.type == "steam_channel" then
+        ---@cast obj SteamChannel
+        if mode == "a" then
+            return obj.prototype.input_fluidbox_a
+        elseif mode == "b" then
+            return obj.prototype.input_fluidbox_b
+        else
+            error("Expected mode to be a or b in get_in_fluidbox, got "..tostring(mode))
+        end
+    elseif obj.type == "fuel" then
+        ---@cast obj FuelRod
+        if not obj.prototype.fluid_data then
+            error("Expected fuel rod to have fluid_data")
+        end
+        if mode == "a" then
+            return obj.prototype.fluid_data.fluidbox_a
+        elseif mode == "b" then
+            return obj.prototype.fluid_data.fluidbox_b
+        else
+            error("Expected mode to be a or b in get_in_fluidbox, got "..tostring(mode))
+        end
+    else
+        error("Expected obj type to be steam_channel or fuel in get_in_fluidbox, got "..tostring(obj.type))
+    end
+end
+
+---@param obj FluidCircuitConsumer
+---@return LuaEntity
+function rods.get_circuit_fluidbox_entity(obj)
+    if obj.fluidbox then
+        return obj.fluidbox
+    end
+    return obj.entity
 end
 
 ---@class (exact) UsedCircuitInterfaces
@@ -2051,7 +2125,7 @@ end
 ---@param reactor Reactor
 ---@return boolean, "multiple-input"|"multiple-output"|"fluid_mixing"|"none", {mixed_circuit: string}?
 function rods.connect_fluid_circuits(reactor)
-    ---@return table<string, SteamChannel[]>
+    ---@return table<string, (FuelRod|SteamChannel)[]>
     local function clear_all_settings()
         for _, interface in pairs(reactor.fluid_interfaces) do
             rods.set_flasher(interface, "fluid", "off")
@@ -2059,7 +2133,7 @@ function rods.connect_fluid_circuits(reactor)
             interface.linked_channel_count = 0
             interface.entity.remove_fluid_box_linked_connection(1)
         end
-        ---@type table<string, SteamChannel[]>    
+        ---@type table<string, (FuelRod|SteamChannel)[]>    
         local channels_by_circuit = {}
         for _, channel in pairs(reactor.steam_channels) do
             if not rods.is_flashing(channel, "cold") then
@@ -2076,6 +2150,22 @@ function rods.connect_fluid_circuits(reactor)
             channel.entity.remove_fluid_box_linked_connection(channel.prototype.output_fluidbox_b)
             channel.input_parent = nil
             channel.output_parent = nil
+            ::continue::
+        end
+        for _, fuel_rod in pairs(reactor.fuel_rods) do
+            if fuel_rod.fuel_type ~= "fluid" then
+                goto continue
+            end
+            rods.set_flasher(fuel_rod, "unlinked", "on")
+            if not fuel_rod.fluid_circuit_id or not fuel_rod.fluidbox or not fuel_rod.fluidbox.valid or not fuel_rod.prototype.fluid_data then
+                goto continue
+            end
+            local id = fuel_rod.fluid_circuit_id
+            channels_by_circuit[id] = channels_by_circuit[id] or {}
+            table.insert(channels_by_circuit[id], fuel_rod)
+            fuel_rod.fluidbox.remove_fluid_box_linked_connection(fuel_rod.prototype.fluid_data.fluidbox_a)
+            fuel_rod.fluidbox.remove_fluid_box_linked_connection(fuel_rod.prototype.fluid_data.fluidbox_b)
+            fuel_rod.input_parent = nil
             ::continue::
         end
         return channels_by_circuit
@@ -2104,45 +2194,86 @@ function rods.connect_fluid_circuits(reactor)
             used_circuits[interface.fluid_circuit_id or tostring(id)] = used
         end
     end
-    ---@param channels SteamChannel[]
+    ---@param channels (FluidCircuitConsumer)[]
     ---@param direction "input"|"output"
     ---@param to ReactorFluidInterface
-    ---@return SteamChannel?
+    ---@return (FluidCircuitConsumer)?
     local function link_chain(channels, direction, to)
-        ---@type SteamChannel?
+        ---@type (FluidCircuitConsumer)?
         local last_channel = nil
+        local saw_steam_channel = false
         for _, channel in pairs(channels) do
+            saw_steam_channel = saw_steam_channel or channel.type == "steam_channel"
             if direction == "input" then
                 channel.input_parent = to
-                to.circuit_volume = to.circuit_volume + channel.prototype.input_volume
-            else
+                to.circuit_volume = to.circuit_volume + (channel.prototype.input_volume or channel.prototype.fluid_data--[[@as FuelRodPrototype.fluid_data]].volume)
+            elseif direction == "output" then
+                ---@cast channel SteamChannel
                 channel.output_parent = to
                 to.circuit_volume = to.circuit_volume + channel.prototype.output_volume
+            else
+                error("Unknown direction for link_chain: "..tostring(direction)..", expect input or output")
             end
             if rods.is_flashing(channel, "unlinked") then
                 rods.set_flasher(channel, "unlinked", "off")
             end
             to.linked_channels[channel.id] = channel
+            ---@type string?
+            local filter_to_only = (to.entity.get_fluid(1) or {}).name
             if last_channel == nil then
                 last_channel = channel
             else
+                local this_entity = rods.get_circuit_fluidbox_entity(channel)
+                local last_entity = rods.get_circuit_fluidbox_entity(last_channel)
+                ---@type int
                 local link_index_a
+                ---@type int
                 local link_index_b
                 if direction == "input" then
-                    link_index_a = last_channel.prototype.input_fluidbox_a
-                    link_index_b = channel.prototype.input_fluidbox_b
+                    link_index_a = get_in_fluidbox(last_channel, "a")
+                    link_index_b = get_in_fluidbox(channel, "b")
+                elseif direction == "output" then
+                    ---@cast channel SteamChannel
+                    ---@cast last_channel SteamChannel
+                    link_index_a = last_channel.prototype.output_fluidbox_a --[[@as int]]
+                    link_index_b = channel.prototype.output_fluidbox_b --[[@as int]]
                 else
-                    link_index_a = last_channel.prototype.output_fluidbox_a
-                    link_index_b = channel.prototype.output_fluidbox_b
+                    error("Unknown direction for link_chain: "..tostring(direction)..", expect input or output")
                 end
-                local b_filter = (channel.entity.get_fluid_box_prototype((direction == "input" and 1) or 2) or {}).filter
-                local a_filter = (last_channel.entity.get_fluid_box_prototype(((direction == "input" and 1) or 2)) or {}).filter
-                if b_filter and a_filter and (a_filter.name ~= b_filter.name) then
-                    return nil
+                local fluid_index = (direction == "input" and 1) or 2
+                local b_filter = ((this_entity.get_fluid_box_prototype(fluid_index) or {}).filter or {}).name
+                local a_filter = ((last_entity.get_fluid_box_prototype(fluid_index) or {}).filter or {}).name
+                local b_fluid = (this_entity.get_fluid(fluid_index) or {}).name
+                local a_fluid = (last_entity.get_fluid(fluid_index) or {}).name
+                if filter_to_only then
+                    if a_filter ~= filter_to_only or a_fluid ~= filter_to_only or b_filter ~= filter_to_only or b_fluid ~= filter_to_only then
+                        return nil
+                    end
+                else
+                    filter_to_only = a_filter or b_filter or a_fluid or b_fluid
+                    if a_filter and b_filter and a_filter ~= b_filter then
+                        return nil
+                    end
+                    if a_fluid and b_fluid and a_fluid ~= b_fluid then
+                        return nil
+                    end
+                    if a_filter and b_fluid and a_filter ~= b_fluid then
+                        return nil
+                    end
+                    if b_filter and a_fluid and b_filter ~= a_fluid then
+                        return nil
+                    end
                 end
-                last_channel.entity.add_fluid_box_linked_connection(link_index_a, channel.entity, link_index_b)
+                last_entity.add_fluid_box_linked_connection(
+                    link_index_a,
+                    this_entity,
+                    link_index_b
+                )
                 last_channel = channel
             end
+        end
+        if direction == "output" and not saw_steam_channel then
+            error("While linking fluid circuits, didn't see any steam channels while linking output.")
         end
         return last_channel
     end
@@ -2154,15 +2285,24 @@ function rods.connect_fluid_circuits(reactor)
         if not channels or not next(channels) then
             goto continue
         end
-        if interfaces.output then
+        local found_steam_channel = false
+        for _, channel in pairs(channels) do
+            if channel.type == "steam_channel" then
+                found_steam_channel = true
+                break
+            end
+        end
+        if interfaces.output and found_steam_channel then
             local interface = interfaces.output
             interface.circuit_volume = interface.volume
             local final = link_chain(channels, "output", interface)
+            ---@cast final SteamChannel?
+            -- output linking only links steam channels.
             if not final then
                 link_failed()
                 return false, "fluid_mixing", {mixed_circuit=name}
             end
-            final.entity.add_fluid_box_linked_connection(final.prototype.output_fluidbox_a, interface.entity, 1)
+            rods.get_circuit_fluidbox_entity(final).add_fluid_box_linked_connection(final.prototype.output_fluidbox_a, interface.entity, 1)
             interface.linked_channel_count = table_size(interface.linked_channels)
         end
         if interfaces.input then
@@ -2173,7 +2313,7 @@ function rods.connect_fluid_circuits(reactor)
                 link_failed()
                 return false, "fluid_mixing", {mixed_circuit=name}
             end
-            final.entity.add_fluid_box_linked_connection(final.prototype.input_fluidbox_a, interface.entity, 1)
+            rods.get_circuit_fluidbox_entity(final).add_fluid_box_linked_connection(get_in_fluidbox(final, "a"), interface.entity, 1)
             interface.linked_channel_count = table_size(interface.linked_channels)
         end
         ::continue::
@@ -2872,6 +3012,12 @@ function rods.destroy_reactor(reactor)
         rods.set_flasher(fluid_interface, "fluid", "off")
     end
     for _, rod in pairs(reactor.fuel_rods) do
+        if rod.fluidbox and rod.fluidbox.valid and rod.prototype.fluid_data then
+            rod.fluidbox.remove_fluid_box_linked_connection(rod.prototype.fluid_data.fluidbox_a)
+            rod.fluidbox.remove_fluid_box_linked_connection(rod.prototype.fluid_data.fluidbox_b)
+        end
+        rod.input_parent = nil
+        rods.set_flasher(rod, "unlinked", "off")
         clear_reactor_from(rod)
         rods.deactivate_fuel_rod(rod)
     end
@@ -3310,6 +3456,10 @@ function rods.on_configuration_changed(version)
             log("  removing heat_pipe entity")
             remove_parent_killing_obligation(rod.heat_pipe)
         end
+        if rod.fluidbox and rod.fluidbox.valid then
+            log("  removing fluidbox entity")
+            remove_parent_killing_obligation(rod.fluidbox)
+        end
         rod.affects = {}
         rod.neutron_paths = {}
         remove_all_renderobjects(rod)
@@ -3353,6 +3503,20 @@ function rods.on_configuration_changed(version)
     log("on_configuration_changed: finished.")
 end
 
+---@param from FluidCircuitConsumer|ReactorFluidInterface
+---@param to FluidCircuitConsumer|ReactorFluidInterface
+local function after_paste_fluid_circuit(from, to)
+    if to.type ~= "fluid_interface" then
+        rods.set_fluid_circuit_label(to, to.fluid_circuit_id)
+    end
+    if to.reactor then
+        rods.check_and_print_circuit_linking(to.reactor, rods.connect_fluid_circuits(to.reactor))
+    end
+    if from.reactor and from.reactor ~= to.reactor then
+        rods.check_and_print_circuit_linking(from.reactor, rods.connect_fluid_circuits(from.reactor))
+    end
+end
+
 ---@param from FuelRod
 ---@param to Interface
 ---@return boolean?
@@ -3375,12 +3539,7 @@ function rods.on_paste_from_fluid_interface_to_channel(from, to)
     local was = to.fluid_circuit_id
     to.fluid_circuit_id = from.fluid_circuit_id
     rods.set_fluid_circuit_label(to, to.fluid_circuit_id)
-    if to.reactor then
-        rods.check_and_print_circuit_linking(to.reactor, rods.connect_fluid_circuits(to.reactor))
-    end
-    if from.reactor and from.reactor ~= to.reactor then
-        rods.check_and_print_circuit_linking(from.reactor, rods.connect_fluid_circuits(from.reactor))
-    end
+    after_paste_fluid_circuit(from, to)
     return to.fluid_circuit_id ~= was
 end
 
@@ -3409,12 +3568,7 @@ function rods.on_paste_from_channel_to_fluid_interface(from, to, player)
             should_change = true
         end
     end
-    if to.reactor then
-        rods.connect_fluid_circuits(to.reactor)
-    end
-    if from.reactor and from.reactor ~= to.reactor then
-        rods.connect_fluid_circuits(from.reactor)
-    end
+    after_paste_fluid_circuit(from, to)
     return should_change
 end
 
@@ -3424,13 +3578,7 @@ end
 function rods.on_paste_from_channel_to_channel(from, to)
     local was = to.fluid_circuit_id
     to.fluid_circuit_id = from.fluid_circuit_id
-    rods.set_fluid_circuit_label(to, to.fluid_circuit_id)
-    if to.reactor then
-        rods.connect_fluid_circuits(to.reactor)
-    end
-    if from.reactor and from.reactor ~= to.reactor then
-        rods.connect_fluid_circuits(from.reactor)
-    end
+    after_paste_fluid_circuit(from, to)
     return was ~= to.fluid_circuit_id
 end
 
@@ -3497,14 +3645,75 @@ function rods.on_paste_from_interface_to_control_rod(from, to)
     return should_change
 end
 
+---@param from SteamChannel
+---@param to FuelRod
+---@return boolean?
+function rods.on_paste_from_channel_to_fuel(from, to)
+    if to.fuel_type ~= "fluid" or to.fluid_circuit_id == from.fluid_circuit_id then
+        return false
+    end
+    to.fluid_circuit_id = from.fluid_circuit_id
+    after_paste_fluid_circuit(from, to)
+    return true
+end
+
+---@param from FuelRod
+---@param to SteamChannel
+---@return boolean?
+function rods.on_paste_from_fuel_to_channel(from, to)
+    if from.fuel_type ~= "fluid" or to.fluid_circuit_id == from.fluid_circuit_id then
+        return false
+    end
+    to.fluid_circuit_id = from.fluid_circuit_id
+    after_paste_fluid_circuit(from, to)
+    return true
+end
+
+---@param from ReactorFluidInterface
+---@param to FuelRod
+---@return boolean?
+function rods.on_paste_from_fluid_interface_to_fuel(from, to)
+    if to.type ~= "fluid" or to.fluid_circuit_id == from.fluid_circuit_id then
+        return false
+    end
+    to.fluid_circuit_id = from.fluid_circuit_id
+    after_paste_fluid_circuit(from, to)
+    return true
+end
+
+---@param from FuelRod
+---@param to ReactorFluidInterface
+---@param player LuaPlayer
+---@return boolean?
+function rods.on_paste_from_fuel_to_fluid_interface(from, to, player)
+    if from.fuel_type ~= "fluid" or (to.fluid_circuit_id == from.fluid_circuit_id and to.mode == "input") then
+        return false
+    end
+    to.fluid_circuit_id = from.fluid_circuit_id
+    if to.mode == "none" then
+        to.mode = "input"
+        FluidPortGUI.redraw_fluid_icon(to)
+        player.create_local_flying_text{create_at_cursor=true, text={"nuclearcraft.copy-set-fluid-interface-mode-input"}}
+    end
+    after_paste_fluid_circuit(from, to)
+    return true
+end
+
 ---@param from FuelRod
 ---@param to FuelRod
 ---@return boolean?
 function rods.on_paste_rod(from, to)
-    local should_change = to.wants_fuel ~= from.wants_fuel or to.wants_min ~= from.wants_min or to.wants_max ~= from.wants_max or to.networked ~= from.networked
-    to.wants_fuel = from.wants_fuel
-    to.wants_min = from.wants_min
-    to.wants_max = from.wants_max
+    local should_change = to.networked ~= from.networked
+    if from.fuel_type == "item" and to.fuel_type == "item" then
+        should_change = should_change or to.wants_fuel ~= from.wants_fuel or to.wants_min ~= from.wants_min or to.wants_max ~= from.wants_max
+        to.wants_fuel = from.wants_fuel
+        to.wants_min = from.wants_min
+        to.wants_max = from.wants_max
+    elseif from.fuel_type == "fluid" and to.fuel_type == "fluid" then
+        should_change = should_change or to.fluid_circuit_id ~= from.fluid_circuit_id
+        to.fluid_circuit_id = from.fluid_circuit_id
+        after_paste_fluid_circuit(from, to)
+    end
     local behaviour = to.entity.get_control_behavior() --[[@as LuaConstantCombinatorControlBehavior]]
     while behaviour.sections_count > 0 do
         behaviour.remove_section(1)
@@ -3542,7 +3751,12 @@ function rods.on_paste_entity_settings(player)
     if (rods.interface_name == source.name and rods.control_rods[selected.name]) or
         (rods.fuel_rods[source.name] and rods.interface_name == selected.name) or
         ("cyr-reactor-fluid-interface" == source.name and rods.steam_channels[selected.name]) or
-        (rods.steam_channels[source.name] and "cyr-reactor-fluid-interface" == selected.name) then
+        (rods.steam_channels[source.name] and "cyr-reactor-fluid-interface" == selected.name) or
+        (rods.fuel_rods[source.name] and rods.steam_channels[selected.name]) or
+        (rods.steam_channels[source.name] and rods.fuel_rods[selected.name]) or
+        ("cyr-reactor-fluid-interface" == source.name and rods.fuel_rods[selected.name]) or
+        (rods.fuel_rods[source.name] and "cyr-reactor-fluid-interface" == selected.name)
+            then
         rods.on_paste(source, selected, player)
     end
 end
@@ -3566,7 +3780,7 @@ function rods.on_paste(from_ent, to_ent, player)
         return
     end
     local play_sound = nil
-    if from.type == "rod" and to.type == "interface" then
+    if from.type == "fuel" and to.type == "interface" then
         play_sound = rods.on_paste_from_rod_to_interface(from --[[@as FuelRod]], to --[[@as Interface]])
     elseif from.type == "interface" and to.type == "control" then
         play_sound = rods.on_paste_from_interface_to_control_rod(from --[[@as Interface]], to --[[@as ControlRod]])
@@ -3582,6 +3796,14 @@ function rods.on_paste(from_ent, to_ent, player)
         play_sound = rods.on_paste_from_fluid_interface_to_channel(from, to)
     elseif from.type == "steam_channel" and to.type == "fluid_interface" then
         play_sound = rods.on_paste_from_channel_to_fluid_interface(from, to, player)
+    elseif from.type == "steam_channel" and to.type == "fuel" then
+        play_sound = rods.on_paste_from_channel_to_fuel(from, to --[[@as FuelRod]])
+    elseif from.type == "fuel" and to.type == "steam_channel" then
+        play_sound = rods.on_paste_from_fuel_to_channel(from --[[@as FuelRod]], to)
+    elseif from.type == "fluid_interface" and to.type == "fuel" then
+        play_sound = rods.on_paste_from_fluid_interface_to_fuel(from, to --[[@as FuelRod]])
+    elseif from.type == "fuel" and to.type == "fluid_interface" then
+        play_sound = rods.on_paste_from_fuel_to_fluid_interface(from --[[@as FuelRod]], to, player)
     end
     if play_sound then
         player.play_sound{path="utility/entity_settings_pasted"} 

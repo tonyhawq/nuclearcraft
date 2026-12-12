@@ -293,16 +293,16 @@ function channel_gui.update(player)
     root.flow.frame.temperature_bar.caption = {"", {"description.temperature"}, ": "..string.format("%.2f", channel.entity.temperature or 0), {"si-unit-degree-celsius"}}
     local input_fluid = channel.entity.get_fluid(1)
     local output_fluid = channel.entity.get_fluid(2)
+    local input_segment_fluid = channel.entity.get_fluid_segment_fluid(1)
+    local input_segment_capacity = channel.entity.get_fluid_segment_capacity(1)
+    local output_segment_fluid = channel.entity.get_fluid_segment_fluid(2)
+    local output_segment_capacity = channel.entity.get_fluid_segment_capacity(2)
     if input_fluid then
         local fluid_prototype = prototypes.fluid[input_fluid.name]
         FluidPortGUI.set_fluid_progressbar(root.flow.frame.input_volume_flow.input_volume, fluid_prototype, input_fluid.amount, input_volume)
         root.flow.frame.input_volume_flow.steam_channel_flush_input_volume.enabled = true
-        if channel.input_parent and channel.input_parent.entity.valid and channel.input_parent.entity.get_fluid(1) then
-            local collected = channel.input_parent.entity.get_fluid(1).amount ---@diagnostic disable-line
-            for _, linked in pairs(channel.input_parent.linked_channels) do
-                collected = collected + (FluidPortGUI.get_channel_fluid(linked, channel.input_parent) or {amount=0}).amount
-            end
-            FluidPortGUI.set_fluid_progressbar(root.flow.frame.circuit_input_volume_flow.circuit_input_volume, fluid_prototype, collected, channel.input_parent.circuit_volume)
+        if channel.input_parent and channel.input_parent.entity.valid and input_segment_fluid then
+            FluidPortGUI.set_fluid_progressbar(root.flow.frame.circuit_input_volume_flow.circuit_input_volume, fluid_prototype, input_segment_fluid.amount, input_segment_capacity)
             root.flow.frame.circuit_input_volume_flow.steam_channel_flush_circuit_input_volume.enabled = true
         else
             FluidPortGUI.set_fluid_progressbar(root.flow.frame.circuit_input_volume_flow.circuit_input_volume, nil, 0 ,0)
@@ -318,12 +318,8 @@ function channel_gui.update(player)
         local fluid_prototype = prototypes.fluid[output_fluid.name]
         FluidPortGUI.set_fluid_progressbar(root.flow.frame.output_volume_flow.output_volume, fluid_prototype, output_fluid.amount, input_volume)
         root.flow.frame.output_volume_flow.steam_channel_flush_output_volume.enabled = true
-        if channel.output_parent and channel.output_parent.entity.valid and channel.output_parent.entity.get_fluid(1) then
-            local collected = channel.output_parent.entity.get_fluid(1).amount ---@diagnostic disable-line
-            for _, linked in pairs(channel.output_parent.linked_channels) do
-                collected = collected + (FluidPortGUI.get_channel_fluid(linked, channel.output_parent) or {amount=0}).amount
-            end
-            FluidPortGUI.set_fluid_progressbar(root.flow.frame.circuit_output_volume_flow.circuit_output_volume, fluid_prototype, collected, channel.output_parent.circuit_volume)
+        if channel.output_parent and channel.output_parent.entity.valid and output_segment_fluid then
+            FluidPortGUI.set_fluid_progressbar(root.flow.frame.circuit_output_volume_flow.circuit_output_volume, fluid_prototype, output_segment_fluid.amount, output_segment_capacity)
             root.flow.frame.circuit_output_volume_flow.steam_channel_flush_circuit_output_volume.enabled = true
         else
             FluidPortGUI.set_fluid_progressbar(root.flow.frame.circuit_output_volume_flow.circuit_output_volume, nil, 0 ,0)
@@ -467,15 +463,34 @@ local function get_fluidbox_indexed(channel, index)
     return proto --[[@as LuaFluidBoxPrototype]]
 end
 
----@param channel SteamChannel
+---@param channel FluidCircuitConsumer
 ---@return LuaFluidBoxPrototype
 function channel_gui.get_input_fluidbox(channel)
+    if channel.type == "fuel" then
+        ---@cast channel FuelRod
+        if not channel.fluidbox or not channel.fluidbox.valid then
+            error("entity was invalid")
+        end
+        local proto = channel.fluidbox.get_fluid_box_prototype(1)
+        if not proto then
+            error("no fluidbox") 
+        end
+        if type(proto) == "table" then
+            return ({next(proto)})[2] --[[@as LuaFluidBoxPrototype]]
+        end
+        return proto --[[@as LuaFluidBoxPrototype]]
+    end
+    ---@cast channel SteamChannel
     return get_fluidbox_indexed(channel, 1)
 end
 
----@param channel SteamChannel
+---@param channel FluidCircuitConsumer
 ---@return LuaFluidBoxPrototype
 function channel_gui.get_output_fluidbox(channel)
+    if channel.type == "fuel" then
+        error("Cannot get output fluidbox of fuel rod, fuel rods have no output fluidbox.")
+    end
+    ---@cast channel SteamChannel
     return get_fluidbox_indexed(channel, 2)
 end
 

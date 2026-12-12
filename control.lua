@@ -342,6 +342,7 @@ script.on_event(defines.events.on_gui_selection_state_changed, function(event)
     Explorer.on_gui_selection_state_changed(event.element)
     FluidPortGUI.on_gui_selection_state_changed(event, player)
     SteamChannelGUI.on_gui_selection_state_changed(event, player)
+    RodGUI.on_gui_selection_state_changed(event, player)
 end)
 
 script.on_event(defines.events.on_gui_closed, function(event)
